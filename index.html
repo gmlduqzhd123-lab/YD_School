@@ -17,11 +17,11 @@
 <link rel="icon" href="./icons/favicon-32.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="엽떡스쿨">
-<link rel="stylesheet" href="./assets/styles.css?v=34">
+<link rel="stylesheet" href="./assets/styles.css?v=35">
 <script defer src="./ys-install.js"></script>
 <script defer src="./ys-qr.js"></script>
 <script defer src="./assets/catalog-data.js?v=10"></script>
-<script defer src="./assets/catalog.js?v=28"></script>
+<script defer src="./assets/catalog.js?v=29"></script>
 </head>
 <body>
 <a class="skip" href="#catalog">앱 검색으로 건너뛰기</a>
@@ -165,25 +165,39 @@
       <div id="lesson-list" class="lesson-list"></div>
     </div>
     <form id="lesson-editor" hidden>
-      <label class="lesson-field" for="lesson-name">묶음 이름
-        <input id="lesson-name" type="text" maxlength="60" placeholder="예: 5학년 역사 복습" required>
-      </label>
-      <div class="lesson-picker">
-        <label class="lesson-field" for="lesson-search">추가할 앱 검색
-          <input id="lesson-search" type="search" maxlength="80" placeholder="앱 이름·수업 상황 (예: 발표 순번)" autocomplete="off" enterkeyhint="search">
+      <div class="lesson-editor-fields">
+        <label class="lesson-field" for="lesson-name">묶음 이름
+          <input id="lesson-name" type="text" maxlength="60" placeholder="예: 5학년 역사 복습" required>
         </label>
-        <p id="lesson-search-status" class="lesson-search-status" role="status"></p>
-        <ul id="lesson-choices" class="lesson-choices" aria-label="추가할 수 있는 앱"></ul>
+        <div class="lesson-picker">
+          <label class="lesson-field" for="lesson-search">추가할 앱 검색
+            <input id="lesson-search" type="search" maxlength="80" placeholder="앱 이름·수업 상황 (예: 발표 순번)" autocomplete="off" enterkeyhint="search">
+          </label>
+          <p id="lesson-search-status" class="lesson-search-status" role="status"></p>
+          <ul id="lesson-choices" class="lesson-choices" aria-label="추가할 수 있는 앱"></ul>
+        </div>
+        <h3 id="lesson-order-heading" class="lesson-order-heading" hidden>실행 순서</h3>
+        <ol class="lesson-order" id="lesson-order" aria-label="실행 순서"></ol>
       </div>
-      <h3 id="lesson-order-heading" class="lesson-order-heading" hidden>실행 순서</h3>
-      <ol class="lesson-order" id="lesson-order" aria-label="실행 순서"></ol>
-      <p class="copy-state" id="lesson-editor-status" role="status"></p>
-      <div class="detail-actions lesson-editor-actions">
-        <button class="primary" type="submit">묶음 저장</button>
-        <button class="secondary" id="lesson-cancel" type="button">취소</button>
+      <div class="lesson-editor-footer">
+        <p class="copy-state" id="lesson-editor-status" role="status"></p>
+        <div class="detail-actions lesson-editor-actions">
+          <button class="primary" type="submit">묶음 저장</button>
+          <button class="secondary" id="lesson-cancel" type="button">취소</button>
+        </div>
       </div>
     </form>
   </div>
+</dialog>
+<dialog id="lesson-exit-dialog" class="app-dialog" aria-labelledby="lesson-exit-title">
+  <div class="dialog-header">
+    <h2 id="lesson-exit-title">변경 사항을 저장할까요?</h2>
+  </div>
+  <form class="dialog-body detail-actions" method="dialog">
+    <button class="primary" type="submit" value="save">저장</button>
+    <button class="secondary" type="submit" value="continue" autofocus>계속 편집</button>
+    <button class="secondary" type="submit" value="discard">변경 버리기</button>
+  </form>
 </dialog>
 <dialog id="lesson-qr-dialog" class="app-dialog" aria-labelledby="lesson-qr-title lesson-qr-app">
   <div class="dialog-header">
@@ -276,12 +290,9 @@
         <button type="button" class="primary" id="send-student" hidden>학생용 링크 보내기</button>
         <button type="button" class="secondary" id="copy-student-guide">안내와 링크 복사</button>
         <button type="button" class="secondary" id="copy-student">학생용 링크 복사</button>
+        <button type="button" class="secondary" id="share-student-qr" aria-haspopup="dialog" aria-controls="lesson-qr-dialog" hidden>QR 띄우기</button>
       </div>
       <p class="copy-state" role="status"></p>
-      <details id="student-qr-panel">
-        <summary>교실 화면에 QR 띄우기</summary>
-        <img class="student-qr" id="student-qr" alt="" width="300" height="300" loading="lazy">
-      </details>
     </section>
     <section class="share-panel" aria-labelledby="teacher-share-title">
       <h3 id="teacher-share-title">동료 교사에게</h3>

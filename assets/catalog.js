@@ -79,8 +79,10 @@ const shareDialog = document.querySelector("#share-dialog");
 const shareStatuses = shareDialog.querySelectorAll(".copy-state");
 const studentShare = document.querySelector("#student-share");
 const openStudent = document.querySelector("#open-student");
-const studentQR = document.querySelector("#student-qr");
-const qrPanel = document.querySelector("#student-qr-panel");
+const shareStudentQR = document.querySelector("#share-student-qr");
+const studentQRDialog = document.querySelector("#lesson-qr-dialog");
+const studentQRApp = document.querySelector("#lesson-qr-app");
+const studentQRImage = document.querySelector("#lesson-qr-image");
 const quickApps = document.querySelector("#quick-apps");
 const quickList = document.querySelector("#quick-list");
 const emptyActions = document.querySelector("#empty-actions");
@@ -103,10 +105,9 @@ const lessonImport = document.querySelector("#lesson-import");
 const lessonFile = document.querySelector("#lesson-file");
 const lessonListStatus = document.querySelector("#lesson-list-status");
 const lessonRunTemplate = document.querySelector("#lesson-run-template");
-const lessonQRDialog = document.querySelector("#lesson-qr-dialog");
-const lessonQRApp = document.querySelector("#lesson-qr-app");
-const lessonQRImage = document.querySelector("#lesson-qr-image");
 const lessonEditor = document.querySelector("#lesson-editor");
+const lessonEditorFields = lessonEditor.querySelector(".lesson-editor-fields");
+const lessonExitDialog = document.querySelector("#lesson-exit-dialog");
 const lessonName = document.querySelector("#lesson-name");
 const lessonSearch = document.querySelector("#lesson-search");
 const lessonSearchStatus = document.querySelector("#lesson-search-status");
@@ -135,6 +136,7 @@ let favorites = readFavorites();
 let pinnedApps = readPins();
 let editingLesson = null;
 let draftLessonApps = [];
+let closeLessonAfterConfirmation = false;
 
 function normalizedWords(text) {
   return text.normalize("NFKC").toLocaleLowerCase("ko").match(/[\p{L}\p{N}]+/gu) ?? [];
@@ -390,12 +392,7 @@ function bindLessonStudentShare(run) {
     copyTextWithFeedback(studentURL(app), "학생용 링크를 복사했습니다.", status, fallback, () =>
       currentRequest === request && lessonDialog.open && !lessonListView.hidden && run.closest(".lesson-bundle")?.open);
   });
-  qr.addEventListener("click", () => {
-    lessonQRApp.textContent = app.title;
-    lessonQRImage.src = studentQRs[app.id];
-    lessonQRDialog.showModal();
-    lessonQRDialog.scrollTop = 0;
-  });
+  qr.addEventListener("click", () => showStudentQR(app, qr));
 
   return currentApp => {
     if (currentApp === app) return;
@@ -404,11 +401,9 @@ function bindLessonStudentShare(run) {
     const hasStudentLink = Boolean(studentURL(app));
     actions.hidden = !hasStudentLink;
     unavailable.hidden = hasStudentLink;
-    qr.hidden = !lessonQRDialog || !studentQRs[app.id];
+    qr.hidden = !studentQRDialog || !studentQRs[app.id];
   };
 }
-
-lessonQRDialog?.addEventListener("close", () => lessonQRImage.removeAttribute("src"));
 
 function makeLessonRun(lesson, order, progress) {
   const run = lessonRunTemplate.content.firstElementChild.cloneNode(true);
@@ -589,6 +584,7 @@ function openLessonEditor(lesson = null) {
   renderLessonOrder();
   lessonChoices.scrollTop = 0;
   lessonDialog.scrollTop = 0;
+  if (lessonEditorFields) lessonEditorFields.scrollTop = 0;
   lessonName.focus();
 }
 
@@ -602,6 +598,27 @@ function showLessonList(openId, message = "") {
   target.focus();
 }
 
+function hasLessonChanges() {
+  const savedApps = editingLesson?.appIds ?? [];
+  return lessonName.value !== (editingLesson?.name ?? "")
+    || draftLessonApps.length !== savedApps.length
+    || draftLessonApps.some((id, index) => id !== savedApps[index]);
+}
+
+function finishLessonExit(closeDialog) {
+  if (closeDialog) lessonDialog.close();
+  else showLessonList(editingLesson?.id);
+}
+
+function requestLessonExit(closeDialog) {
+  if (lessonEditor.hidden || !lessonExitDialog || !hasLessonChanges()) {
+    finishLessonExit(closeDialog);
+    return;
+  }
+  closeLessonAfterConfirmation = closeDialog;
+  lessonExitDialog.showModal();
+}
+
 document.querySelector("#lesson-bundles-open").addEventListener("click", () => {
   lessonEditor.hidden = true;
   lessonListView.hidden = false;
@@ -610,9 +627,21 @@ document.querySelector("#lesson-bundles-open").addEventListener("click", () => {
   lessonDialog.showModal();
   lessonDialog.scrollTop = 0;
 });
-document.querySelector("#lesson-bundles-close").addEventListener("click", () => lessonDialog.close());
+document.querySelector("#lesson-bundles-close").addEventListener("click", () => requestLessonExit(true));
+lessonDialog.addEventListener("cancel", event => {
+  if (lessonEditor.hidden) return;
+  event.preventDefault();
+  requestLessonExit(true);
+});
 lessonCreate.addEventListener("click", () => openLessonEditor());
-document.querySelector("#lesson-cancel").addEventListener("click", () => showLessonList(editingLesson?.id));
+document.querySelector("#lesson-cancel").addEventListener("click", () => requestLessonExit(false));
+lessonExitDialog?.addEventListener("submit", event => {
+  event.preventDefault();
+  const action = event.submitter?.value;
+  lessonExitDialog.close();
+  if (action === "discard") finishLessonExit(closeLessonAfterConfirmation);
+  if (action === "save" && lessonEditor.reportValidity()) saveLessonEditor(closeLessonAfterConfirmation);
+});
 lessonImport.addEventListener("click", () => lessonFile.click());
 lessonFile.addEventListener("change", async () => {
   const [file] = lessonFile.files;
@@ -686,8 +715,7 @@ lessonOrder.addEventListener("click", event => {
   const target = row?.querySelector(`[data-lesson-action="${action}"]:enabled`) || row?.querySelector("button:enabled") || lessonSearch;
   target.focus({ preventScroll: true });
 });
-lessonEditor.addEventListener("submit", event => {
-  event.preventDefault();
+function saveLessonEditor(closeDialog = false) {
   const name = lessonName.value.trim();
   if (!name) {
     lessonEditorStatus.textContent = "묶음 이름을 입력하세요.";
@@ -707,6 +735,12 @@ lessonEditor.addEventListener("submit", event => {
     return;
   }
   showLessonList(id, "수업 묶음을 저장했습니다.");
+  if (closeDialog) lessonDialog.close();
+}
+
+lessonEditor.addEventListener("submit", event => {
+  event.preventDefault();
+  saveLessonEditor();
 });
 
 function configureLink(link, app, label = app.install ? "Windows 설치 안내" : "앱 열기") {
@@ -1109,6 +1143,21 @@ function studentURL(app) {
   return studentShortcut(app)?.url || app.url;
 }
 
+function showStudentQR(app, opener) {
+  const source = studentQRs[app?.id];
+  if (!studentQRDialog || !source) return;
+  opener.focus({ preventScroll: true });
+  studentQRApp.textContent = app.title;
+  studentQRImage.src = source;
+  studentQRDialog.showModal();
+  studentQRDialog.scrollTop = 0;
+}
+
+studentQRDialog?.addEventListener("close", () => {
+  if (!studentQRDialog.open) studentQRImage.removeAttribute("src");
+});
+shareStudentQR?.addEventListener("click", () => showStudentQR(sharedApp, shareStudentQR));
+
 function openShare(app) {
   const studentLink = studentURL(app);
   sharedApp = app;
@@ -1122,17 +1171,7 @@ function openShare(app) {
   copyButton.hidden = !hosted;
   sendTeacher.hidden = !canSend({ url: shareURL(app) });
   sendStudent.hidden = !studentLink || !canSend({ url: studentLink });
-
-  const qr = studentQRs[app.id];
-  qrPanel.open = false;
-  qrPanel.hidden = !qr;
-  if (qr) {
-    studentQR.src = qr;
-    studentQR.alt = app.title + " 학생용 링크 QR 코드";
-  } else {
-    studentQR.removeAttribute("src");
-    studentQR.alt = "";
-  }
+  if (shareStudentQR) shareStudentQR.hidden = !studentQRDialog || !studentLink || !studentQRs[app.id];
   clearShareFeedback();
   shareDialog.showModal();
   shareDialog.scrollTop = 0;
@@ -1570,7 +1609,7 @@ function closeOnBackdrop(dialog, close) {
 
 closeOnBackdrop(detail, closeAppDetail);
 closeOnBackdrop(previewDialog, () => previewDialog.close());
-if (lessonQRDialog) closeOnBackdrop(lessonQRDialog, () => lessonQRDialog.close());
+if (studentQRDialog) closeOnBackdrop(studentQRDialog, () => studentQRDialog.close());
 const developerDialog = document.querySelector("#developer-dialog");
 document.querySelector("#developer-open").addEventListener("click", () => developerDialog.showModal());
 closeOnBackdrop(developerDialog, () => developerDialog.close());

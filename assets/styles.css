@@ -242,10 +242,11 @@ body:has(dialog[open]) { overflow: hidden; }
 .share-panel:not([hidden]) ~ .share-panel { margin-top: .8rem; padding-top: .75rem; border-top: 1px solid var(--line); }
 .share-panel h3 { margin: 0 0 .25rem; font-size: 1rem; }
 .share-panel #student-note { margin: .2rem 0 .45rem; color: var(--muted); font-size: .9rem; }
-.share-panel details { margin-top: .15rem; }
-.share-panel summary { width: fit-content; min-height: 44px; padding: .6rem .6rem .55rem 0; cursor: pointer; font-size: .87rem; font-weight: 750; color: var(--brick-dark); }
-.share-panel summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .student-qr { display: block; width: min(300px, 100%); height: auto; margin: .1rem auto .5rem; border: 1px solid var(--line); background: white; image-rendering: pixelated; }
+#lesson-qr-dialog .student-qr {
+  max-width: max(5rem, calc(100vh - 9.5rem));
+  max-width: max(5rem, calc(100dvh - 9.5rem));
+}
 @media (max-width: 580px) {
   .quick-apps ul { width: 100%; }
   .quick-apps .quick-edit { margin-inline-start: auto; }
@@ -287,7 +288,19 @@ body:has(dialog[open]) { overflow: hidden; }
 .lesson-choices button { flex: none; }
 .lesson-order-heading { margin: .8rem 0 0; font-size: 1rem; }
 .lesson-row button:disabled, #lesson-import:disabled { opacity: .55; cursor: default; }
-.lesson-editor-actions { margin-top: .75rem; }
+#lesson-bundles-dialog[open]:has(#lesson-editor:not([hidden])) {
+  display: flex; flex-direction: column; overflow: hidden; max-height: calc(100dvh - 28px);
+}
+#lesson-bundles-dialog .dialog-header { flex: none; }
+#lesson-bundles-dialog:has(#lesson-editor:not([hidden])) > .dialog-body { display: flex; min-height: 0; padding: 0; }
+#lesson-editor { display: flex; flex-direction: column; width: 100%; min-height: 0; }
+.lesson-editor-fields { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: .85rem 1.25rem 1rem; }
+.lesson-editor-footer { flex: none; padding: .55rem 1.25rem; border-top: 1px solid var(--line); background: var(--paper); }
+.lesson-editor-footer .copy-state { margin: 0 0 .4rem; }
+.lesson-editor-footer .copy-state:empty { margin: 0; }
+@media (max-width: 580px) {
+  .lesson-editor-fields, .lesson-editor-footer { padding-inline: .9rem; }
+}
 #missing-app { text-align: left; margin: .35rem 0 .7rem; }
 #missing-app .secondary { margin-top: .2rem; }
 #detail-shortcuts { margin-top: .8rem; }

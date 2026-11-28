@@ -88,6 +88,9 @@ const lessonImport = document.querySelector("#lesson-import");
 const lessonFile = document.querySelector("#lesson-file");
 const lessonListStatus = document.querySelector("#lesson-list-status");
 const lessonRunTemplate = document.querySelector("#lesson-run-template");
+const lessonQRDialog = document.querySelector("#lesson-qr-dialog");
+const lessonQRApp = document.querySelector("#lesson-qr-app");
+const lessonQRImage = document.querySelector("#lesson-qr-image");
 const lessonEditor = document.querySelector("#lesson-editor");
 const lessonName = document.querySelector("#lesson-name");
 const lessonSearch = document.querySelector("#lesson-search");
@@ -347,6 +350,51 @@ function parseLessonFile(text) {
   return { name, appIds: [...new Set(resolved)], unavailable: ids.length - resolved.length };
 }
 
+function bindLessonStudentShare(run) {
+  const share = run.querySelector(".lesson-student");
+  if (!share) return;
+  const actions = share.querySelector(".lesson-student-actions");
+  const copy = share.querySelector(".lesson-copy-student");
+  const qr = share.querySelector(".lesson-show-qr");
+  const unavailable = share.querySelector(".lesson-student-unavailable");
+  const status = share.querySelector(".copy-state");
+  const fallback = share.querySelector(".copy-value");
+  let app;
+  let request = 0;
+
+  function clearFeedback() {
+    request++;
+    status.textContent = "";
+    fallback.hidden = true;
+    fallback.value = "";
+  }
+
+  copy.addEventListener("click", () => {
+    clearFeedback();
+    const currentRequest = request;
+    copyTextWithFeedback(studentURL(app), "학생용 링크를 복사했습니다.", status, fallback, () =>
+      currentRequest === request && lessonDialog.open && !lessonListView.hidden && run.closest(".lesson-bundle")?.open);
+  });
+  qr.addEventListener("click", () => {
+    lessonQRApp.textContent = app.title;
+    lessonQRImage.src = studentQRs[app.id];
+    lessonQRDialog.showModal();
+    lessonQRDialog.scrollTop = 0;
+  });
+
+  return currentApp => {
+    if (currentApp === app) return;
+    app = currentApp;
+    clearFeedback();
+    const hasStudentLink = Boolean(studentURL(app));
+    actions.hidden = !hasStudentLink;
+    unavailable.hidden = hasStudentLink;
+    qr.hidden = !lessonQRDialog || !studentQRs[app.id];
+  };
+}
+
+lessonQRDialog?.addEventListener("close", () => lessonQRImage.removeAttribute("src"));
+
 function makeLessonRun(lesson, order, progress) {
   const run = lessonRunTemplate.content.firstElementChild.cloneNode(true);
   const status = run.querySelector(".lesson-progress");
@@ -355,6 +403,7 @@ function makeLessonRun(lesson, order, progress) {
   const next = run.querySelector('[data-lesson-run="next"]');
   const { appIds } = lesson;
   const orderLinks = [...order.querySelectorAll("a")];
+  const updateStudentShare = bindLessonStudentShare(run);
   let saveFailed = false;
 
   function setRunLink(link, appId) {
@@ -373,8 +422,10 @@ function makeLessonRun(lesson, order, progress) {
     next.hidden = !hasNext;
     if (started) setRunLink(resume, appIds[step]);
     if (hasNext) setRunLink(next, appIds[step + 1]);
-    const position = started ? `${step + 1} / ${appIds.length} · ${byId.get(appIds[step]).title}` : "";
+    const app = byId.get(started ? appIds[step] : appIds[0]);
+    const position = `${started ? `${step + 1} / ${appIds.length}` : "첫 앱"} · ${app.title}`;
     status.textContent = saveFailed ? `${position} · 진행 단계를 저장하지 못했어요.` : position;
+    updateStudentShare?.(app);
     orderLinks.forEach((link, index) => {
       if (index === step) link.setAttribute("aria-current", "step");
       else link.removeAttribute("aria-current");
@@ -403,9 +454,7 @@ function makeLessonRun(lesson, order, progress) {
     link.addEventListener("click", () => recordProgress(link.dataset.appId, link));
   }
   orderLinks.forEach((link, index) => {
-    link.addEventListener("click", () => {
-      if (progress) recordProgress(appIds[index], link);
-    });
+    link.addEventListener("click", () => recordProgress(appIds[index], link));
   });
   renderProgress();
   return run;
@@ -1085,22 +1134,27 @@ function activeShareStatus(button) {
   return button.closest(".share-panel").querySelector(".copy-state");
 }
 
-async function copySharedText(button, value, successMessage) {
-  const status = activeShareStatus(button);
-  const request = ++shareRequest;
+async function copyTextWithFeedback(value, successMessage, status, fallback, isCurrent) {
   try {
     await navigator.clipboard.writeText(value);
-    if (!shareDialog.open || request !== shareRequest) return;
-    status.textContent = successMessage;
   } catch {
-    if (!shareDialog.open || request !== shareRequest) return;
-    copyValue.value = value;
-    copyValue.hidden = false;
+    if (!isCurrent()) return;
+    fallback.value = value;
+    fallback.hidden = false;
     status.textContent = "아래 내용을 선택해 복사하세요.";
-    status.after(copyValue);
-    copyValue.focus();
-    copyValue.select();
+    status.after(fallback);
+    fallback.focus();
+    fallback.select();
+    return;
   }
+  if (isCurrent()) status.textContent = successMessage;
+}
+
+function copySharedText(button, value, successMessage) {
+  const status = activeShareStatus(button);
+  const request = ++shareRequest;
+  return copyTextWithFeedback(value, successMessage, status, copyValue,
+    () => shareDialog.open && request === shareRequest);
 }
 
 function canSend(data) {
@@ -1444,6 +1498,7 @@ function closeOnBackdrop(dialog, close) {
 
 closeOnBackdrop(detail, closeAppDetail);
 closeOnBackdrop(previewDialog, () => previewDialog.close());
+if (lessonQRDialog) closeOnBackdrop(lessonQRDialog, () => lessonQRDialog.close());
 const developerDialog = document.querySelector("#developer-dialog");
 document.querySelector("#developer-open").addEventListener("click", () => developerDialog.showModal());
 closeOnBackdrop(developerDialog, () => developerDialog.close());

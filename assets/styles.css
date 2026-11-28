@@ -235,7 +235,9 @@ body:has(dialog[open]) { overflow: hidden; }
 .lesson-bundle-body { padding: 0 .75rem .75rem; }
 .lesson-run { padding: .55rem; border-radius: 8px; background: #f6eee2; }
 .lesson-progress { margin: 0 0 .4rem; font-size: .9rem; font-weight: 750; overflow-wrap: anywhere; }
-.lesson-progress:empty { margin: 0; }
+.lesson-student { margin-top: .5rem; padding-top: .5rem; border-top: 1px solid var(--line); }
+.lesson-student-actions .secondary { padding-inline: .45rem; }
+.lesson-student-unavailable { margin: 0; color: var(--muted); font-size: .85rem; }
 .lesson-order { margin: .6rem 0; padding-inline-start: 1.65rem; }
 .lesson-order li + li { border-top: 1px solid var(--line); }
 .lesson-order li::marker { color: var(--muted); font-weight: 800; }

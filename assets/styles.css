@@ -68,6 +68,7 @@ h2 { margin: 0; font-size: clamp(1.3rem, 2.7vw, 1.8rem); line-height: 1.2; lette
 .filters, .filter-fields, .creator-filters { display: flex; align-items: center; gap: 6px; }
 .filters { flex-wrap: wrap; align-items: flex-start; }
 .filter-fields { flex: 1 1 22rem; flex-wrap: wrap; justify-content: space-between; }
+.catalog-selects { display: grid; flex: 1 1 26rem; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .usage-filters { flex: 1 1 100%; min-width: 0; margin: 0; padding: 0; border: 0; }
 .usage-filters legend { margin-bottom: .25rem; padding: 0; color: var(--muted); font-size: .85rem; font-weight: 750; }
 .usage-filter-options { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -182,6 +183,7 @@ body:has(dialog[open]) { overflow: hidden; }
 .close { flex: none; width: 44px; height: 44px; border: 1px solid #e0d2c6; border-radius: 8px; background: #f5ece2; color: var(--ink); font-size: 1.45rem; }
 .detail-terms dt { margin: .75rem 0 0; font-weight: 800; }
 .detail-terms dd { margin: .1rem 0 0; color: var(--muted); }
+.detail-planning-source { color: var(--brick-dark); text-decoration: underline; text-underline-offset: .17em; }
 .copy-state { min-height: 1.2em; margin: .5rem 0 0; color: #6f301f; font-size: .85rem; overflow-wrap: anywhere; }
 .copy-state:empty { margin: 0; min-height: 0; }
 .copy-value { width: 100%; margin-top: 5px; min-height: 44px; border: 1px solid #dfd2c4; border-radius: 6px; padding: .4rem .6rem; background: white; color: var(--ink); font: inherit; scroll-margin-top: 6rem; }
@@ -218,7 +220,8 @@ body:has(dialog[open]) { overflow: hidden; }
   .filter-fields { order: 1; flex: 1 1 100%; padding: .5rem; border: 1px solid var(--line); border-radius: 8px; background: #f6eee2; }
   .creator-filters { flex: 1 1 100%; flex-wrap: wrap; }
   .creator-filters .filter { flex: 1; padding-inline: .3rem; font-size: .86rem; }
-  .topic-picker { flex: 1 1 100%; }
+  .catalog-selects { flex-basis: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .catalog-selects > :first-child { grid-column: 1 / -1; }
   #filter-results { display: inline-flex; flex: 1 1 100%; margin-top: .25rem; }
   .selection { margin-block: 3px 5px; }
   .grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }

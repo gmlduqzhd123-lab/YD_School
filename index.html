@@ -17,11 +17,11 @@
 <link rel="icon" href="./icons/favicon-32.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="엽떡스쿨">
-<link rel="stylesheet" href="./assets/styles.css?v=33">
+<link rel="stylesheet" href="./assets/styles.css?v=34">
 <script defer src="./ys-install.js"></script>
 <script defer src="./ys-qr.js"></script>
-<script defer src="./assets/catalog-data.js?v=9"></script>
-<script defer src="./assets/catalog.js?v=27"></script>
+<script defer src="./assets/catalog-data.js?v=10"></script>
+<script defer src="./assets/catalog.js?v=28"></script>
 </head>
 <body>
 <a class="skip" href="#catalog">앱 검색으로 건너뛰기</a>
@@ -79,9 +79,19 @@
       <button id="filter-toggle" class="filter" type="button" aria-expanded="false" aria-controls="filter-fields">필터<span id="filter-count"></span></button>
       <div class="filter-fields" id="filter-fields">
         <div id="creators" class="creator-filters" role="group" aria-label="제작자 필터"></div>
-        <div class="topic-picker">
-          <label class="sr-only" for="topics">주제 선택</label>
-          <select id="topics" class="topic-select"></select>
+        <div class="catalog-selects">
+          <div class="topic-picker">
+            <label class="sr-only" for="topics">주제 선택</label>
+            <select id="topics" class="topic-select"></select>
+          </div>
+          <div class="topic-picker">
+            <label class="sr-only" for="grade-filter">대상 학년</label>
+            <select id="grade-filter" class="topic-select"></select>
+          </div>
+          <div class="topic-picker">
+            <label class="sr-only" for="duration-filter">예상 소요 시간</label>
+            <select id="duration-filter" class="topic-select"></select>
+          </div>
         </div>
         <fieldset class="usage-filters">
           <legend>이용 조건</legend>
@@ -241,6 +251,8 @@
       <div class="detail-actions" id="shortcut-links"></div>
     </section>
     <dl class="detail-terms">
+      <dt id="detail-grade-label" hidden>대상 학년</dt><dd id="detail-grade" hidden></dd>
+      <dt id="detail-duration-label" hidden>예상 소요 시간</dt><dd id="detail-duration" hidden></dd>
       <dt>이용 조건</dt><dd id="detail-requirements"></dd>
       <dt>이용 방법</dt><dd id="detail-access"></dd>
       <dt id="detail-steps-label" hidden>처음 쓰는 순서</dt>

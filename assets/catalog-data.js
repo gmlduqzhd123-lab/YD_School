@@ -1578,6 +1578,157 @@ const searchEquivalentPhrases = [
   ["가입 없이", "로그인 없이", "회원가입 없이", "계정 없이", "무가입", "무로그인"]
 ];
 
+// Original app screens and author guides. Each duration bound is for one available activity.
+const elementaryGrades = ["1", "2", "3", "4", "5", "6"];
+const classroomPlanning = {
+  "sweat-expedition": {
+    grade: { label: "초등 1~6학년 · 학년군 선택", values: elementaryGrades, source: "https://physical-pi.vercel.app/today" },
+    duration: {
+      label: "오늘 수업 · 40분",
+      source: "https://physical-pi.vercel.app/today",
+      activities: [{ maxMinutes: 40 }]
+    }
+  },
+  "math-survival": {
+    grade: { label: "초등 1~6학년 · 학년 선택", values: elementaryGrades, source: "https://gmlduqzhd123-lab.github.io/Math-Survival/" },
+    duration: {
+      label: "타임 서바이벌 · 8·15·20·30분 선택",
+      source: "https://github.com/gmlduqzhd123-lab/Math-Survival/blob/main/GAME_DESIGN_3.0.md",
+      activities: [{ maxMinutes: 8 }]
+    }
+  },
+  "tidy-up": {
+    grade: { label: "초등 5학년 · 실과", values: ["5"], source: "https://djqanrudgns12.github.io/tidy-up/" }
+  },
+  "escape-class": {
+    grade: { label: "초등 3~6학년", values: ["3", "4", "5", "6"], source: "https://gmlduqzhd123-lab.github.io/Escape-Class/#/teacher" },
+    duration: {
+      label: "방탈출 1회 · 약 20~25분 / 전체 수업 · 40분",
+      source: "https://gmlduqzhd123-lab.github.io/Escape-Class/#/teacher",
+      activities: [{ maxMinutes: 25 }, { maxMinutes: 40 }]
+    }
+  },
+  "reading-forest": {
+    grade: { label: "초등 3~6학년 · 독서 미션", values: ["3", "4", "5", "6"], source: "https://reading-blush-zeta.vercel.app/missions" },
+    duration: {
+      label: "미션 1개 · 3~4학년 약 10~20분 / 5~6학년 약 15~25분",
+      source: "https://reading-blush-zeta.vercel.app/missions",
+      activities: [{ maxMinutes: 10, grades: ["3", "4"] }, { maxMinutes: 15, grades: ["5", "6"] }]
+    }
+  },
+  "lesson-plan": {
+    grade: { label: "초등 1~6학년 · 지도안 자료", values: elementaryGrades, source: "https://gmlduqzhd123-lab.github.io/lesson-plan/" }
+  },
+  "old-game": {
+    duration: {
+      label: "색상 매칭 1판 · 30초",
+      source: "https://github.com/gmlduqzhd123-lab/old-game/blob/main/README.md",
+      activities: [{ maxMinutes: .5 }]
+    }
+  },
+  cooking: {
+    grade: { label: "초등 5~6학년 · 실과 요리", values: ["5", "6"], source: "https://gmlduqzhd123-lab.github.io/cooking-/" },
+    duration: {
+      label: "실과 레시피별 · 5학년 5~25분 / 6학년 5~40분",
+      source: "https://gmlduqzhd123-lab.github.io/cooking-/",
+      activities: [{ maxMinutes: 5 }]
+    }
+  },
+  "asian-game": {
+    grade: {
+      label: "초등 1~6학년 · 양궁 활동 기준",
+      values: elementaryGrades,
+      source: "https://gmlduqzhd123-lab.github.io/Asian-Game/"
+    }
+  },
+  history: {
+    grade: { label: "초등 5학년 · 2학기 사회", values: ["5"], source: "https://github.com/gmlduqzhd123-lab/History#readme" },
+    duration: {
+      label: "정거장 1개 · 약 20~25분",
+      source: "https://github.com/gmlduqzhd123-lab/History#readme",
+      activities: [{ maxMinutes: 25 }]
+    }
+  },
+  halloween: {
+    grade: { label: "초등 1~6학년 · 학년군 선택", values: elementaryGrades, source: "https://gmlduqzhd123-lab.github.io/Halloween/" },
+    duration: {
+      label: "수업 유형 · 10·20·40분 선택",
+      source: "https://gmlduqzhd123-lab.github.io/Halloween/",
+      activities: [{ maxMinutes: 10 }]
+    }
+  },
+  "heart-connecting": {
+    grade: { label: "초등 고학년", values: ["upper"], source: "https://gmlduqzhd123-lab.github.io/Heart-Connecting/" },
+    duration: {
+      label: "모둠 활동 전 상황 연습 · 약 2분",
+      source: "https://gmlduqzhd123-lab.github.io/Heart-Connecting/",
+      activities: [{ maxMinutes: 2 }]
+    }
+  },
+  thinking: {
+    duration: {
+      label: "짝 토론 타이머 · 30초",
+      source: "https://gmlduqzhd123-lab.github.io/Thinking/",
+      activities: [{ maxMinutes: .5 }]
+    }
+  },
+  "vibe-for-u": {
+    grade: {
+      label: "초등 5~6학년 / 3~4학년은 쉬운 모드",
+      values: ["3", "4", "5", "6"],
+      source: "https://github.com/gmlduqzhd123-lab/Vibe-for-U#readme"
+    },
+    duration: {
+      label: "학생 체험 · 3분 / 5~6학년 수업안 · 40분씩 8차시",
+      source: "https://github.com/gmlduqzhd123-lab/Vibe-for-U#readme",
+      activities: [{ maxMinutes: 3, grades: ["5", "6"] }, { maxMinutes: 40, grades: ["5", "6"] }]
+    }
+  },
+  "code-cart": {
+    grade: {
+      label: "초등 5~6학년 · 실과 성취기준 연계",
+      values: ["5", "6"],
+      source: "https://gmlduqzhd123-lab.github.io/Code-Cart/"
+    }
+  },
+  "math-marvel": {
+    grade: {
+      label: "초등 1~6학년 · 학년군 선택",
+      values: elementaryGrades,
+      source: "https://gmlduqzhd123-lab.github.io/Math-Marvel/"
+    }
+  },
+  "everything-class": {
+    grade: {
+      label: "초등 1~6학년 · 수업 영상 자료",
+      values: elementaryGrades,
+      source: "https://github.com/gmlduqzhd123-lab/Everything-Class#readme"
+    }
+  },
+  "teacher-test": {
+    duration: {
+      label: "모의고사 1회 · 30·40·50·60분 선택",
+      source: "https://gmlduqzhd123-lab.github.io/teacher-test/",
+      activities: [{ maxMinutes: 30 }]
+    }
+  },
+  "teacher-game": {
+    grade: { label: "초등 5~6학년 · 금융교육 수업안", values: ["5", "6"], source: "https://gmlduqzhd123-lab.github.io/teacher-game/" },
+    duration: {
+      label: "모의 투자 · 10분 / 전체 수업안 · 80분(2차시)",
+      source: "https://gmlduqzhd123-lab.github.io/teacher-game/수업자료/건물주선생님_금융교육_지도안_활동지.docx",
+      activities: [{ maxMinutes: 10 }, { maxMinutes: 80 }]
+    }
+  },
+  "odyssey-run": {
+    grade: {
+      label: "저·중·고학년용 활동지",
+      values: ["lower", "middle", "upper"],
+      source: "https://github.com/gmlduqzhd123-lab/Odyssey-Run#readme"
+    }
+  }
+};
+
 const usageConditions = [
   {
     key: "account-free",

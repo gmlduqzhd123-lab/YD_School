@@ -2,8 +2,21 @@ const availableTopics = ["수학", "국어", "사회", "미술", "체육", "음�
 const topics = availableTopics.filter(topic => apps.some(app => app.topics.includes(topic)));
 const creators = ["엽쌤스쿨", "찰떡쌤"];
 const byId = new Map(apps.map(app => [app.id, app]));
+const planningByApp = typeof classroomPlanning === "undefined" ? {} : classroomPlanning;
+const gradeBands = {
+  lower: { label: "초등 저학년", grades: ["1", "2"] },
+  middle: { label: "초등 중학년", grades: ["3", "4"] },
+  upper: { label: "초등 고학년", grades: ["5", "6"] }
+};
+const confirmedGrades = new Set(Object.values(planningByApp).flatMap(info => info.grade?.values ?? []));
+const gradeOptions = new Map([
+  ...Array.from({ length: 6 }, (_, index) => [String(index + 1), `초등 ${index + 1}학년`]),
+  ...Object.entries(gradeBands).map(([key, band]) => [key, band.label])
+].filter(([key]) => confirmedGrades.has(key)));
+const durationOptions = new Map([5, 10, 15, 20, 25, 30, 40, 60, 80]
+  .map(minutes => [String(minutes), `${minutes}분 이내`]));
 const clearFilters = {
-  creator: "", topic: "", saved: "", student: "",
+  creator: "", topic: "", grade: "", duration: "", saved: "", student: "",
   ...Object.fromEntries(usageConditions.map(({ key }) => [key, ""]))
 };
 const favoriteKey = "yeoptteok-school-favorites";
@@ -44,6 +57,8 @@ const previewHelp = document.querySelector("#preview-help");
 const previewPointers = new Map();
 const previewPreloads = new Map();
 const topicSelect = document.querySelector("#topics");
+const gradeSelect = document.querySelector("#grade-filter");
+const durationSelect = document.querySelector("#duration-filter");
 const creatorFilters = document.querySelector("#creators");
 const filterToggle = document.querySelector("#filter-toggle");
 const filterCount = document.querySelector("#filter-count");
@@ -1000,6 +1015,26 @@ previewDialog.addEventListener("close", () => {
   previewOpener = null;
 });
 
+function displayPlanningInfo(app) {
+  for (const key of ["grade", "duration"]) {
+    const label = detail.querySelector(`#detail-${key}-label`);
+    const value = detail.querySelector(`#detail-${key}`);
+    if (!label || !value) continue;
+    const field = planningByApp[app.id]?.[key];
+    label.hidden = value.hidden = !field;
+    value.replaceChildren();
+    if (!field) continue;
+    const link = document.createElement("a");
+    link.href = field.source;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.className = "detail-planning-source";
+    link.textContent = field.label;
+    link.setAttribute("aria-label", `${field.label}, 원본 안내 새 탭`);
+    value.append(link);
+  }
+}
+
 function displayDetail(app) {
   setStar(detailFavorite, app);
   if (detailApp === app && detail.open) return;
@@ -1007,6 +1042,7 @@ function displayDetail(app) {
   document.querySelector("#detail-meta").textContent = app.creator + " · " + app.topics.join(" · ");
   document.querySelector("#detail-title").textContent = app.title;
   document.querySelector("#detail-desc").textContent = app.desc;
+  displayPlanningInfo(app);
   document.querySelector("#detail-requirements").textContent = accessLabels(app).join(" · ") || app.access;
   document.querySelector("#detail-access").textContent = app.note;
   document.querySelector("#detail-tip").textContent = app.tip;
@@ -1195,10 +1231,21 @@ sendStudent.addEventListener("click", () => {
   sendSharedLink(sendStudent, { title: sharedApp.title, text: sharedApp.studentNote, url: studentURL(sharedApp) });
 });
 
+function includesGrade(grades, grade) {
+  return grades?.includes(grade) || gradeBands[grade]?.grades.some(member => grades?.includes(member));
+}
+
+function fitsClassroomDuration(app, { grade, duration }) {
+  return !duration || planningByApp[app.id]?.duration?.activities.some(({ maxMinutes, grades }) =>
+    maxMinutes <= Number(duration) && (!grade || !grades || includesGrade(grades, grade)));
+}
+
 function matchesFilters(entry, filters) {
   const app = entry.app;
   return (!filters.topic || app.topics.includes(filters.topic))
     && (!filters.creator || app.creator === filters.creator)
+    && (!filters.grade || includesGrade(planningByApp[app.id]?.grade?.values, filters.grade))
+    && fitsClassroomDuration(app, filters)
     && (!filters.studentOnly || Boolean(studentURL(app)))
     && (!filters.savedOnly || favorites.has(app.id))
     && usageConditions.every(({ key, apps }) => !filters[key] || Object.hasOwn(apps, app.id));
@@ -1258,13 +1305,25 @@ function renderActiveFilters(active) {
 
 function filterRecoverySuggestions(queryMatches, filters, active) {
   const groups = new Map();
-  for (const entry of queryMatches) {
-    const blocked = active.filter(({ key }) => !matchesFilters(entry, { [key]: filters[key] }));
-    if (!blocked.length) continue;
+  function countGroup(blocked) {
+    if (!blocked.length) return;
     const signature = blocked.map(({ param }) => param).join(",");
     const group = groups.get(signature);
     if (group) group.count++;
     else groups.set(signature, { blocked, count: 1 });
+  }
+  for (const entry of queryMatches) {
+    const blocked = active.filter(({ key }) => !matchesFilters(entry, { [key]: filters[key] }));
+    if (filters.grade && filters.duration
+      && !blocked.some(({ key }) => key === "grade" || key === "duration")
+      && !fitsClassroomDuration(entry.app, filters)) {
+      // A timed activity may belong to a different grade even when each filter matches on its own.
+      for (const option of ["grade", "duration"]) {
+        countGroup(active.filter(item => item.key === option || blocked.includes(item)));
+      }
+    } else {
+      countGroup(blocked);
+    }
   }
   const ranked = [...groups.values()].sort((a, b) => a.blocked.length - b.blocked.length || b.count - a.count);
   return ranked.filter(({ blocked }) => blocked.length === ranked[0].blocked.length).slice(0, 3).map(({ blocked, count }) => ({
@@ -1317,15 +1376,19 @@ function update() {
   const q = params.get("q") || "";
   const topic = topics.includes(params.get("topic")) ? params.get("topic") : "";
   const creator = creators.includes(params.get("creator")) ? params.get("creator") : "";
+  const grade = gradeOptions.has(params.get("grade")) ? params.get("grade") : "";
+  const duration = durationOptions.has(params.get("duration")) ? params.get("duration") : "";
   const savedOnly = params.get("saved") === "1";
   const studentOnly = params.get("student") === "1";
   const usageFilters = Object.fromEntries(usageConditions.map(({ key }) => [key, params.get(key) === "1"]));
-  const filterTotal = Number(Boolean(creator)) + Number(Boolean(topic)) + Object.values(usageFilters).filter(Boolean).length;
+  const filterTotal = [creator, topic, grade, duration, ...Object.values(usageFilters)].filter(Boolean).length;
   if (search.value !== q) search.value = q;
   clear.hidden = q.length === 0;
   catalog.classList.toggle("is-filtering", Boolean(q.trim() || filterTotal || studentOnly));
   filterCount.textContent = filterTotal ? " " + filterTotal : "";
   topicSelect.value = topic;
+  if (gradeSelect) gradeSelect.value = grade;
+  if (durationSelect) durationSelect.value = duration;
   studentFilter.setAttribute("aria-pressed", String(studentOnly));
   favoriteFilter.setAttribute("aria-pressed", String(savedOnly));
   for (const button of creatorFilters.children) {
@@ -1340,10 +1403,12 @@ function update() {
   for (const button of situationSearch.children) {
     button.setAttribute("aria-pressed", String(button.dataset.query === query));
   }
-  const filters = { topic, creator, savedOnly, studentOnly, ...usageFilters };
+  const filters = { topic, creator, grade, duration, savedOnly, studentOnly, ...usageFilters };
   const active = [
     { key: "creator", param: "creator", label: creator },
     { key: "topic", param: "topic", label: topic },
+    { key: "grade", param: "grade", label: gradeOptions.get(grade) },
+    { key: "duration", param: "duration", label: durationOptions.get(duration) },
     ...usageConditions.map(({ key, label }) => ({ key, param: key, label })),
     { key: "studentOnly", param: "student", label: "학생 링크" },
     { key: "savedOnly", param: "saved", label: "즐겨찾기" }
@@ -1390,8 +1455,19 @@ for (const creator of ["", ...creators]) {
   });
   creatorFilters.append(button);
 }
-topicSelect.add(new Option("모든 주제", ""));
-for (const topic of topics) topicSelect.add(new Option(topic, topic));
+for (const { select, key, placeholder, options } of [
+  { select: topicSelect, key: "topic", placeholder: "모든 주제", options: topics.map(topic => [topic, topic]) },
+  { select: gradeSelect, key: "grade", placeholder: "대상 학년", options: gradeOptions },
+  { select: durationSelect, key: "duration", placeholder: "예상 소요 시간", options: durationOptions }
+]) {
+  if (!select) continue;
+  select.add(new Option(placeholder, ""));
+  for (const [value, label] of options) select.add(new Option(label, value));
+  select.addEventListener("change", () => {
+    setParams({ [key]: select.value });
+    update();
+  });
+}
 
 for (const { key, label } of usageConditions) {
   const button = document.createElement("button");
@@ -1428,10 +1504,6 @@ filterResults?.addEventListener("click", () => {
   filterToggle.setAttribute("aria-expanded", "false");
   const firstCard = cards.firstElementChild;
   revealResults(firstCard?.querySelector("h3") ?? emptyMessage, firstCard ?? empty);
-});
-topicSelect.addEventListener("change", () => {
-  setParams({ topic: topicSelect.value });
-  update();
 });
 studentFilter.addEventListener("click", () => {
   const student = paramsNow().get("student") === "1" ? "" : "1";

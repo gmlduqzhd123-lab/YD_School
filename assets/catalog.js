@@ -8,6 +8,7 @@ const clearFilters = {
 };
 const favoriteKey = "yeoptteok-school-favorites";
 const lessonPrefix = "yeoptteok-school-lesson:";
+const lessonProgressPrefix = "yeoptteok-school-lesson-progress:";
 const lessonFileFormat = "yeoptteok-school-lesson";
 const hosted = location.protocol === "https:" || location.protocol === "http:";
 
@@ -46,6 +47,7 @@ const topicSelect = document.querySelector("#topics");
 const creatorFilters = document.querySelector("#creators");
 const filterToggle = document.querySelector("#filter-toggle");
 const filterCount = document.querySelector("#filter-count");
+const filterResults = document.querySelector("#filter-results");
 const usageFilterOptions = document.querySelector("#usage-filter-options");
 const studentFilter = document.querySelector("#student-filter");
 const situationSearch = document.querySelector("#situation-search");
@@ -85,6 +87,7 @@ const lessonCreate = document.querySelector("#lesson-create");
 const lessonImport = document.querySelector("#lesson-import");
 const lessonFile = document.querySelector("#lesson-file");
 const lessonListStatus = document.querySelector("#lesson-list-status");
+const lessonRunTemplate = document.querySelector("#lesson-run-template");
 const lessonEditor = document.querySelector("#lesson-editor");
 const lessonName = document.querySelector("#lesson-name");
 const lessonSearch = document.querySelector("#lesson-search");
@@ -297,6 +300,17 @@ function storeLessonBundle(name, appIds, original = null) {
   return id;
 }
 
+function readLessonProgress(lesson) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(lessonProgressPrefix + lesson.id));
+    const appId = resolveLessonAppId(saved?.appId);
+    if (!lesson.appIds.includes(appId)) return null;
+    return { appId, updatedAt: Number.isFinite(saved.updatedAt) ? saved.updatedAt : 0 };
+  } catch {
+    return null;
+  }
+}
+
 function exportLessonBundle({ name, appIds }) {
   const data = JSON.stringify({ format: lessonFileFormat, version: 1, name, appIds }, null, 2);
   const file = new Blob([data + "\n"], { type: "application/json;charset=utf-8" });
@@ -333,14 +347,83 @@ function parseLessonFile(text) {
   return { name, appIds: [...new Set(resolved)], unavailable: ids.length - resolved.length };
 }
 
+function makeLessonRun(lesson, order, progress) {
+  const run = lessonRunTemplate.content.firstElementChild.cloneNode(true);
+  const status = run.querySelector(".lesson-progress");
+  const start = run.querySelector('[data-lesson-run="start"]');
+  const resume = run.querySelector('[data-lesson-run="resume"]');
+  const next = run.querySelector('[data-lesson-run="next"]');
+  const { appIds } = lesson;
+  const orderLinks = [...order.querySelectorAll("a")];
+  let saveFailed = false;
+
+  function setRunLink(link, appId) {
+    configureLink(link, byId.get(appId), link.textContent);
+    link.dataset.appId = appId;
+  }
+
+  function renderProgress() {
+    const step = appIds.indexOf(progress?.appId);
+    const started = step >= 0;
+    const hasNext = started && step + 1 < appIds.length;
+    start.hidden = started && (hasNext || appIds.length === 1);
+    start.className = started ? "secondary" : "primary";
+    resume.hidden = !started;
+    resume.className = hasNext ? "secondary" : "primary";
+    next.hidden = !hasNext;
+    if (started) setRunLink(resume, appIds[step]);
+    if (hasNext) setRunLink(next, appIds[step + 1]);
+    const position = started ? `${step + 1} / ${appIds.length} · ${byId.get(appIds[step]).title}` : "";
+    status.textContent = saveFailed ? `${position} · 진행 단계를 저장하지 못했어요.` : position;
+    orderLinks.forEach((link, index) => {
+      if (index === step) link.setAttribute("aria-current", "step");
+      else link.removeAttribute("aria-current");
+    });
+  }
+
+  function recordProgress(appId, trigger) {
+    progress = { appId, updatedAt: Date.now() };
+    try {
+      localStorage.setItem(lessonProgressPrefix + lesson.id, JSON.stringify(progress));
+      saveFailed = false;
+    } catch {
+      saveFailed = true;
+    }
+    // Let the browser follow the tapped link before updating the controls.
+    setTimeout(() => {
+      if (!run.isConnected) return;
+      const wasFocused = document.activeElement === trigger;
+      renderProgress();
+      if (wasFocused && trigger.hidden) (next.hidden ? resume : next).focus({ preventScroll: true });
+    }, 0);
+  }
+
+  setRunLink(start, appIds[0]);
+  for (const link of [start, resume, next]) {
+    link.addEventListener("click", () => recordProgress(link.dataset.appId, link));
+  }
+  orderLinks.forEach((link, index) => {
+    link.addEventListener("click", () => {
+      if (progress) recordProgress(appIds[index], link);
+    });
+  });
+  renderProgress();
+  return run;
+}
+
 function renderLessonList(openId = lessonList.querySelector("details[open]")?.dataset.id) {
-  const lessons = readLessonBundles();
-  lessonEmpty.hidden = lessons.length > 0;
-  lessonList.replaceChildren(...lessons.map(lesson => {
+  const entries = readLessonBundles().map(lesson => ({ lesson, progress: readLessonProgress(lesson) }));
+  if (!entries.some(({ lesson }) => lesson.id === openId)) {
+    const recent = entries.filter(({ progress }) => progress)
+      .sort((a, b) => b.progress.updatedAt - a.progress.updatedAt)[0];
+    openId = recent?.lesson.id ?? entries[0]?.lesson.id;
+  }
+  lessonEmpty.hidden = entries.length > 0;
+  lessonList.replaceChildren(...entries.map(({ lesson, progress }) => {
     const bundle = document.createElement("details");
     bundle.className = "lesson-bundle";
     bundle.dataset.id = lesson.id;
-    bundle.open = lesson.id === (openId ?? lessons[0]?.id);
+    bundle.open = lesson.id === openId;
     const summary = document.createElement("summary");
     summary.append(lesson.name);
     const count = document.createElement("span");
@@ -362,7 +445,10 @@ function renderLessonList(openId = lessonList.querySelector("details[open]")?.da
       item.append(link);
       order.append(item);
     }
-    if (lesson.appIds.length) body.append(order);
+    if (lesson.appIds.length) {
+      if (lessonRunTemplate) body.append(makeLessonRun(lesson, order, progress));
+      body.append(order);
+    }
     const edit = document.createElement("button");
     edit.type = "button";
     edit.className = "secondary";
@@ -560,7 +646,7 @@ lessonEditor.addEventListener("submit", event => {
 });
 
 function configureLink(link, app, label = app.install ? "Windows 설치 안내" : "앱 열기") {
-  const destination = app.install && label === "앱 열기" ? "Windows 설치 안내 새 탭" : "외부 사이트 새 탭";
+  const destination = app.install && label !== "Windows 설치 안내" ? "Windows 설치 안내 새 탭" : "외부 사이트 새 탭";
   link.href = app.url;
   link.target = "_blank";
   link.rel = "noopener noreferrer";
@@ -1133,15 +1219,14 @@ function filterRecoverySuggestions(queryMatches, filters, active) {
   }));
 }
 
-function revealResults() {
-  const target = empty.hidden ? results : emptyMessage;
+function revealResults(target = empty.hidden ? results : emptyMessage, scrollTarget = target) {
   const viewport = window.visualViewport;
   const keyboardMayBeOpen = viewport && viewport.height < window.innerHeight - 80;
   target.focus({ preventScroll: true });
   if (!mobileSearch.matches) return;
 
   const show = () => {
-    if (document.activeElement === target) target.scrollIntoView({ block: "start", behavior: "instant" });
+    if (document.activeElement === target) scrollTarget.scrollIntoView({ block: "start", behavior: "instant" });
   };
   requestAnimationFrame(show);
   if (keyboardMayBeOpen) {
@@ -1215,6 +1300,7 @@ function update() {
   cards.replaceChildren(...catalogResults.map(makeCard));
 
   results.textContent = `앱 ${shown.length}개`;
+  if (filterResults) filterResults.textContent = `앱 ${shown.length}개 보기`;
   renderActiveFilters(active);
   reset.hidden = !q && !active.length;
   empty.hidden = shown.length > 0;
@@ -1283,6 +1369,11 @@ for (const { label } of classroomSituations.filter(situation => situation.quickS
 filterToggle.addEventListener("click", () => {
   const expanded = filterToggle.getAttribute("aria-expanded") === "true";
   filterToggle.setAttribute("aria-expanded", String(!expanded));
+});
+filterResults?.addEventListener("click", () => {
+  filterToggle.setAttribute("aria-expanded", "false");
+  const firstCard = cards.firstElementChild;
+  revealResults(firstCard?.querySelector("h3") ?? emptyMessage, firstCard ?? empty);
 });
 topicSelect.addEventListener("change", () => {
   setParams({ topic: topicSelect.value });
@@ -1362,7 +1453,7 @@ window.addEventListener("popstate", () => {
   update();
 });
 window.addEventListener("storage", event => {
-  if (event.key?.startsWith(lessonPrefix)) {
+  if (event.key?.startsWith(lessonPrefix) || event.key?.startsWith(lessonProgressPrefix)) {
     if (lessonDialog.open && lessonEditor.hidden) renderLessonList();
     return;
   }

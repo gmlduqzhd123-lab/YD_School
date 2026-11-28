@@ -17,11 +17,11 @@
 <link rel="icon" href="./icons/favicon-32.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="엽떡스쿨">
-<link rel="stylesheet" href="./assets/styles.css?v=30">
+<link rel="stylesheet" href="./assets/styles.css?v=31">
 <script defer src="./ys-install.js"></script>
 <script defer src="./ys-qr.js"></script>
 <script defer src="./assets/catalog-data.js?v=9"></script>
-<script defer src="./assets/catalog.js?v=25"></script>
+<script defer src="./assets/catalog.js?v=26"></script>
 </head>
 <body>
 <a class="skip" href="#catalog">앱 검색으로 건너뛰기</a>
@@ -87,6 +87,7 @@
           <legend>이용 조건</legend>
           <div class="usage-filter-options" id="usage-filter-options"></div>
         </fieldset>
+        <button id="filter-results" class="primary" type="button" aria-controls="cards empty">앱 0개 보기</button>
       </div>
       <button id="student-filter" class="filter" type="button" aria-pressed="false">학생 링크 있는 앱</button>
       <button id="favorite-filter" class="filter" type="button" aria-pressed="false">★ 즐겨찾기</button>
@@ -174,6 +175,16 @@
     </form>
   </div>
 </dialog>
+<template id="lesson-run-template">
+  <div class="lesson-run">
+    <p class="lesson-progress" role="status"></p>
+    <div class="detail-actions">
+      <a class="primary" data-lesson-run="next" hidden>다음 앱</a>
+      <a class="secondary" data-lesson-run="resume" hidden>이어서</a>
+      <a class="primary" data-lesson-run="start">수업 시작</a>
+    </div>
+  </div>
+</template>
 <template id="lesson-row-template">
   <li>
     <div class="lesson-row">
@@ -283,7 +294,7 @@
 <template id="card-template">
   <article class="card">
     <div class="card-title">
-      <h3></h3>
+      <h3 tabindex="-1"></h3>
       <button class="secondary star card-favorite" type="button" aria-pressed="false"></button>
     </div>
     <p class="desc"></p>

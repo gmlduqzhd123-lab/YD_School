@@ -17,11 +17,11 @@
 <link rel="icon" href="./icons/favicon-32.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="엽떡스쿨">
-<link rel="stylesheet" href="./assets/styles.css?v=42">
+<link rel="stylesheet" href="./assets/styles.css?v=43">
 <script defer src="./ys-install.js?v=2"></script>
 <script defer src="./ys-qr.js?v=2"></script>
-<script defer src="./assets/catalog-data.js?v=12"></script>
-<script defer src="./assets/catalog.js?v=37"></script>
+<script defer src="./assets/catalog-data.js?v=13"></script>
+<script defer src="./assets/catalog.js?v=38"></script>
 </head>
 <body>
 <a class="skip" href="#catalog">앱 검색으로 건너뛰기</a>
@@ -108,11 +108,12 @@
       <div class="selection">
         <p id="results" role="status" tabindex="-1"></p>
         <div class="selection-actions">
-          <button type="button" class="reset-link" id="reset" hidden>조건 초기화</button>
+          <button type="button" class="reset-link" id="reset" hidden>필터 초기화</button>
           <button type="button" class="filter" id="results-filter-toggle" aria-expanded="false" aria-controls="filter-fields">필터 열기</button>
         </div>
       </div>
       <div class="active-filters" id="active-filters" role="group" aria-label="적용된 필터" hidden></div>
+      <button type="button" class="secondary" id="planning-results-back" hidden>조건에 맞는 앱 보기</button>
     </div>
     <p id="favorite-status" class="sr-only" role="status"></p>
     <div id="missing-app" class="empty" hidden>
@@ -199,6 +200,18 @@
     </form>
   </div>
 </dialog>
+<dialog id="shared-lesson-dialog" class="app-dialog" aria-labelledby="shared-lesson-title">
+  <div class="dialog-header">
+    <h2 id="shared-lesson-title">공유된 수업 묶음</h2>
+    <button class="close" type="button" id="shared-lesson-close" aria-label="공유된 묶음 닫기" autofocus>×</button>
+  </div>
+  <div class="dialog-body">
+    <h3 id="shared-lesson-name" hidden></h3>
+    <ol class="lesson-order shared-lesson-order" id="shared-lesson-order" aria-label="공유된 앱 실행 순서" hidden></ol>
+    <button class="primary" type="button" id="shared-lesson-save" hidden>내 수업 묶음에 담기</button>
+    <p id="shared-lesson-status" class="copy-state" role="status"></p>
+  </div>
+</dialog>
 <dialog id="lesson-exit-dialog" class="app-dialog" aria-labelledby="lesson-exit-title">
   <div class="dialog-header">
     <h2 id="lesson-exit-title">변경 사항을 저장할까요?</h2>
@@ -223,6 +236,24 @@
     <img class="student-qr" id="lesson-qr-image" alt="학생용 링크 QR 코드" width="300" height="300">
   </div>
 </dialog>
+<template id="lesson-preparation-template">
+  <details class="lesson-preparation">
+    <summary>학생 입장 준비</summary>
+    <ol class="lesson-preparation-list" aria-label="앱별 학생 입장 준비"></ol>
+  </details>
+</template>
+<template id="lesson-preparation-item-template">
+  <li>
+    <strong class="lesson-preparation-app"></strong>
+    <p class="lesson-preparation-planning" hidden></p>
+    <p class="lesson-preparation-teacher" hidden></p>
+    <p class="lesson-preparation-student"></p>
+    <div class="detail-actions">
+      <a class="student-link lesson-preparation-link" hidden>학생용 링크 열기</a>
+      <a class="secondary lesson-preparation-source" hidden>교사 준비 안내</a>
+    </div>
+  </li>
+</template>
 <template id="lesson-run-template">
   <div class="lesson-run">
     <p class="lesson-progress" role="status"></p>
@@ -230,6 +261,7 @@
       <a class="primary" data-lesson-run="next" hidden>다음 앱</a>
       <a class="secondary" data-lesson-run="resume" hidden>이어서</a>
       <a class="primary" data-lesson-run="start">수업 시작</a>
+      <button class="primary" type="button" data-lesson-finish hidden>수업 마치기</button>
     </div>
     <div class="lesson-student">
       <div class="detail-actions lesson-student-actions" hidden>
@@ -383,6 +415,7 @@
       <button class="secondary star card-favorite" type="button" aria-pressed="false"></button>
     </div>
     <p class="desc"></p>
+    <p class="card-planning-gap" hidden></p>
     <p class="card-activity" hidden>
       <span class="card-activity-name"></span>
       <span class="card-activity-time"></span>

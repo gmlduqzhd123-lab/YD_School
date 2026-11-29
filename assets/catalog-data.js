@@ -163,7 +163,7 @@ const apps = [
       "화면의 이동과 행동 안내를 보며 대피 경로를 찾아보세요.",
       "훈련 뒤 선택한 행동과 대피 수칙을 함께 이야기하세요."
     ],
-    "studentNote": "훈련 시작을 눌러 화면 안내를 따라가세요.",
+    "studentNote": "기기를 가로로 돌린 뒤 ‘훈련 시작’을 눌러 화면 안내를 따라가세요.",
     "linkAudit": {
       "result": "checked",
       "checkedAt": "2026-11-22",
@@ -406,6 +406,13 @@ const apps = [
       "책장에서 읽을 책이나 독서 미션을 고르세요.",
       "읽은 내용을 바탕으로 질문을 만들고 글을 써 보세요."
     ],
+    "studentNote": "선생님에게 받은 학생 아이디와 비밀번호를 입력해 내 교실로 들어가세요.",
+    "shortcuts": [{
+      "label": "학생 입장",
+      "url": "https://reading-blush-zeta.vercel.app/hub?tab=today",
+      "note": "학생 아이디와 비밀번호 필요",
+      "student": true
+    }],
     "linkAudit": {
       "result": "checked",
       "checkedAt": "2026-11-22",
@@ -1534,6 +1541,7 @@ const desktopPreviewRevisions = {
 };
 const studentQRs = {
   "sweat-expedition": "./assets/qr-sweat-expedition.png",
+  "reading-forest": "./assets/qr-reading-forest.png",
   "fire-safety": "./assets/qr-fire-safety.png",
   "math-survival": "./assets/qr-math-survival.png",
   "tidy-up": "./assets/qr-tidy-up.png",
@@ -1583,6 +1591,7 @@ const searchEquivalentPhrases = [
 const elementaryGrades = ["1", "2", "3", "4", "5", "6"];
 const classroomPlanning = {
   "sweat-expedition": {
+    preparation: { label: "수업을 연 뒤 학생에게 모둠 비밀번호 네 자리를 알려 주세요.", source: "https://physical-pi.vercel.app/guide" },
     grade: { label: "초등 1~6학년 · 학년군 선택", values: elementaryGrades, source: "https://physical-pi.vercel.app/today" },
     duration: {
       label: "오늘 수업 · 40분",
@@ -1591,6 +1600,7 @@ const classroomPlanning = {
     }
   },
   "math-survival": {
+    preparation: { label: "수업에 사용할 학년과 지역을 정해 알려 주세요.", source: "https://gmlduqzhd123-lab.github.io/Math-Survival/" },
     grade: { label: "초등 1~6학년 · 학년 선택", values: elementaryGrades, source: "https://gmlduqzhd123-lab.github.io/Math-Survival/" },
     duration: {
       label: "타임 서바이벌 · 8·15·20·30분 선택",
@@ -1601,7 +1611,20 @@ const classroomPlanning = {
   "tidy-up": {
     grade: { label: "초등 5학년 · 실과", values: ["5"], source: "https://djqanrudgns12.github.io/tidy-up/" }
   },
+  "math-studio": {
+    preparation: { label: "수학 활동지와 생성형 AI 도구를 준비하고, 만든 게임을 수업 전에 점검하세요.", source: "https://djqanrudgns12.github.io/math-game-prompt/" }
+  },
+  "fire-safety": {
+    grade: { label: "초등 1~6학년 · 학년군 선택", values: elementaryGrades, source: "https://gmlduqzhd123-lab.github.io/Fire-Safety/" },
+    duration: {
+      label: "핵심 대피 체험 · 3분 / 수업 운영 · 40분",
+      source: "https://gmlduqzhd123-lab.github.io/Fire-Safety/",
+      activities: [{ name: "핵심 대피 체험", maxMinutes: 3 }, { name: "수업 운영", maxMinutes: 40 }]
+    },
+    preparation: { label: "전자칠판이나 모둠별 기기를 준비하고, 선생님 도구에서 학년군과 진행 모드를 고르세요.", source: "https://gmlduqzhd123-lab.github.io/Fire-Safety/" }
+  },
   "escape-class": {
+    preparation: { label: "모둠마다 태블릿이나 PC 한 대를 준비하고 모둠 역할을 나눠 주세요.", source: "https://gmlduqzhd123-lab.github.io/Escape-Class/#/teacher" },
     grade: { label: "초등 3~6학년", values: ["3", "4", "5", "6"], source: "https://gmlduqzhd123-lab.github.io/Escape-Class/#/teacher" },
     duration: {
       label: "방탈출 1회 · 약 20~25분 / 전체 수업 · 40분",
@@ -1613,6 +1636,7 @@ const classroomPlanning = {
     }
   },
   "reading-forest": {
+    preparation: { label: "교사로 로그인해 학급을 열고 학생에게 아이디와 비밀번호를 알려 주세요.", source: "https://reading-blush-zeta.vercel.app/start?mode=new" },
     grade: { label: "초등 3~6학년 · 독서 미션", values: ["3", "4", "5", "6"], source: "https://reading-blush-zeta.vercel.app/missions" },
     duration: {
       label: "미션 1개 · 3~4학년 약 10~20분 / 5~6학년 약 15~25분",
@@ -1665,6 +1689,7 @@ const classroomPlanning = {
     }
   },
   history: {
+    preparation: { label: "함께 탐험할 정거장을 정하고, 이어서 활동할 때는 학생이 저장한 이어하기 코드를 준비하게 하세요.", source: "https://gmlduqzhd123-lab.github.io/History/#classroom" },
     grade: { label: "초등 5학년 · 2학기 사회", values: ["5"], source: "https://github.com/gmlduqzhd123-lab/History#readme" },
     duration: {
       label: "정거장 1개 · 약 20~25분",
@@ -1700,6 +1725,7 @@ const classroomPlanning = {
     }
   },
   "vibe-for-u": {
+    preparation: { label: "교사 수업 준비에서 학년과 체험 모드를 골라 주세요.", source: "https://gmlduqzhd123-lab.github.io/Vibe-for-U/#/prepare" },
     grade: {
       label: "초등 5~6학년 / 3~4학년은 쉬운 모드",
       values: ["3", "4", "5", "6"],
@@ -1781,6 +1807,7 @@ const usageConditions = [
     label: "교사 준비 필요",
     apps: {
       "sweat-expedition": "모둠 비밀번호 필요",
+      "reading-forest": "학급 활동 시 교사 로그인과 학생 계정 준비",
       "rollin-thunder": "교사 로그인"
     }
   },

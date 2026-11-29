@@ -17,11 +17,11 @@
 <link rel="icon" href="./icons/favicon-32.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="엽떡스쿨">
-<link rel="stylesheet" href="./assets/styles.css?v=35">
+<link rel="stylesheet" href="./assets/styles.css?v=36">
 <script defer src="./ys-install.js"></script>
 <script defer src="./ys-qr.js"></script>
 <script defer src="./assets/catalog-data.js?v=10"></script>
-<script defer src="./assets/catalog.js?v=29"></script>
+<script defer src="./assets/catalog.js?v=30"></script>
 </head>
 <body>
 <a class="skip" href="#catalog">앱 검색으로 건너뛰기</a>
@@ -97,16 +97,23 @@
           <legend>이용 조건</legend>
           <div class="usage-filter-options" id="usage-filter-options"></div>
         </fieldset>
-        <button id="filter-results" class="primary" type="button" aria-controls="cards empty">앱 0개 보기</button>
+        <div class="filter-actions">
+          <button id="filter-results" class="primary" type="button" aria-controls="catalog-results-head cards empty">앱 0개 보기</button>
+        </div>
       </div>
       <button id="student-filter" class="filter" type="button" aria-pressed="false">학생 링크 있는 앱</button>
       <button id="favorite-filter" class="filter" type="button" aria-pressed="false">★ 즐겨찾기</button>
     </div>
-    <div class="selection">
-      <p id="results" role="status" tabindex="-1"></p>
-      <button type="button" class="reset-link" id="reset" hidden>조건 초기화</button>
+    <div id="catalog-results-head">
+      <div class="selection">
+        <p id="results" role="status" tabindex="-1"></p>
+        <div class="selection-actions">
+          <button type="button" class="reset-link" id="reset" hidden>조건 초기화</button>
+          <button type="button" class="filter" id="results-filter-toggle" aria-expanded="false" aria-controls="filter-fields">필터 열기</button>
+        </div>
+      </div>
+      <div class="active-filters" id="active-filters" role="group" aria-label="적용된 필터" hidden></div>
     </div>
-    <div class="active-filters" id="active-filters" role="group" aria-label="적용된 필터" hidden></div>
     <p id="favorite-status" class="sr-only" role="status"></p>
     <div id="missing-app" class="empty" hidden>
       <p role="status">현재 목록에 없는 앱입니다.</p>

@@ -30,6 +30,7 @@ const catalog = document.querySelector("#catalog");
 const clear = document.querySelector("#clear");
 const cards = document.querySelector("#cards");
 const results = document.querySelector("#results");
+const resultsHead = document.querySelector("#catalog-results-head");
 const empty = document.querySelector("#empty");
 const emptyMessage = document.querySelector("#empty-message");
 const activeFilters = document.querySelector("#active-filters");
@@ -61,6 +62,7 @@ const gradeSelect = document.querySelector("#grade-filter");
 const durationSelect = document.querySelector("#duration-filter");
 const creatorFilters = document.querySelector("#creators");
 const filterToggle = document.querySelector("#filter-toggle");
+const resultsFilterToggle = document.querySelector("#results-filter-toggle");
 const filterCount = document.querySelector("#filter-count");
 const filterResults = document.querySelector("#filter-results");
 const usageFilterOptions = document.querySelector("#usage-filter-options");
@@ -1371,7 +1373,7 @@ function filterRecoverySuggestions(queryMatches, filters, active) {
   }));
 }
 
-function revealResults(target = empty.hidden ? results : emptyMessage, scrollTarget = target) {
+function revealResults(target = empty.hidden ? results : emptyMessage, scrollTarget = resultsHead ?? target) {
   const viewport = window.visualViewport;
   const keyboardMayBeOpen = viewport && viewport.height < window.innerHeight - 80;
   target.focus({ preventScroll: true });
@@ -1535,14 +1537,31 @@ for (const { label } of classroomSituations.filter(situation => situation.quickS
   situationSearch.append(button);
 }
 
-filterToggle.addEventListener("click", () => {
+function setFilterExpanded(expanded) {
+  filterToggle.setAttribute("aria-expanded", String(expanded));
+  if (resultsFilterToggle) {
+    resultsFilterToggle.setAttribute("aria-expanded", String(expanded));
+    resultsFilterToggle.textContent = expanded ? "필터 닫기" : "필터 열기";
+  }
+}
+
+function toggleFilter(fromResults = false) {
   const expanded = filterToggle.getAttribute("aria-expanded") === "true";
-  filterToggle.setAttribute("aria-expanded", String(!expanded));
-});
+  setFilterExpanded(!expanded);
+  if (!expanded) {
+    filterToggle.focus({ preventScroll: true });
+    filterToggle.scrollIntoView({ block: "start", behavior: "instant" });
+  } else if (fromResults) {
+    revealResults();
+  }
+}
+
+filterToggle.addEventListener("click", () => toggleFilter());
+resultsFilterToggle?.addEventListener("click", () => toggleFilter(true));
 filterResults?.addEventListener("click", () => {
-  filterToggle.setAttribute("aria-expanded", "false");
+  setFilterExpanded(false);
   const firstCard = cards.firstElementChild;
-  revealResults(firstCard?.querySelector("h3") ?? emptyMessage, firstCard ?? empty);
+  revealResults(firstCard?.querySelector("h3") ?? emptyMessage, resultsHead ?? firstCard ?? empty);
 });
 studentFilter.addEventListener("click", () => {
   const student = paramsNow().get("student") === "1" ? "" : "1";
@@ -1565,7 +1584,7 @@ search.addEventListener("compositionend", applySearch);
 document.querySelector("#search-form").addEventListener("submit", event => {
   event.preventDefault();
   applySearch();
-  filterToggle.setAttribute("aria-expanded", "false");
+  setFilterExpanded(false);
   if (mobileSearch.matches) revealResults();
   else search.blur();
 });

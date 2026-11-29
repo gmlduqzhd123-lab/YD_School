@@ -2,7 +2,7 @@
 // 네트워크 우선이라 앱 목록을 고치면 바로 보인다. 큰 미리보기 그림(previews-hd)은 저장하지 않는다.
 const CACHE = 'yd-school-v1';
 const CACHE_PREFIX = 'yd-school-v';
-const CORE = ['./', './index.html', './manifest.webmanifest', './ys-install.js', './ys-qr.js', './qr.svg', './icons/icon-192.png'];
+const CORE = ['./', './index.html', './manifest.webmanifest', './ys-install.js?v=2', './ys-qr.js?v=2', './qr.svg', './icons/icon-192.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith(CACHE_PREFIX) && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

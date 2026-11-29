@@ -124,11 +124,14 @@
         document.removeEventListener('keydown', onKey, true);
         if (lastFocus && lastFocus.focus && document.contains(lastFocus)) lastFocus.focus();
     }
-    function onKey(e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } }
+    function dismiss() {
+        if (!window.YDSchoolDialogHistory?.back('install-guide')) close();
+    }
+    function onKey(e) { if (e.key === 'Escape') { e.stopPropagation(); dismiss(); } }
 
     function showGuide() {
+        if (back) return;
         injectCss();
-        close();
         lastFocus = document.activeElement;
         var icon = appIcon();
         back = document.createElement('div');
@@ -140,9 +143,10 @@
             '<button type="button" class="ysi-btn ysi-ghost" data-ysi-close>닫기</button></div>';
         back.querySelector('.ysi-sub').textContent = appName() + ' · 홈 화면에서 바로 열려요';
         back.addEventListener('click', function (e) {
-            if (e.target === back || (e.target.closest && e.target.closest('[data-ysi-close]'))) close();
+            if (e.target === back || (e.target.closest && e.target.closest('[data-ysi-close]'))) dismiss();
         });
         document.body.appendChild(back);
+        window.YDSchoolDialogHistory?.open('install-guide', close);
         document.addEventListener('keydown', onKey, true);
         back.querySelector('[data-ysi-close]').focus();
     }
@@ -178,5 +182,5 @@
     });
 
     injectCss();
-    window.YSInstall = { open: open, canPrompt: function () { return !!deferred; }, installed: installed };
+    window.YSInstall = { open: open, showGuide: showGuide, canPrompt: function () { return !!deferred; }, installed: installed };
 })();

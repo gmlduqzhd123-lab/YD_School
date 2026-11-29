@@ -196,6 +196,8 @@ body:has(dialog[open]) { overflow: hidden; }
 .detail-planning-source { color: var(--brick-dark); text-decoration: underline; text-underline-offset: .17em; }
 .copy-state { min-height: 1.2em; margin: .5rem 0 0; color: #6f301f; font-size: .85rem; overflow-wrap: anywhere; }
 .copy-state:empty { margin: 0; min-height: 0; }
+.detail-lesson-feedback:has(.copy-state:not(:empty)) { margin-top: .5rem; }
+.detail-lesson-feedback .copy-state { margin: 0; }
 .copy-value { width: 100%; margin-top: 5px; min-height: 44px; border: 1px solid #dfd2c4; border-radius: 6px; padding: .4rem .6rem; background: white; color: var(--ink); font: inherit; scroll-margin-top: 6rem; }
 @media (max-width: 850px) {
   .wrap { width: calc(100% - 44px); }

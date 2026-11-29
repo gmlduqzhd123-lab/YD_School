@@ -17,11 +17,11 @@
 <link rel="icon" href="./icons/favicon-32.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="엽떡스쿨">
-<link rel="stylesheet" href="./assets/styles.css?v=41">
-<script defer src="./ys-install.js"></script>
-<script defer src="./ys-qr.js"></script>
+<link rel="stylesheet" href="./assets/styles.css?v=42">
+<script defer src="./ys-install.js?v=2"></script>
+<script defer src="./ys-qr.js?v=2"></script>
 <script defer src="./assets/catalog-data.js?v=12"></script>
-<script defer src="./assets/catalog.js?v=36"></script>
+<script defer src="./assets/catalog.js?v=37"></script>
 </head>
 <body>
 <a class="skip" href="#catalog">앱 검색으로 건너뛰기</a>
@@ -267,7 +267,10 @@
       <button type="button" class="secondary star" id="detail-favorite" aria-label="즐겨찾기" aria-pressed="false">☆</button>
       <button type="button" class="secondary" id="detail-add-lesson" aria-haspopup="dialog" aria-controls="detail-lesson-dialog">수업 묶음에 담기</button>
     </div>
-    <p class="copy-state" id="detail-lesson-status" role="status"></p>
+    <div class="detail-actions detail-lesson-feedback">
+      <p class="copy-state" id="detail-lesson-status" role="status"></p>
+      <button type="button" class="secondary" id="detail-open-lesson" aria-haspopup="dialog" aria-controls="lesson-bundles-dialog" hidden>이 묶음 열기</button>
+    </div>
     <div class="detail-activity" id="detail-activity" hidden>
       <span class="detail-activity-summary"><span id="detail-activity-name"></span> <span id="detail-activity-time"></span></span>
       <a class="secondary" id="detail-activity-link"></a>

@@ -32,6 +32,7 @@
     }
 
     function open() {
+        if (document.querySelector('.yq-back')) return;
         injectCss();
         var last = document.activeElement;
         var url = appUrl();
@@ -53,10 +54,14 @@
             back.remove();
             if (last && last.focus) last.focus();
         }
-        function onKey(e) { if (e.key === 'Escape') close(); }
-        back.addEventListener('click', function (e) { if (e.target === back || e.target.closest('.yq-close')) close(); });
+        function dismiss() {
+            if (!window.YDSchoolDialogHistory?.back('homepage-qr')) close();
+        }
+        function onKey(e) { if (e.key === 'Escape') dismiss(); }
+        back.addEventListener('click', function (e) { if (e.target === back || e.target.closest('.yq-close')) dismiss(); });
         document.addEventListener('keydown', onKey);
         document.body.appendChild(back);
+        window.YDSchoolDialogHistory?.open('homepage-qr', close);
         back.querySelector('.yq-close').focus();
     }
 

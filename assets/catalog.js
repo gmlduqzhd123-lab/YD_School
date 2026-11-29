@@ -976,7 +976,9 @@ function makeCard(app, activity) {
       activityLink.hidden = false;
     }
   }
-  configureLink(card.querySelector(".card-actions .primary"), app, "앱 열기");
+  const actions = card.querySelector(".card-actions");
+  actions.classList.toggle("card-actions-install", Boolean(app.install));
+  configureLink(actions.querySelector(".primary"), app);
 
   const favorite = card.querySelector(".card-favorite");
   favorite.id = "card-favorite-" + app.id;

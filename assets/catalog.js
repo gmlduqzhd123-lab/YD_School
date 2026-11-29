@@ -55,6 +55,7 @@ const detailOpenLesson = document.querySelector("#detail-open-lesson");
 const detailLessonDialog = document.querySelector("#detail-lesson-dialog");
 const detailLessonForm = document.querySelector("#detail-lesson-form");
 const detailLessonBundle = document.querySelector("#detail-lesson-bundle");
+const detailLessonActivity = document.querySelector("#detail-lesson-activity");
 const detailLessonName = document.querySelector("#detail-lesson-name");
 const detailLessonNameField = document.querySelector("#detail-lesson-name-field");
 const detailLessonError = document.querySelector("#detail-lesson-error");
@@ -119,6 +120,7 @@ const quickStatus = document.querySelector("#quick-status");
 const lessonDialog = document.querySelector("#lesson-bundles-dialog");
 const sharedLessonDialog = document.querySelector("#shared-lesson-dialog");
 const sharedLessonName = document.querySelector("#shared-lesson-name");
+const sharedLessonPlan = document.querySelector("#shared-lesson-plan");
 const sharedLessonOrder = document.querySelector("#shared-lesson-order");
 const sharedLessonSave = document.querySelector("#shared-lesson-save");
 const sharedLessonStatus = document.querySelector("#shared-lesson-status");
@@ -131,6 +133,9 @@ const lessonOpenHere = document.querySelector("#lesson-open-here");
 const lessonOpenMode = lessonOpenHere?.closest("label");
 const lessonFile = document.querySelector("#lesson-file");
 const lessonListStatus = document.querySelector("#lesson-list-status");
+const lessonTemplatesDialog = document.querySelector("#lesson-templates-dialog");
+const lessonTemplatesList = document.querySelector("#lesson-templates-list");
+const lessonTemplatesStatus = document.querySelector("#lesson-templates-status");
 const lessonRunTemplate = document.querySelector("#lesson-run-template");
 const lessonPreparationTemplate = document.querySelector("#lesson-preparation-template");
 const lessonPreparationItemTemplate = document.querySelector("#lesson-preparation-item-template");
@@ -138,6 +143,9 @@ const lessonEditor = document.querySelector("#lesson-editor");
 const lessonEditorFields = lessonEditor.querySelector(".lesson-editor-fields");
 const lessonExitDialog = document.querySelector("#lesson-exit-dialog");
 const lessonName = document.querySelector("#lesson-name");
+const lessonPlanFields = document.querySelector("#lesson-plan-fields");
+const lessonPlanInputs = [...lessonPlanFields.querySelectorAll("[data-lesson-plan]")];
+const lessonPlanTime = document.querySelector("#lesson-plan-time");
 const lessonSearch = document.querySelector("#lesson-search");
 const lessonSearchStatus = document.querySelector("#lesson-search-status");
 const lessonChoices = document.querySelector("#lesson-choices");
@@ -151,6 +159,7 @@ const copyValue = document.querySelector("#copy-value");
 let fallbackParams = null;
 let draftFilterChanges = null;
 let detailApp = null;
+let detailActivityKey = null;
 let detailOpener = null;
 let addedLessonId = null;
 let sharedLessonToken = null;
@@ -174,7 +183,7 @@ let shareRequest = 0;
 let favorites = readFavorites();
 let pinnedApps = readPins();
 let editingLesson = null;
-let draftLessonApps = [];
+let draftLessonSteps = [];
 let closeLessonAfterConfirmation = false;
 
 function normalizedWords(text) {
@@ -399,14 +408,113 @@ function resolveLessonAppId(id) {
   return byId.has(id) ? id : appAliases.get(id);
 }
 
+function lessonActivities(appId) {
+  return (planningByApp[appId]?.duration?.activities ?? []).filter(activity => activity.id && activity.url);
+}
+
+function resolveLessonStep(key) {
+  if (typeof key !== "string") return null;
+  const [id, activityId, extra] = key.split(":");
+  const app = byId.get(resolveLessonAppId(id));
+  if (!app || extra !== undefined) return null;
+  if (activityId === undefined) return { key: app.id, app, activity: null };
+  const activity = lessonActivities(app.id).find(item => item.id === activityId);
+  return activity ? { key: `${app.id}:${activity.id}`, app, activity } : null;
+}
+
+function lessonStepTitle({ app, activity }) {
+  return activity ? `${activity.name} · ${app.title}` : app.title;
+}
+
+function sameLessonSteps(first, second) {
+  return first.length === second.length && first.every((key, index) => key === second[index]);
+}
+
+function hasLessonActivities(steps) {
+  return steps.some(key => key.includes(":"));
+}
+
+function lessonStepCount(steps) {
+  return `${hasLessonActivities(steps) ? "단계" : "앱"} ${steps.length}개`;
+}
+
+function normalizeLessonPlan(data) {
+  const plan = {};
+  for (const field of lessonPlanInputs) {
+    const key = field.dataset.lessonPlan;
+    const value = data?.[key];
+    if (field.type === "number") {
+      if (Number.isSafeInteger(value) && value >= 0) plan[key] = value;
+    } else if (typeof value === "string" && value.trim()) {
+      plan[key] = value.trim().slice(0, field.maxLength);
+    }
+  }
+  return Object.keys(plan).length ? plan : null;
+}
+
+function lessonTiming(steps, plan) {
+  if (!steps.length) return "";
+  const times = steps.map(key => resolveLessonStep(key)?.activity?.maxMinutes);
+  const known = times.filter(Number.isFinite);
+  const activityMinutes = known.reduce((total, time) => total + time, 0);
+  const prep = plan?.prepMinutes ?? 0;
+  const closing = plan?.closingMinutes ?? 0;
+  const missing = steps.length - known.length;
+  const total = activityMinutes + prep + closing;
+  const parts = [];
+  if (known.length) parts.push(`활동 약 ${activityMinutes}분`);
+  if (plan?.prepMinutes !== undefined) parts.push(`준비 ${prep}분`);
+  if (plan?.closingMinutes !== undefined) parts.push(`정리 ${closing}분`);
+  if (missing) parts.push(`소요 시간 미등록 ${missing}단계`);
+  if (parts.length === 1 && missing === steps.length) return parts[0];
+  return `${missing ? "등록된 시간" : "예상"} ${total}분 (${parts.join(" · ")})`;
+}
+
+function makeLessonPlanSummary(steps, plan) {
+  if (!plan && !hasLessonActivities(steps)) return null;
+  const summary = document.createElement("div");
+  summary.className = "lesson-plan-summary";
+  const fields = [
+    ["대상 학년", plan?.grade],
+    ["준비물", plan?.materials],
+    ["마무리 질문", plan?.closingQuestion]
+  ].filter(([, value]) => value);
+  if (fields.length) {
+    const list = document.createElement("dl");
+    for (const [label, value] of fields) {
+      const term = document.createElement("dt");
+      const description = document.createElement("dd");
+      term.textContent = label;
+      description.textContent = value;
+      list.append(term, description);
+    }
+    summary.append(list);
+  }
+  const timing = lessonTiming(steps, plan);
+  if (timing) {
+    const time = document.createElement("p");
+    time.className = "lesson-plan-time";
+    time.textContent = timing;
+    summary.append(time);
+  }
+  return summary.childElementCount ? summary : null;
+}
+
+function lessonPayload(name, steps, plan) {
+  if (!plan && !hasLessonActivities(steps)) return { name, appIds: steps };
+  return { name, steps, ...(plan && { plan }) };
+}
+
 function readLessonBundle(key) {
   try {
     const saved = JSON.parse(localStorage.getItem(key));
-    if (!saved || typeof saved.name !== "string" || !saved.name.trim() || !Array.isArray(saved.appIds)) return null;
+    const steps = saved?.steps ?? saved?.appIds;
+    if (typeof saved?.name !== "string" || !saved.name.trim() || !Array.isArray(steps)) return null;
     return {
       id: key.slice(lessonPrefix.length),
       name: saved.name,
-      appIds: [...new Set(saved.appIds.map(resolveLessonAppId).filter(Boolean))],
+      steps: [...new Set(steps.map(step => resolveLessonStep(step)?.key).filter(Boolean))],
+      plan: normalizeLessonPlan(saved.plan),
       createdAt: Number.isFinite(saved.createdAt) ? saved.createdAt : 0
     };
   } catch {
@@ -423,10 +531,10 @@ function readLessonBundles() {
   }
 }
 
-function storeLessonBundle(name, appIds, original = null) {
+function storeLessonBundle(name, steps, original = null, plan = original?.plan ?? null) {
   const id = original?.id ?? crypto.randomUUID();
   const createdAt = original?.createdAt ?? Date.now();
-  localStorage.setItem(lessonPrefix + id, JSON.stringify({ name, appIds, createdAt }));
+  localStorage.setItem(lessonPrefix + id, JSON.stringify({ ...lessonPayload(name, steps, plan), createdAt }));
   return id;
 }
 
@@ -437,23 +545,32 @@ function updateDetailLessonName() {
   detailLessonName.required = creating;
 }
 
-function populateDetailLessonChoices(appId) {
+function populateDetailLessonChoices(stepKey, selected = "") {
   const placeholder = new Option("수업 묶음을 선택하세요", "");
   placeholder.disabled = true;
   const options = readLessonBundles().map(lesson => {
-    const added = lesson.appIds.includes(appId);
+    const added = lesson.steps.includes(stepKey);
     const option = new Option(added ? `${lesson.name} · 이미 담김` : lesson.name, lesson.id);
     option.disabled = added;
     return option;
   });
   detailLessonBundle.replaceChildren(placeholder, ...options, new Option("새 수업 묶음 만들기", newLessonChoice));
-  detailLessonBundle.value = options.some(option => !option.disabled) ? "" : newLessonChoice;
+  const available = options.filter(option => !option.disabled);
+  detailLessonBundle.value = selected === newLessonChoice || available.some(option => option.value === selected)
+    ? selected : available.length ? "" : newLessonChoice;
   updateDetailLessonName();
 }
 
 function openDetailLessonPicker() {
   if (!detail.open || !detailApp) return;
-  populateDetailLessonChoices(detailApp.id);
+  const { id } = detailApp;
+  const activities = lessonActivities(id);
+  detailLessonActivity.closest("label").hidden = !activities.length;
+  detailLessonActivity.disabled = !activities.length;
+  detailLessonActivity.replaceChildren(new Option("앱 첫 화면", id), ...activities.map(activity =>
+    new Option(`${activity.name} · ${classroomActivityTime(activity)}`, `${id}:${activity.id}`)));
+  detailLessonActivity.value = detailActivityKey ?? id;
+  populateDetailLessonChoices(detailLessonActivity.value);
   document.querySelector("#detail-lesson-app").textContent = detailApp.title;
   detailLessonName.value = "";
   detailLessonError.textContent = "";
@@ -463,21 +580,25 @@ function openDetailLessonPicker() {
 }
 detailAddLesson?.addEventListener("click", openDetailLessonPicker);
 
+detailLessonActivity.addEventListener("change", () => {
+  populateDetailLessonChoices(detailLessonActivity.value, detailLessonBundle.value);
+});
 detailLessonBundle?.addEventListener("change", updateDetailLessonName);
 detailLessonForm?.addEventListener("input", () => { detailLessonError.textContent = ""; });
 detailLessonForm?.addEventListener("submit", event => {
   event.preventDefault();
+  const step = resolveLessonStep(detailLessonActivity.value);
   const appId = detailApp?.id;
   const choice = detailLessonBundle.value;
-  if (!appId || !choice) return;
+  if (!step || step.app.id !== appId || !choice) return;
 
   const creating = choice === newLessonChoice;
   const lesson = creating ? null : readLessonBundle(lessonPrefix + choice);
-  const alreadyAdded = lesson?.appIds.includes(appId);
+  const alreadyAdded = lesson?.steps.includes(step.key);
   if (!creating && (!lesson || alreadyAdded)) {
-    populateDetailLessonChoices(appId);
+    populateDetailLessonChoices(step.key);
     detailLessonError.textContent = alreadyAdded
-      ? "이 묶음에 이미 담긴 앱이에요. 다른 묶음을 선택하세요."
+      ? `이 묶음에 이미 담긴 ${step.activity ? "활동" : "앱"}이에요. 다른 묶음을 선택하세요.`
       : "이 묶음을 찾을 수 없어요. 다른 묶음을 선택하세요.";
     detailLessonBundle.focus();
     return;
@@ -492,15 +613,17 @@ detailLessonForm?.addEventListener("submit", event => {
 
   let id;
   try {
-    id = storeLessonBundle(name, [...(lesson?.appIds ?? []), appId], lesson);
+    id = storeLessonBundle(name, [...(lesson?.steps ?? []), step.key], lesson);
   } catch {
-    detailLessonError.textContent = "브라우저 저장 공간을 사용할 수 없어 앱을 담지 못했어요.";
+    detailLessonError.textContent = "브라우저 저장 공간을 사용할 수 없어 묶음에 담지 못했어요.";
     return;
   }
   closeCatalogDialog(detailLessonDialog, () => {
     if (!detail.open || detailApp?.id !== appId) return;
     addedLessonId = id;
-    detailLessonStatus.textContent = `‘${name}’ 묶음에 담았습니다.`;
+    detailLessonStatus.textContent = step.activity
+      ? `‘${name}’ 묶음에 ‘${step.activity.name}’ 활동을 담았습니다.`
+      : `‘${name}’ 묶음에 담았습니다.`;
     if (detailOpenLesson) detailOpenLesson.hidden = false;
   });
 });
@@ -520,18 +643,20 @@ detailOpenLesson?.addEventListener("click", () => {
 
 function readLessonProgress(lesson) {
   const returning = history.state?.lessonReturn;
-  const fallback = returning?.lessonId === lesson.id && lesson.appIds.includes(returning.appId)
-    ? { appId: returning.appId, updatedAt: returning.updatedAt } : null;
+  const returnedKey = resolveLessonStep(returning?.stepKey ?? returning?.appId)?.key;
+  const fallback = returning?.lessonId === lesson.id && lesson.steps.includes(returnedKey)
+    ? { stepKey: returnedKey, updatedAt: returning.updatedAt } : null;
   try {
     const saved = JSON.parse(localStorage.getItem(lessonProgressPrefix + lesson.id));
-    const appId = resolveLessonAppId(saved?.appId);
-    if (!lesson.appIds.includes(appId)) return fallback;
+    const stepKey = resolveLessonStep(saved?.stepKey ?? saved?.appId)?.key;
+    if (!lesson.steps.includes(stepKey)) return fallback;
     const updatedAt = Number.isFinite(saved.updatedAt) ? saved.updatedAt : 0;
     if (fallback && fallback.updatedAt > updatedAt) return fallback;
-    const completed = appId === lesson.appIds.at(-1) && Number.isFinite(saved.completedAt) && saved.completedAt > 0
-      && Array.isArray(saved.completedAppIds) && saved.completedAppIds.length === lesson.appIds.length
-      && saved.completedAppIds.every((id, index) => resolveLessonAppId(id) === lesson.appIds[index]);
-    return { appId, updatedAt, completedAt: completed ? saved.completedAt : null };
+    const completedSteps = saved.completedStepKeys ?? saved.completedAppIds;
+    const completed = stepKey === lesson.steps.at(-1) && Number.isFinite(saved.completedAt) && saved.completedAt > 0
+      && Array.isArray(completedSteps)
+      && sameLessonSteps(completedSteps.map(key => resolveLessonStep(key)?.key), lesson.steps);
+    return { stepKey, updatedAt, completedAt: completed ? saved.completedAt : null };
   } catch {
     return fallback;
   }
@@ -557,17 +682,22 @@ function restoreLessonOpenMode() {
   }
 }
 
-function configureLessonLink(link, appId) {
-  const app = byId.get(appId);
+function configureLessonLink(link, key) {
+  const step = resolveLessonStep(key);
+  const { app, activity } = step;
   const runAction = link.hasAttribute("data-lesson-run");
   const target = lessonOpenHere?.checked ? "_self" : "_blank";
-  configureLink(link, app, runAction ? link.textContent : undefined, target);
-  if (!runAction) link.textContent = app.install ? `${app.title} · 설치 안내` : app.title;
-  link.dataset.appId = appId;
+  const label = runAction ? link.textContent : app.install ? `${app.title} · 설치 안내` : lessonStepTitle(step);
+  if (activity) configureLink(link, { title: lessonStepTitle(step), url: activity.url }, runAction ? label : "활동 열기", target);
+  else configureLink(link, app, runAction ? label : undefined, target);
+  link.textContent = label;
+  link.dataset.appId = app.id;
+  link.dataset.stepKey = step.key;
 }
 
-function lessonDocument({ name, appIds }) {
-  return { format: lessonFileFormat, version: 1, name, appIds };
+function lessonDocument({ name, steps, plan }) {
+  const payload = lessonPayload(name, steps, plan);
+  return { format: lessonFileFormat, version: payload.steps ? 2 : 1, ...payload };
 }
 
 function exportLessonBundle(lesson) {
@@ -592,26 +722,29 @@ function parseLessonFile(text) {
   } catch {
     throw new Error("파일 내용을 읽을 수 없어요. 엽떡스쿨에서 내보낸 파일을 선택하세요.");
   }
-  if (data?.format !== lessonFileFormat || data.version !== 1) {
+  if (data?.format !== lessonFileFormat || (data.version !== 1 && data.version !== 2)) {
     throw new Error("지원하는 엽떡스쿨 수업 묶음 파일을 선택하세요.");
   }
   const name = typeof data.name === "string" ? data.name.trim() : "";
-  if (!name || name.length > lessonName.maxLength || !Array.isArray(data.appIds) || !data.appIds.length
-    || !data.appIds.every(id => typeof id === "string" && id.trim())) {
-    throw new Error("묶음 이름이나 앱 순서가 잘못된 파일이에요.");
+  const keys = data.version === 1 ? data.appIds : data.steps;
+  if (!name || name.length > lessonName.maxLength || !Array.isArray(keys) || !keys.length
+    || !keys.every(key => typeof key === "string" && key.trim())) {
+    throw new Error(data.version === 1 ? "묶음 이름이나 앱 순서가 잘못된 파일이에요." : "묶음 이름이나 실행 순서가 잘못된 파일이에요.");
   }
-  const ids = [...new Set(data.appIds)];
-  const resolved = ids.map(resolveLessonAppId).filter(Boolean);
-  if (!resolved.length) throw new Error("이 파일에서 현재 사용할 수 있는 앱을 찾지 못했어요.");
-  return { name, appIds: [...new Set(resolved)], unavailable: ids.length - resolved.length };
+  const unique = [...new Set(keys)];
+  const resolved = (data.version === 1 ? unique.map(resolveLessonAppId) : unique.map(key => resolveLessonStep(key)?.key)).filter(Boolean);
+  if (!resolved.length) throw new Error(data.version === 1
+    ? "이 파일에서 현재 사용할 수 있는 앱을 찾지 못했어요." : "이 파일에서 현재 사용할 수 있는 앱이나 활동을 찾지 못했어요.");
+  return { name, steps: [...new Set(resolved)], plan: data.version === 2 ? normalizeLessonPlan(data.plan) : null,
+    unavailable: unique.length - resolved.length, version: data.version };
 }
 
-function storeImportedLesson({ name, appIds }) {
+function storeImportedLesson({ name, steps, plan }) {
   const previous = readLessonBundles().find(lesson => lesson.name === name
-    && lesson.appIds.length === appIds.length && lesson.appIds.every((id, index) => id === appIds[index]));
+    && sameLessonSteps(lesson.steps, steps) && JSON.stringify(lesson.plan) === JSON.stringify(plan));
   if (previous) return { id: previous.id, reused: true };
   try {
-    return { id: storeLessonBundle(name, appIds), reused: false };
+    return { id: storeLessonBundle(name, steps, null, plan), reused: false };
   } catch {
     throw new Error("브라우저 저장 공간을 사용할 수 없어 묶음을 가져오지 못했어요.");
   }
@@ -620,6 +753,7 @@ function storeImportedLesson({ name, appIds }) {
 function lessonShareURL(lesson) {
   const bytes = new TextEncoder().encode(JSON.stringify(lessonDocument(lesson)));
   const token = btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+  if (token.length > lessonLinkLimit) throw new Error("묶음 링크가 너무 길어요. 내보내기로 파일을 공유해 주세요.");
   const url = new URL("./", location.href);
   url.searchParams.set("lesson", token);
   return url.href;
@@ -630,6 +764,14 @@ function parseLessonLink(token) {
   const raw = atob(token.replaceAll("-", "+").replaceAll("_", "/"));
   const bytes = Uint8Array.from(raw, character => character.charCodeAt(0));
   return parseLessonFile(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+}
+
+function unavailableLessonItems({ unavailable, version }) {
+  return unavailable ? `현재 목록에 없는 ${version === 1 ? "앱" : "단계"} ${unavailable}개를 제외했어요.` : "";
+}
+
+function reusedLessonMessage(version) {
+  return version === 1 ? "같은 이름과 앱 순서의 묶음을 열었어요." : "같은 수업 묶음을 열었어요.";
 }
 
 function updateSharedLesson(params) {
@@ -651,12 +793,14 @@ function updateSharedLesson(params) {
   }
   sharedLessonName.hidden = sharedLessonOrder.hidden = sharedLessonSave.hidden = !sharedLesson;
   sharedLessonName.textContent = sharedLesson?.name ?? "";
-  sharedLessonOrder.replaceChildren(...(sharedLesson?.appIds ?? []).map(id => {
+  const plan = sharedLesson && makeLessonPlanSummary(sharedLesson.steps, sharedLesson.plan);
+  sharedLessonPlan.replaceChildren(...(plan ? [plan] : []));
+  sharedLessonOrder.replaceChildren(...(sharedLesson?.steps ?? []).map(key => {
     const item = document.createElement("li");
-    item.textContent = byId.get(id).title;
+    item.textContent = lessonStepTitle(resolveLessonStep(key));
     return item;
   }));
-  if (sharedLesson?.unavailable) sharedLessonStatus.textContent = `현재 목록에 없는 앱 ${sharedLesson.unavailable}개를 제외했어요.`;
+  if (sharedLesson?.unavailable) sharedLessonStatus.textContent = unavailableLessonItems(sharedLesson);
   if (!sharedLessonDialog.open) sharedLessonDialog.showModal();
   sharedLessonDialog.scrollTop = 0;
 }
@@ -676,9 +820,10 @@ sharedLessonSave?.addEventListener("click", () => {
     sharedLessonStatus.textContent = error.message;
     return;
   }
+  const version = sharedLesson.version;
   closeSharedLesson();
   openLessonBundles(stored.id);
-  lessonListStatus.textContent = stored.reused ? "같은 이름과 앱 순서의 묶음을 열었어요." : "내 수업 묶음에 담았습니다.";
+  lessonListStatus.textContent = stored.reused ? reusedLessonMessage(version) : "내 수업 묶음에 담았습니다.";
   focusLessonBundle(stored.id);
 });
 
@@ -699,8 +844,12 @@ function addLessonShare(lesson, bundle, actions, body) {
   button.addEventListener("click", () => {
     status.textContent = "";
     fallback.hidden = true;
-    copyTextWithFeedback(lessonShareURL(lesson), "교사용 수업 묶음 링크를 복사했습니다.", status, fallback,
-      () => lessonDialog.open && !lessonListView.hidden && bundle.open && bundle.isConnected);
+    try {
+      copyTextWithFeedback(lessonShareURL(lesson), "교사용 수업 묶음 링크를 복사했습니다.", status, fallback,
+        () => lessonDialog.open && !lessonListView.hidden && bundle.open && bundle.isConnected);
+    } catch (error) {
+      status.textContent = error.message;
+    }
   });
   actions.append(button);
   body.append(status, fallback);
@@ -785,35 +934,40 @@ function makeLessonRun(lesson, order, progress, completion) {
   const next = run.querySelector('[data-lesson-run="next"]');
   const finish = run.querySelector("[data-lesson-finish]");
   const student = run.querySelector(".lesson-student");
-  const { appIds } = lesson;
+  const { steps } = lesson;
   const orderLinks = [...order.querySelectorAll("a")];
   const updateStudentShare = bindLessonStudentShare(run);
   let saveFailed = false;
 
   function renderProgress() {
-    const step = appIds.indexOf(progress?.appId);
-    const started = step >= 0;
+    const index = steps.indexOf(progress?.stepKey);
+    const started = index >= 0;
     const completed = Boolean(progress?.completedAt);
-    const hasNext = !completed && started && step + 1 < appIds.length;
+    const hasNext = !completed && started && index + 1 < steps.length;
     const canFinish = started && !hasNext && !completed;
     start.hidden = started && !completed;
     start.textContent = completed ? "처음부터 다시 시작" : "수업 시작";
-    configureLessonLink(start, appIds[0]);
+    configureLessonLink(start, steps[0]);
     resume.hidden = !started || completed;
     next.hidden = !hasNext;
     if (finish) finish.hidden = !canFinish;
     resume.className = hasNext || canFinish ? "secondary" : "primary";
-    if (!resume.hidden) configureLessonLink(resume, appIds[step]);
-    if (hasNext) configureLessonLink(next, appIds[step + 1]);
-    const app = byId.get(started ? appIds[step] : appIds[0]);
-    const position = completed ? `수업 완료 · 앱 ${appIds.length}개` : `${started ? `${step + 1} / ${appIds.length}` : "첫 앱"} · ${app.title}`;
+    if (!resume.hidden) configureLessonLink(resume, steps[index]);
+    if (hasNext) {
+      const nextKey = steps[index + 1];
+      next.textContent = resolveLessonStep(nextKey).activity ? "다음 활동" : "다음 앱";
+      configureLessonLink(next, nextKey);
+    }
+    const current = resolveLessonStep(started ? steps[index] : steps[0]);
+    const stage = started ? `${index + 1} / ${steps.length}` : current.activity ? "첫 활동" : "첫 앱";
+    const position = completed ? `수업 완료 · ${lessonStepCount(steps)}` : `${stage} · ${lessonStepTitle(current)}`;
     const failure = completed ? "완료 상태를 저장하지 못했어요." : "진행 단계를 저장하지 못했어요.";
     status.textContent = saveFailed ? `${position} · ${failure}` : position;
     completion.hidden = !completed;
     student.hidden = completed;
-    if (!completed) updateStudentShare?.(app);
-    orderLinks.forEach((link, index) => {
-      if (!completed && index === step) link.setAttribute("aria-current", "step");
+    if (!completed) updateStudentShare?.(current.app);
+    orderLinks.forEach((link, linkIndex) => {
+      if (!completed && linkIndex === index) link.setAttribute("aria-current", "step");
       else link.removeAttribute("aria-current");
     });
   }
@@ -821,7 +975,9 @@ function makeLessonRun(lesson, order, progress, completion) {
   function saveProgress(value) {
     progress = value;
     try {
-      localStorage.setItem(lessonProgressPrefix + lesson.id, JSON.stringify(progress));
+      const { stepKey, ...rest } = progress;
+      const record = stepKey.includes(":") ? progress : { appId: stepKey, ...rest };
+      localStorage.setItem(lessonProgressPrefix + lesson.id, JSON.stringify(record));
       saveFailed = false;
     } catch {
       saveFailed = true;
@@ -830,11 +986,11 @@ function makeLessonRun(lesson, order, progress, completion) {
 
   function recordProgress(event) {
     const trigger = event.currentTarget;
-    const { appId } = trigger.dataset;
-    if (!appId || event.defaultPrevented) return;
-    if (!progress?.completedAt || trigger === start) saveProgress({ appId, updatedAt: Date.now() });
+    const { stepKey } = trigger.dataset;
+    if (!stepKey || event.defaultPrevented) return;
+    if (!progress?.completedAt || trigger === start) saveProgress({ stepKey, updatedAt: Date.now() });
     if (trigger.target === "_self" && event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
-      setLessonReturn({ lessonId: lesson.id, appId: progress.appId, updatedAt: progress.updatedAt });
+      setLessonReturn({ lessonId: lesson.id, stepKey: progress.stepKey, updatedAt: progress.updatedAt });
     }
     // Let the browser follow the tapped link before updating the controls.
     setTimeout(() => {
@@ -850,7 +1006,8 @@ function makeLessonRun(lesson, order, progress, completion) {
   }
   finish?.addEventListener("click", () => {
     const completedAt = Date.now();
-    saveProgress({ appId: appIds.at(-1), updatedAt: completedAt, completedAt, completedAppIds: appIds });
+    const completedSteps = hasLessonActivities(steps) ? { completedStepKeys: steps } : { completedAppIds: steps };
+    saveProgress({ stepKey: steps.at(-1), updatedAt: completedAt, completedAt, ...completedSteps });
     renderProgress();
     start.focus({ preventScroll: true });
   });
@@ -876,7 +1033,7 @@ function renderLessonList(openId = lessonList.querySelector(".lesson-bundle[open
     summary.append(lesson.name);
     const count = document.createElement("span");
     count.className = "lesson-count";
-    count.textContent = `앱 ${lesson.appIds.length}개`;
+    count.textContent = lessonStepCount(lesson.steps);
     const completion = document.createElement("span");
     completion.className = "lesson-completion";
     completion.textContent = "수업 완료";
@@ -888,15 +1045,19 @@ function renderLessonList(openId = lessonList.querySelector(".lesson-bundle[open
     const order = document.createElement("ol");
     order.className = "lesson-order";
     order.setAttribute("aria-label", "실행 순서");
-    for (const id of lesson.appIds) {
+    for (const key of lesson.steps) {
       const item = document.createElement("li");
       const link = document.createElement("a");
-      configureLessonLink(link, id);
+      configureLessonLink(link, key);
       item.append(link);
       order.append(item);
     }
-    if (lesson.appIds.length) {
-      if (lessonPreparationTemplate && lessonPreparationItemTemplate) body.append(makeLessonPreparation(lesson.appIds));
+    const planSummary = makeLessonPlanSummary(lesson.steps, lesson.plan);
+    if (planSummary) body.append(planSummary);
+    if (lesson.steps.length) {
+      if (lessonPreparationTemplate && lessonPreparationItemTemplate) {
+        body.append(makeLessonPreparation(new Set(lesson.steps.map(key => resolveLessonStep(key).app.id))));
+      }
       if (lessonRunTemplate) body.append(makeLessonRun(lesson, order, progress, completion));
       body.append(order);
     }
@@ -910,7 +1071,7 @@ function renderLessonList(openId = lessonList.querySelector(".lesson-bundle[open
     actions.className = "detail-actions";
     actions.append(edit);
     body.append(actions);
-    if (lesson.appIds.length) {
+    if (lesson.steps.length) {
       const download = document.createElement("button");
       download.type = "button";
       download.className = "secondary";
@@ -926,23 +1087,42 @@ function renderLessonList(openId = lessonList.querySelector(".lesson-bundle[open
 }
 
 function renderLessonChoices() {
-  const matches = searchApps(normalizedWords(lessonSearch.value));
-  const choices = matches.filter(({ app }) => !draftLessonApps.includes(app.id));
+  const words = normalizedWords(lessonSearch.value);
+  const query = words.join("");
+  const matches = appIndex.flatMap(entry => {
+    const { app, fields } = entry;
+    const appMatches = matchesSearch(entry, words, query);
+    const activities = lessonActivities(app.id).filter(activity => appMatches
+      || matchesSearch({ fields: [compact(activity.name), ...fields] }, words, query));
+    return [
+      ...(appMatches ? [{ app, activity: null, key: app.id }] : []),
+      ...activities.map(activity => ({ app, activity, key: `${app.id}:${activity.id}` }))
+    ];
+  });
+  const choices = matches.filter(({ key }) => !draftLessonSteps.includes(key));
   const scrollTop = lessonChoices.scrollTop;
-  if (choices.length) lessonSearchStatus.textContent = `추가할 수 있는 앱 ${choices.length}개`;
-  else if (matches.length) lessonSearchStatus.textContent = "검색 결과의 앱은 이미 묶음에 들어 있어요.";
-  else lessonSearchStatus.textContent = "검색 결과가 없어요. 앱 이름이나 수업 상황을 바꿔 검색해 보세요.";
-  lessonChoices.replaceChildren(...choices.map(({ app }) => {
+  if (choices.length) lessonSearchStatus.textContent = `추가할 수 있는 앱·활동 ${choices.length}개`;
+  else if (matches.length) lessonSearchStatus.textContent = "검색 결과는 이미 묶음에 들어 있어요.";
+  else lessonSearchStatus.textContent = "검색 결과가 없어요. 앱 이름, 활동 이름, 수업 상황으로 검색해 보세요.";
+  lessonChoices.replaceChildren(...choices.map(step => {
     const item = document.createElement("li");
     const title = document.createElement("span");
+    const label = lessonStepTitle(step);
     title.className = "lesson-app-title";
-    title.textContent = app.title;
+    title.textContent = label;
+    if (step.activity) {
+      const time = document.createElement("small");
+      time.className = "lesson-activity-time";
+      time.textContent = classroomActivityTime(step.activity);
+      title.append(" ", time);
+    }
     const add = document.createElement("button");
     add.className = "secondary";
     add.type = "button";
-    add.dataset.appId = app.id;
+    add.dataset.stepKey = step.key;
+    if (!step.activity) add.dataset.appId = step.app.id;
     add.textContent = "추가";
-    add.setAttribute("aria-label", `${app.title} 추가`);
+    add.setAttribute("aria-label", `${label} 추가`);
     item.append(title, add);
     return item;
   }));
@@ -951,25 +1131,40 @@ function renderLessonChoices() {
 
 function renderLessonOrder() {
   renderLessonChoices();
-  lessonOrderHeading.hidden = lessonOrder.hidden = !draftLessonApps.length;
-  lessonOrder.replaceChildren(...draftLessonApps.map((id, index) => {
+  lessonOrderHeading.hidden = lessonOrder.hidden = !draftLessonSteps.length;
+  lessonOrder.replaceChildren(...draftLessonSteps.map((key, index) => {
+    const step = resolveLessonStep(key);
     const row = lessonRowTemplate.content.firstElementChild.cloneNode(true);
-    const title = byId.get(id).title;
-    row.dataset.appId = id;
+    const title = lessonStepTitle(step);
+    row.dataset.stepKey = key;
+    if (!step.activity) row.dataset.appId = step.app.id;
     row.querySelector(".lesson-app-title").textContent = title;
     for (const button of row.querySelectorAll("button")) {
       button.setAttribute("aria-label", `${title} ${button.textContent}`);
     }
     row.querySelector('[data-lesson-action="up"]').disabled = index === 0;
-    row.querySelector('[data-lesson-action="down"]').disabled = index === draftLessonApps.length - 1;
+    row.querySelector('[data-lesson-action="down"]').disabled = index === draftLessonSteps.length - 1;
     return row;
   }));
+  updateLessonPlanTime();
+}
+
+function draftLessonPlan() {
+  const values = Object.fromEntries(lessonPlanInputs.map(field => [field.dataset.lessonPlan,
+    field.type === "number" ? field.valueAsNumber : field.value]));
+  return normalizeLessonPlan(values);
+}
+
+function updateLessonPlanTime() {
+  lessonPlanTime.textContent = lessonTiming(draftLessonSteps, draftLessonPlan());
 }
 
 function openLessonEditor(lesson = null) {
   editingLesson = lesson;
-  draftLessonApps = lesson ? [...lesson.appIds] : [];
+  draftLessonSteps = lesson ? [...lesson.steps] : [];
   lessonName.value = lesson?.name ?? "";
+  lessonPlanFields.open = Boolean(lesson?.plan);
+  for (const field of lessonPlanInputs) field.value = lesson?.plan?.[field.dataset.lessonPlan] ?? "";
   lessonEditorStatus.textContent = "";
   lessonListView.hidden = true;
   lessonEditor.hidden = false;
@@ -992,10 +1187,60 @@ function showLessonList(openId, message = "") {
 }
 
 function hasLessonChanges() {
-  const savedApps = editingLesson?.appIds ?? [];
   return lessonName.value !== (editingLesson?.name ?? "")
-    || draftLessonApps.length !== savedApps.length
-    || draftLessonApps.some((id, index) => id !== savedApps[index]);
+    || !sameLessonSteps(draftLessonSteps, editingLesson?.steps ?? [])
+    || lessonPlanInputs.some(field => field.validity.badInput
+      || field.value !== String(editingLesson?.plan?.[field.dataset.lessonPlan] ?? ""));
+}
+
+function openLessonTemplates() {
+  if (!lessonDialog.open || lessonTemplatesDialog.open) return;
+  const editing = !lessonEditor.hidden;
+  lessonTemplatesStatus.textContent = editing ? "수업 묶음 편집을 마친 뒤 템플릿을 복사할 수 있어요." : "";
+  lessonTemplatesList.replaceChildren(...classroomLessonTemplates.map(template => {
+    const card = document.createElement("article");
+    card.className = "lesson-template";
+    const title = document.createElement("h3");
+    title.textContent = template.name;
+    const order = document.createElement("ol");
+    order.className = "lesson-order";
+    order.setAttribute("aria-label", `${template.name} 실행 순서`);
+    for (const key of template.steps) {
+      const step = resolveLessonStep(key);
+      const item = document.createElement("li");
+      item.textContent = `${lessonStepTitle(step)} · ${classroomActivityTime(step.activity)}`;
+      order.append(item);
+    }
+    const copy = document.createElement("button");
+    copy.type = "button";
+    copy.className = "primary";
+    copy.disabled = editing;
+    copy.textContent = "내 묶음으로 복사";
+    copy.setAttribute("aria-label", `${template.name} 내 묶음으로 복사`);
+    copy.addEventListener("click", () => {
+      let id;
+      try {
+        id = storeLessonBundle(template.name, template.steps, null, template.plan);
+      } catch {
+        lessonTemplatesStatus.textContent = "브라우저 저장 공간을 사용할 수 없어 수업안을 복사하지 못했어요.";
+        return;
+      }
+      for (const button of lessonTemplatesList.querySelectorAll("button")) button.disabled = true;
+      closeCatalogDialog(lessonTemplatesDialog, () => {
+        const lesson = readLessonBundle(lessonPrefix + id);
+        if (!lesson) {
+          showLessonList(undefined, "복사한 수업 묶음을 불러오지 못했어요.");
+          return;
+        }
+        openLessonEditor(lesson);
+        lessonEditorStatus.textContent = "수업안을 내 묶음에 복사했습니다.";
+      });
+    });
+    card.append(title, makeLessonPlanSummary(template.steps, template.plan), order, copy);
+    return card;
+  }));
+  showCatalogDialog(lessonTemplatesDialog);
+  lessonTemplatesDialog.scrollTop = 0;
 }
 
 function finishLessonExit(closeDialog) {
@@ -1030,7 +1275,7 @@ function restoreLessonReturn() {
   const lessonId = history.state?.lessonReturn?.lessonId;
   if (!lessonId) return;
   const lesson = readLessonBundle(lessonPrefix + lessonId);
-  if (!lesson?.appIds.length) {
+  if (!lesson?.steps.length) {
     setLessonReturn(null);
     if (lessonDialog.open && lessonEditor.hidden) renderLessonList();
     return;
@@ -1061,8 +1306,8 @@ lessonOpenHere?.addEventListener("change", () => {
   } catch {
     // The switch still works for the current document.
   }
-  for (const link of lessonList.querySelectorAll("a[data-app-id]")) {
-    configureLessonLink(link, link.dataset.appId);
+  for (const link of lessonList.querySelectorAll("a[data-step-key]")) {
+    configureLessonLink(link, link.dataset.stepKey);
   }
 });
 document.querySelector("#lesson-bundles-open").addEventListener("click", () => openLessonBundles());
@@ -1071,6 +1316,9 @@ lessonDialog.addEventListener("close", () => {
 });
 document.querySelector("#lesson-bundles-close").addEventListener("click", () => requestLessonExit(true));
 lessonCreate.addEventListener("click", () => openLessonEditor());
+document.querySelector("#lesson-templates-open").addEventListener("click", openLessonTemplates);
+document.querySelector("#lesson-templates-close").addEventListener("click", () => closeCatalogDialog(lessonTemplatesDialog));
+lessonPlanFields.addEventListener("input", updateLessonPlanTime);
 document.querySelector("#lesson-cancel").addEventListener("click", () => requestLessonExit(false));
 lessonExitDialog?.addEventListener("submit", event => {
   event.preventDefault();
@@ -1089,11 +1337,10 @@ lessonFile.addEventListener("change", async () => {
   lessonImport.disabled = true;
   try {
     if (file.size > 64 * 1024) throw new Error("파일이 너무 커요. 수업 묶음 JSON 파일을 선택하세요.");
-    const { name, appIds, unavailable } = parseLessonFile(await file.text());
-    const { id, reused } = storeImportedLesson({ name, appIds });
-    const message = reused ? "같은 이름과 앱 순서의 묶음을 열었어요." : "수업 묶음을 가져왔습니다.";
-    const notice = unavailable ? ` 현재 목록에 없는 앱 ${unavailable}개를 제외했어요.` : "";
-    if (lessonDialog.open && lessonEditor.hidden) showLessonList(id, message + notice);
+    const lesson = parseLessonFile(await file.text());
+    const { id, reused } = storeImportedLesson(lesson);
+    const message = reused ? reusedLessonMessage(lesson.version) : "수업 묶음을 가져왔습니다.";
+    if (lessonDialog.open && lessonEditor.hidden) showLessonList(id, `${message} ${unavailableLessonItems(lesson)}`.trimEnd());
   } catch (error) {
     lessonListStatus.textContent = error.message || "수업 묶음 파일을 읽지 못했어요.";
   } finally {
@@ -1114,15 +1361,14 @@ lessonSearch.addEventListener("keydown", event => {
   (lessonChoices.querySelector("button") || lessonSearch).focus();
 });
 lessonChoices.addEventListener("click", event => {
-  const button = event.target.closest("button[data-app-id]");
+  const button = event.target.closest("button[data-step-key]");
   if (!button) return;
-  const id = button.dataset.appId;
-  const app = byId.get(id);
-  if (!app || draftLessonApps.includes(id)) return;
+  const step = resolveLessonStep(button.dataset.stepKey);
+  if (!step || draftLessonSteps.includes(step.key)) return;
   const index = [...lessonChoices.children].indexOf(button.closest("li"));
-  draftLessonApps.push(id);
+  draftLessonSteps.push(step.key);
   renderLessonOrder();
-  lessonEditorStatus.textContent = `${app.title} 추가됨`;
+  lessonEditorStatus.textContent = `${lessonStepTitle(step)} 추가됨`;
   const nextChoice = lessonChoices.children[index] || lessonChoices.lastElementChild;
   (nextChoice?.querySelector("button") || lessonSearch).focus({ preventScroll: true });
 });
@@ -1130,14 +1376,14 @@ lessonOrder.addEventListener("click", event => {
   const button = event.target.closest("button[data-lesson-action]");
   if (!button || button.disabled) return;
   const action = button.dataset.lessonAction;
-  const index = draftLessonApps.indexOf(button.closest("li").dataset.appId);
+  const index = draftLessonSteps.indexOf(button.closest("li").dataset.stepKey);
   let destination = index;
   if (action === "remove") {
-    draftLessonApps.splice(index, 1);
-    destination = Math.min(index, draftLessonApps.length - 1);
+    draftLessonSteps.splice(index, 1);
+    destination = Math.min(index, draftLessonSteps.length - 1);
   } else {
     destination += action === "up" ? -1 : 1;
-    [draftLessonApps[index], draftLessonApps[destination]] = [draftLessonApps[destination], draftLessonApps[index]];
+    [draftLessonSteps[index], draftLessonSteps[destination]] = [draftLessonSteps[destination], draftLessonSteps[index]];
   }
   lessonEditorStatus.textContent = "";
   renderLessonOrder();
@@ -1152,14 +1398,14 @@ function saveLessonEditor(closeDialog = false) {
     lessonName.focus();
     return;
   }
-  if (!draftLessonApps.length) {
-    lessonEditorStatus.textContent = "실행할 앱을 하나 이상 추가하세요.";
+  if (!draftLessonSteps.length) {
+    lessonEditorStatus.textContent = "실행할 앱이나 활동을 하나 이상 추가하세요.";
     lessonSearch.focus();
     return;
   }
   let id;
   try {
-    id = storeLessonBundle(name, draftLessonApps, editingLesson);
+    id = storeLessonBundle(name, draftLessonSteps, editingLesson, draftLessonPlan());
   } catch {
     lessonEditorStatus.textContent = "브라우저 저장 공간을 사용할 수 없어 묶음을 저장하지 못했어요.";
     return;
@@ -1172,6 +1418,9 @@ lessonEditor.addEventListener("submit", event => {
   event.preventDefault();
   saveLessonEditor();
 });
+lessonEditor.addEventListener("invalid", event => {
+  if (lessonPlanFields.contains(event.target)) lessonPlanFields.open = true;
+}, true);
 
 function configureLink(link, app, label = app.install ? "Windows 설치 안내" : "앱 열기", target = "_blank") {
   const destination = app.install && label !== "Windows 설치 안내" ? "Windows 설치 안내" : "외부 사이트";
@@ -1530,6 +1779,7 @@ function displayPlanningInfo(app) {
 }
 
 function displayDetail(app, activity, fromCard = false) {
+  detailActivityKey = activity?.id && activity.url ? `${app.id}:${activity.id}` : null;
   if (detailActivity) {
     detailActivity.hidden = !activity?.url;
     if (activity?.url) {
@@ -2235,6 +2485,7 @@ function closeOnBackdrop(dialog, close) {
 
 closeOnBackdrop(detail, closeAppDetail);
 if (detailLessonDialog) closeOnBackdrop(detailLessonDialog, () => closeCatalogDialog(detailLessonDialog));
+closeOnBackdrop(lessonTemplatesDialog, () => closeCatalogDialog(lessonTemplatesDialog));
 closeOnBackdrop(previewDialog, () => closeCatalogDialog(previewDialog));
 if (studentQRDialog) closeOnBackdrop(studentQRDialog, () => closeCatalogDialog(studentQRDialog));
 const developerDialog = document.querySelector("#developer-dialog");
@@ -2268,6 +2519,7 @@ function restoreDialog(entry) {
       openLessonBundles(entry.lessonId);
       if (entry.lessonId) focusLessonBundle(entry.lessonId);
       break;
+    case "lesson-templates-dialog": openLessonTemplates(); break;
     case "lesson-exit-dialog":
       if (!lessonEditor.hidden) requestLessonExit(entry.closeLesson);
       break;

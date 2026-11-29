@@ -315,8 +315,32 @@ body:has(dialog[open]) { overflow: hidden; }
 .lesson-order a[aria-current="step"] { padding-inline: .4rem; border-radius: 6px; background: #f6ded3; }
 .lesson-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem; padding-block: .35rem; }
 .lesson-app-title { font-weight: 750; overflow-wrap: anywhere; }
+.lesson-activity-time { margin-inline-start: .3rem; color: var(--muted); font-weight: 650; white-space: nowrap; }
 .lesson-field { display: grid; gap: .35rem; min-width: 0; font-weight: 750; }
-.lesson-field :is(input, select) { width: 100%; min-width: 0; min-height: 44px; padding: .5rem .65rem; border: 1px solid #d8c8bb; border-radius: 8px; background: #fff; color: var(--ink); }
+.lesson-field :is(input, select, textarea) { width: 100%; min-width: 0; min-height: 44px; padding: .5rem .65rem; border: 1px solid #d8c8bb; border-radius: 8px; background: #fff; color: var(--ink); }
+.lesson-field textarea { font: inherit; font-weight: 500; resize: vertical; }
+.lesson-plan { margin-top: .75rem; border: 1px solid var(--line); border-radius: 8px; }
+.lesson-plan summary { min-height: 44px; padding: .6rem .75rem; color: var(--brick-dark); font-weight: 800; cursor: pointer; }
+.lesson-plan-fields { display: grid; gap: .65rem; padding: 0 .75rem .75rem; }
+.lesson-plan-minutes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+.lesson-plan-summary { padding: .6rem .75rem; margin-bottom: .5rem; border-radius: 8px; background: #f4ecdf; overflow-wrap: anywhere; }
+.lesson-plan-summary dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .25rem .65rem; margin: 0; font-size: .9rem; }
+.lesson-plan-summary dt { font-weight: 800; }
+.lesson-plan-summary dd { margin: 0; white-space: pre-line; }
+.lesson-plan-time { margin: 0; color: var(--brick-dark); font-size: .9rem; font-weight: 750; }
+.lesson-plan-summary dl + .lesson-plan-time { margin-top: .4rem; }
+.lesson-templates { display: grid; gap: .65rem; }
+.lesson-template { padding: .75rem; border: 1px solid var(--line); border-radius: 8px; }
+.lesson-template h3 { margin: 0 0 .5rem; font-size: 1.05rem; }
+.lesson-template li { padding-block: .25rem; overflow-wrap: anywhere; }
+.lesson-template button:disabled { opacity: .55; cursor: default; }
+#lesson-templates-status:not(:empty) { margin: 0 0 .65rem; }
+@media (min-width: 960px) {
+  #lesson-templates-dialog { width: min(920px, calc(100% - 28px)); }
+  .lesson-templates { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lesson-template { display: flex; flex-direction: column; }
+  .lesson-template .primary { align-self: flex-start; margin-top: auto; }
+}
 .detail-lesson-form { display: grid; gap: .8rem; }
 .lesson-picker { margin-top: .8rem; }
 .lesson-search-status { margin: .3rem 0; color: var(--muted); font-size: .85rem; }

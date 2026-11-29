@@ -17,11 +17,11 @@
 <link rel="icon" href="./icons/favicon-32.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="엽떡스쿨">
-<link rel="stylesheet" href="./assets/styles.css?v=43">
+<link rel="stylesheet" href="./assets/styles.css?v=44">
 <script defer src="./ys-install.js?v=2"></script>
 <script defer src="./ys-qr.js?v=2"></script>
-<script defer src="./assets/catalog-data.js?v=13"></script>
-<script defer src="./assets/catalog.js?v=38"></script>
+<script defer src="./assets/catalog-data.js?v=14"></script>
+<script defer src="./assets/catalog.js?v=39"></script>
 </head>
 <body>
 <a class="skip" href="#catalog">앱 검색으로 건너뛰기</a>
@@ -163,9 +163,10 @@
   </div>
   <div class="dialog-body">
     <div id="lesson-list-view">
-      <p id="lesson-empty" hidden>앱을 검색해 수업 순서대로 묶어보세요.</p>
+      <p id="lesson-empty" hidden>앱과 활동을 검색해 수업 순서대로 묶어보세요.</p>
       <div class="detail-actions">
         <button class="primary" id="lesson-create" type="button">새 수업 묶음</button>
+        <button class="secondary" id="lesson-templates-open" type="button" aria-haspopup="dialog" aria-controls="lesson-templates-dialog">수업안 템플릿</button>
         <button class="secondary" id="lesson-import" type="button">가져오기</button>
         <input id="lesson-file" type="file" accept=".json,application/json" hidden>
       </div>
@@ -180,12 +181,25 @@
         <label class="lesson-field" for="lesson-name">묶음 이름
           <input id="lesson-name" type="text" maxlength="60" placeholder="예: 5학년 역사 복습" required>
         </label>
+        <details class="lesson-plan" id="lesson-plan-fields">
+          <summary>수업 계획</summary>
+          <div class="lesson-plan-fields">
+            <label class="lesson-field">대상 학년<input type="text" maxlength="32" data-lesson-plan="grade"></label>
+            <label class="lesson-field">준비물<textarea rows="2" maxlength="160" data-lesson-plan="materials"></textarea></label>
+            <label class="lesson-field">마무리 질문<textarea rows="2" maxlength="160" data-lesson-plan="closingQuestion"></textarea></label>
+            <div class="lesson-plan-minutes">
+              <label class="lesson-field">준비 시간(분)<input type="number" min="0" step="1" inputmode="numeric" data-lesson-plan="prepMinutes"></label>
+              <label class="lesson-field">정리 시간(분)<input type="number" min="0" step="1" inputmode="numeric" data-lesson-plan="closingMinutes"></label>
+            </div>
+            <p class="lesson-plan-time" id="lesson-plan-time" role="status"></p>
+          </div>
+        </details>
         <div class="lesson-picker">
-          <label class="lesson-field" for="lesson-search">추가할 앱 검색
-            <input id="lesson-search" type="search" maxlength="80" placeholder="앱 이름·수업 상황 (예: 발표 순번)" autocomplete="off" enterkeyhint="search">
+          <label class="lesson-field" for="lesson-search">추가할 앱·활동 검색
+            <input id="lesson-search" type="search" maxlength="80" placeholder="앱 이름·활동 이름·수업 상황" autocomplete="off" enterkeyhint="search">
           </label>
           <p id="lesson-search-status" class="lesson-search-status" role="status"></p>
-          <ul id="lesson-choices" class="lesson-choices" aria-label="추가할 수 있는 앱"></ul>
+          <ul id="lesson-choices" class="lesson-choices" aria-label="추가할 수 있는 앱과 활동"></ul>
         </div>
         <h3 id="lesson-order-heading" class="lesson-order-heading" hidden>실행 순서</h3>
         <ol class="lesson-order" id="lesson-order" aria-label="실행 순서"></ol>
@@ -200,6 +214,16 @@
     </form>
   </div>
 </dialog>
+<dialog id="lesson-templates-dialog" class="app-dialog" aria-labelledby="lesson-templates-title">
+  <div class="dialog-header">
+    <h2 id="lesson-templates-title">수업안 템플릿</h2>
+    <button class="close" type="button" id="lesson-templates-close" aria-label="수업안 템플릿 닫기" autofocus>×</button>
+  </div>
+  <div class="dialog-body">
+    <p class="copy-state" id="lesson-templates-status" role="status"></p>
+    <div class="lesson-templates" id="lesson-templates-list"></div>
+  </div>
+</dialog>
 <dialog id="shared-lesson-dialog" class="app-dialog" aria-labelledby="shared-lesson-title">
   <div class="dialog-header">
     <h2 id="shared-lesson-title">공유된 수업 묶음</h2>
@@ -207,7 +231,8 @@
   </div>
   <div class="dialog-body">
     <h3 id="shared-lesson-name" hidden></h3>
-    <ol class="lesson-order shared-lesson-order" id="shared-lesson-order" aria-label="공유된 앱 실행 순서" hidden></ol>
+    <div id="shared-lesson-plan"></div>
+    <ol class="lesson-order shared-lesson-order" id="shared-lesson-order" aria-label="공유된 실행 순서" hidden></ol>
     <button class="primary" type="button" id="shared-lesson-save" hidden>내 수업 묶음에 담기</button>
     <p id="shared-lesson-status" class="copy-state" role="status"></p>
   </div>
@@ -335,6 +360,9 @@
     </form>
   </div>
   <form class="dialog-body detail-lesson-form" id="detail-lesson-form">
+    <label class="lesson-field" for="detail-lesson-activity" hidden>담을 활동
+      <select id="detail-lesson-activity" disabled></select>
+    </label>
     <label class="lesson-field" for="detail-lesson-bundle">수업 묶음
       <select id="detail-lesson-bundle" required></select>
     </label>

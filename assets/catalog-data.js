@@ -1596,7 +1596,7 @@ const classroomPlanning = {
     duration: {
       label: "오늘 수업 · 40분",
       source: "https://physical-pi.vercel.app/today",
-      activities: [{ name: "오늘 수업", maxMinutes: 40, url: "https://physical-pi.vercel.app/today" }]
+      activities: [{ id: "today", name: "오늘 수업", maxMinutes: 40, url: "https://physical-pi.vercel.app/today" }]
     }
   },
   "math-survival": {
@@ -1630,7 +1630,7 @@ const classroomPlanning = {
       label: "방탈출 1회 · 약 20~25분 / 전체 수업 · 40분",
       source: "https://gmlduqzhd123-lab.github.io/Escape-Class/#/teacher",
       activities: [
-        { name: "방탈출 1회", timeLabel: "약 20~25분", maxMinutes: 25, url: "https://gmlduqzhd123-lab.github.io/Escape-Class/#/setup" },
+        { id: "escape-game", name: "방탈출 1회", timeLabel: "약 20~25분", maxMinutes: 25, url: "https://gmlduqzhd123-lab.github.io/Escape-Class/#/setup" },
         { name: "전체 수업", maxMinutes: 40 }
       ]
     }
@@ -1642,12 +1642,15 @@ const classroomPlanning = {
       label: "미션 1개 · 3~4학년 약 10~20분 / 5~6학년 약 15~25분",
       source: "https://reading-blush-zeta.vercel.app/missions",
       activities: [
-        { name: "그때 어떤 마음이었을까?", timeLabel: "약 10분", maxMinutes: 10, grades: ["3", "4"], url: "https://reading-blush-zeta.vercel.app/missions/empathy-34-question" },
-        { name: "주인공에게 보내는 응원 편지", timeLabel: "약 15분", maxMinutes: 15, grades: ["3", "4"], url: "https://reading-blush-zeta.vercel.app/missions/courage-34-writing" },
-        { name: "응원 편지를 한 번 더!", timeLabel: "약 20분", maxMinutes: 20, grades: ["3", "4"], url: "https://reading-blush-zeta.vercel.app/missions/courage-34-revision" },
-        { name: "용기와 무모함의 갈림길", timeLabel: "약 15분", maxMinutes: 15, grades: ["5", "6"], url: "https://reading-blush-zeta.vercel.app/missions/courage-56-question" },
-        { name: "내가 생각하는 진짜 용기", timeLabel: "약 25분", maxMinutes: 25, grades: ["5", "6"], url: "https://reading-blush-zeta.vercel.app/missions/courage-56-writing" }
-      ]
+        { id: "empathy-34-question", name: "그때 어떤 마음이었을까?", timeLabel: "약 10분", maxMinutes: 10, grades: ["3", "4"] },
+        { id: "courage-34-writing", name: "주인공에게 보내는 응원 편지", timeLabel: "약 15분", maxMinutes: 15, grades: ["3", "4"] },
+        { id: "courage-34-revision", name: "응원 편지를 한 번 더!", timeLabel: "약 20분", maxMinutes: 20, grades: ["3", "4"] },
+        { id: "courage-56-question", name: "용기와 무모함의 갈림길", timeLabel: "약 15분", maxMinutes: 15, grades: ["5", "6"] },
+        { id: "courage-56-writing", name: "내가 생각하는 진짜 용기", timeLabel: "약 25분", maxMinutes: 25, grades: ["5", "6"] }
+      ].map(activity => ({
+        ...activity,
+        url: `https://reading-blush-zeta.vercel.app/missions/${activity.id}`
+      }))
     }
   },
   "lesson-plan": {
@@ -1666,15 +1669,15 @@ const classroomPlanning = {
       label: "실과 레시피별 · 5학년 5~25분 / 6학년 5~40분",
       source: "https://gmlduqzhd123-lab.github.io/cooking-/",
       activities: [
-        { name: "바나나 셰이크", maxMinutes: 5, grades: ["5"] },
-        { name: "과일 꼬치", maxMinutes: 10, grades: ["5"] },
-        { name: "타마고 샌드위치", maxMinutes: 15, grades: ["5"] },
-        { name: "일본식 감자샐러드", maxMinutes: 25, grades: ["5"] },
-        { name: "참치마요 주먹밥", maxMinutes: 5, grades: ["6"] },
-        { name: "중식 계란국", maxMinutes: 10, grades: ["6"] },
-        { name: "달달한 일본식 계란말이", maxMinutes: 15, grades: ["6"] },
-        { name: "참치미역국", maxMinutes: 20, grades: ["6"] },
-        { name: "냄비 밥 짓기", maxMinutes: 40, grades: ["6"] }
+        { id: "banana-shake", name: "바나나 셰이크", maxMinutes: 5, grades: ["5"] },
+        { id: "fruit-skewer", name: "과일 꼬치", maxMinutes: 10, grades: ["5"] },
+        { id: "tamago-sandwich", name: "타마고 샌드위치", maxMinutes: 15, grades: ["5"] },
+        { id: "potato-salad", name: "일본식 감자샐러드", maxMinutes: 25, grades: ["5"] },
+        { id: "tuna-rice-ball", name: "참치마요 주먹밥", maxMinutes: 5, grades: ["6"] },
+        { id: "egg-soup", name: "중식 계란국", maxMinutes: 10, grades: ["6"] },
+        { id: "rolled-omelette", name: "달달한 일본식 계란말이", maxMinutes: 15, grades: ["6"] },
+        { id: "tuna-seaweed-soup", name: "참치미역국", maxMinutes: 20, grades: ["6"] },
+        { id: "pot-rice", name: "냄비 밥 짓기", maxMinutes: 40, grades: ["6"] }
       ].map(activity => ({
         ...activity,
         url: `https://gmlduqzhd123-lab.github.io/cooking-/#recipe=${encodeURIComponent(activity.name)}`
@@ -1735,7 +1738,7 @@ const classroomPlanning = {
       label: "학생 체험 · 3분 / 5~6학년 수업안 · 40분씩 8차시",
       source: "https://github.com/gmlduqzhd123-lab/Vibe-for-U#readme",
       activities: [
-        { name: "학생 체험", maxMinutes: 3, grades: ["5", "6"], url: "https://gmlduqzhd123-lab.github.io/Vibe-for-U/#/try" },
+        { id: "try", name: "학생 체험", maxMinutes: 3, grades: ["5", "6"], url: "https://gmlduqzhd123-lab.github.io/Vibe-for-U/#/try" },
         { name: "수업안 1차시", maxMinutes: 40, grades: ["5", "6"] }
       ]
     }
@@ -1787,6 +1790,31 @@ const classroomPlanning = {
     }
   }
 };
+
+const classroomLessonTemplates = [
+  {
+    name: "초등 3학년 독서 활동",
+    steps: ["reading-forest:empathy-34-question", "reading-forest:courage-34-writing"],
+    plan: {
+      grade: "초등 3학년",
+      materials: "미리 읽은 책, 글을 쓸 기기, 책숲 학생 계정",
+      closingQuestion: "인물의 마음을 짐작하는 데 도움이 된 장면은 무엇인가요?",
+      prepMinutes: 3,
+      closingMinutes: 2
+    }
+  },
+  {
+    name: "초등 5학년 실과 과일 간식",
+    steps: ["cooking:banana-shake", "cooking:fruit-skewer"],
+    plan: {
+      grade: "초등 5학년",
+      materials: "레시피에 맞는 재료, 믹서, 꼬치, 위생용품",
+      closingQuestion: "두 가지 간식을 만들 때 공통으로 지킨 위생 수칙은 무엇인가요?",
+      prepMinutes: 5,
+      closingMinutes: 5
+    }
+  }
+];
 
 const usageConditions = [
   {

@@ -36,6 +36,7 @@ const empty = document.querySelector("#empty");
 const emptyMessage = document.querySelector("#empty-message");
 const activeFilters = document.querySelector("#active-filters");
 const mobileSearch = matchMedia("(max-width: 580px), (pointer: coarse)");
+const mobileFilters = matchMedia("(max-width: 580px)");
 const reset = document.querySelector("#reset");
 const template = document.querySelector("#card-template");
 const detail = document.querySelector("#detail");
@@ -138,6 +139,7 @@ const missingApp = document.querySelector("#missing-app");
 const copyValue = document.querySelector("#copy-value");
 
 let fallbackParams = null;
+let draftFilterChanges = null;
 let detailApp = null;
 let detailOpener = null;
 let catalogResults = [];
@@ -195,13 +197,18 @@ function paramsNow() {
   return fallbackParams ?? new URLSearchParams(location.search);
 }
 
+function applyParamChanges(params, changes) {
+  for (const [key, value] of Object.entries(changes)) {
+    if (value) params.set(key, value);
+    else params.delete(key);
+  }
+  return params;
+}
+
 function setParams(changes, method = "pushState") {
   const url = new URL(location.href);
   if (fallbackParams) url.search = fallbackParams.toString();
-  for (const [key, value] of Object.entries(changes)) {
-    if (value) url.searchParams.set(key, value);
-    else url.searchParams.delete(key);
-  }
+  applyParamChanges(url.searchParams, changes);
   if (url.search === location.search && !fallbackParams) return;
   try {
     history[method](null, "", url);
@@ -255,6 +262,8 @@ function updateFavorite(app) {
   if (paramsNow().get("saved") === "1" && wasSaved) {
     update();
     if (!detail.open) favoriteFilter.focus();
+  } else if (draftFilterChanges) {
+    renderFilterPreview();
   }
   renderQuickApps();
   favoriteStatus.textContent = message;
@@ -1508,14 +1517,14 @@ function parseDuration(value) {
   return /^\d+$/.test(value ?? "") && Number.isSafeInteger(minutes) && minutes > 0 ? String(minutes) : "";
 }
 
-function updateDurationSelect(duration) {
+function updateDurationSelect(duration, appliedDuration) {
   if (!durationSelect) return;
   const custom = durationSelect.querySelector("option[data-query-duration]");
-  if (custom && custom.value !== duration) custom.remove();
-  if (duration && !durationOptions.has(duration) && custom?.value !== duration) {
-    const option = new Option(durationLabel(duration), duration);
+  if (custom && custom.value !== appliedDuration) custom.remove();
+  if (appliedDuration && !durationOptions.has(appliedDuration) && custom?.value !== appliedDuration) {
+    const option = new Option(durationLabel(appliedDuration), appliedDuration);
     option.dataset.queryDuration = "";
-    const next = [...durationSelect.options].find(preset => Number(preset.value) > Number(duration));
+    const next = [...durationSelect.options].find(preset => Number(preset.value) > Number(appliedDuration));
     durationSelect.add(option, next ?? null);
   }
   durationSelect.value = duration;
@@ -1590,6 +1599,7 @@ function renderActiveFilters(active) {
     button.textContent = `${label} ×`;
     button.setAttribute("aria-label", `${label} 필터 해제`);
     button.addEventListener("click", () => {
+      if (draftFilterChanges) delete draftFilterChanges[param];
       setParams({ [param]: "" });
       update();
       const target = activeFilters.children[index] || activeFilters.lastElementChild || results;
@@ -1663,7 +1673,7 @@ function showSearchRecovery(queryMatches, filters, active, query) {
     button.type = "button";
     button.textContent = label;
     button.addEventListener("click", () => {
-      if (isPlanning) setFilterExpanded(false);
+      setFilterExpanded(false);
       setParams(changes);
       update();
       revealResults();
@@ -1672,39 +1682,68 @@ function showSearchRecovery(queryMatches, filters, active, query) {
   }));
 }
 
+function readCatalogFilters(params) {
+  return {
+    topic: topics.includes(params.get("topic")) ? params.get("topic") : "",
+    creator: creators.includes(params.get("creator")) ? params.get("creator") : "",
+    grade: gradeOptions.has(params.get("grade")) ? params.get("grade") : "",
+    duration: parseDuration(params.get("duration")),
+    savedOnly: params.get("saved") === "1",
+    studentOnly: params.get("student") === "1",
+    ...Object.fromEntries(usageConditions.map(({ key }) => [key, params.get(key) === "1"]))
+  };
+}
+
+function renderFilterControls(filters, count, appliedDuration = filters.duration) {
+  topicSelect.value = filters.topic;
+  if (gradeSelect) gradeSelect.value = filters.grade;
+  updateDurationSelect(filters.duration, appliedDuration);
+  studentFilter.setAttribute("aria-pressed", String(filters.studentOnly));
+  favoriteFilter.setAttribute("aria-pressed", String(filters.savedOnly));
+  for (const button of creatorFilters.children) {
+    button.setAttribute("aria-pressed", String(button.dataset.value === filters.creator));
+  }
+  for (const button of usageFilterOptions.children) {
+    button.setAttribute("aria-pressed", String(filters[button.dataset.key]));
+  }
+  if (filterResults) filterResults.textContent = `앱 ${count}개 보기`;
+}
+
+function renderFilterPreview(queryMatches = searchApps(normalizedWords(paramsNow().get("q") || ""))) {
+  const applied = paramsNow();
+  const draft = readCatalogFilters(applyParamChanges(new URLSearchParams(applied), draftFilterChanges));
+  const count = queryMatches.filter(entry => matchesFilters(entry, draft)).length;
+  renderFilterControls(draft, count, parseDuration(applied.get("duration")));
+}
+
+function changeFilter(key, value) {
+  if (draftFilterChanges) {
+    const applied = paramsNow().get(key) ?? "";
+    if (value === applied) delete draftFilterChanges[key];
+    else draftFilterChanges[key] = value;
+    renderFilterPreview();
+    return;
+  }
+  setParams({ [key]: value });
+  update();
+}
+
 function update() {
   const params = paramsNow();
   const q = params.get("q") || "";
-  const topic = topics.includes(params.get("topic")) ? params.get("topic") : "";
-  const creator = creators.includes(params.get("creator")) ? params.get("creator") : "";
-  const grade = gradeOptions.has(params.get("grade")) ? params.get("grade") : "";
-  const duration = parseDuration(params.get("duration"));
-  const savedOnly = params.get("saved") === "1";
-  const studentOnly = params.get("student") === "1";
-  const usageFilters = Object.fromEntries(usageConditions.map(({ key }) => [key, params.get(key) === "1"]));
-  const filterTotal = [creator, topic, grade, duration, ...Object.values(usageFilters)].filter(Boolean).length;
+  const filters = readCatalogFilters(params);
+  const { creator, topic, grade, duration, studentOnly, savedOnly } = filters;
+  const filterTotal = [creator, topic, grade, duration, ...usageConditions.map(({ key }) => filters[key])].filter(Boolean).length;
   if (search.value !== q) search.value = q;
   clear.hidden = q.length === 0;
   catalog.classList.toggle("is-filtering", Boolean(q.trim() || filterTotal || studentOnly));
   filterCount.textContent = filterTotal ? " " + filterTotal : "";
-  topicSelect.value = topic;
-  if (gradeSelect) gradeSelect.value = grade;
-  updateDurationSelect(duration);
-  studentFilter.setAttribute("aria-pressed", String(studentOnly));
-  favoriteFilter.setAttribute("aria-pressed", String(savedOnly));
-  for (const button of creatorFilters.children) {
-    button.setAttribute("aria-pressed", String(button.dataset.value === creator));
-  }
-  for (const button of usageFilterOptions.children) {
-    button.setAttribute("aria-pressed", String(usageFilters[button.dataset.key]));
-  }
 
   const words = normalizedWords(q);
   const query = words.join("");
   for (const button of situationSearch.children) {
     button.setAttribute("aria-pressed", String(button.dataset.query === query));
   }
-  const filters = { topic, creator, grade, duration, savedOnly, studentOnly, ...usageFilters };
   const active = [
     { key: "creator", param: "creator", label: creator },
     { key: "topic", param: "topic", label: topic },
@@ -1716,11 +1755,12 @@ function update() {
   ].filter(({ key }) => filters[key]);
   const queryMatches = searchApps(words);
   const shown = queryMatches.filter(entry => matchesFilters(entry, filters));
+  if (draftFilterChanges) renderFilterPreview(queryMatches);
+  else renderFilterControls(filters, shown.length);
   catalogResults = shown.map(({ app }) => app);
   cards.replaceChildren(...catalogResults.map(app => makeCard(app, matchingClassroomActivity(app, filters))));
 
   results.textContent = `앱 ${shown.length}개`;
-  if (filterResults) filterResults.textContent = `앱 ${shown.length}개 보기`;
   renderActiveFilters(active);
   reset.hidden = !q && !active.length;
   empty.hidden = shown.length > 0;
@@ -1750,10 +1790,7 @@ for (const creator of ["", ...creators]) {
   count.className = "filter-count";
   count.textContent = String(creator ? apps.filter(app => app.creator === creator).length : apps.length);
   button.append(" ", count);
-  button.addEventListener("click", () => {
-    setParams({ creator });
-    update();
-  });
+  button.addEventListener("click", () => changeFilter("creator", creator));
   creatorFilters.append(button);
 }
 for (const { select, key, placeholder, options } of [
@@ -1764,10 +1801,7 @@ for (const { select, key, placeholder, options } of [
   if (!select) continue;
   select.add(new Option(placeholder, ""));
   for (const [value, label] of options) select.add(new Option(label, value));
-  select.addEventListener("change", () => {
-    setParams({ [key]: select.value });
-    update();
-  });
+  select.addEventListener("change", () => changeFilter(key, select.value));
 }
 
 for (const { key, label } of usageConditions) {
@@ -1777,8 +1811,7 @@ for (const { key, label } of usageConditions) {
   button.dataset.key = key;
   button.textContent = label;
   button.addEventListener("click", () => {
-    setParams({ [key]: paramsNow().get(key) === "1" ? "" : "1" });
-    update();
+    changeFilter(key, button.getAttribute("aria-pressed") === "true" ? "" : "1");
   });
   usageFilterOptions.append(button);
 }
@@ -1798,11 +1831,14 @@ for (const { label } of classroomSituations.filter(situation => situation.quickS
 }
 
 function setFilterExpanded(expanded) {
+  const hadDraft = draftFilterChanges !== null;
+  draftFilterChanges = expanded ? {} : null;
   filterToggle.setAttribute("aria-expanded", String(expanded));
   if (resultsFilterToggle) {
     resultsFilterToggle.setAttribute("aria-expanded", String(expanded));
     resultsFilterToggle.textContent = expanded ? "필터 닫기" : "필터 열기";
   }
+  if (!expanded && hadDraft) renderFilterControls(readCatalogFilters(paramsNow()), catalogResults.length);
 }
 
 function toggleFilter(fromResults = false) {
@@ -1818,20 +1854,24 @@ function toggleFilter(fromResults = false) {
 
 filterToggle.addEventListener("click", () => toggleFilter());
 resultsFilterToggle?.addEventListener("click", () => toggleFilter(true));
+mobileFilters.addEventListener("change", () => setFilterExpanded(false));
 filterResults?.addEventListener("click", () => {
+  const changes = draftFilterChanges;
   setFilterExpanded(false);
+  if (changes && Object.keys(changes).length) {
+    // Leave the previous entry at its results before adding the entire filter selection to history.
+    resultsHead?.scrollIntoView({ block: "start", behavior: "instant" });
+    setParams(changes);
+    update();
+  }
   const firstCard = cards.firstElementChild;
   revealResults(firstCard?.querySelector("h3") ?? emptyMessage, resultsHead ?? firstCard ?? empty);
 });
 studentFilter.addEventListener("click", () => {
-  const student = paramsNow().get("student") === "1" ? "" : "1";
-  setParams({ student });
-  update();
+  changeFilter("student", studentFilter.getAttribute("aria-pressed") === "true" ? "" : "1");
 });
 favoriteFilter.addEventListener("click", () => {
-  const saved = paramsNow().get("saved") === "1" ? "" : "1";
-  setParams({ saved });
-  update();
+  changeFilter("saved", favoriteFilter.getAttribute("aria-pressed") === "true" ? "" : "1");
 });
 function applySearch() {
   setParams({ q: search.value }, "replaceState");
@@ -1843,8 +1883,8 @@ search.addEventListener("input", event => {
 search.addEventListener("compositionend", applySearch);
 document.querySelector("#search-form").addEventListener("submit", event => {
   event.preventDefault();
-  applySearch();
   setFilterExpanded(false);
+  applySearch();
   if (mobileSearch.matches) revealResults();
   else search.blur();
 });
@@ -1854,6 +1894,7 @@ clear.addEventListener("click", () => {
   search.focus();
 });
 reset.addEventListener("click", () => {
+  setFilterExpanded(false);
   setParams({ q: "", ...clearFilters });
   update();
   search.focus();
@@ -1896,6 +1937,8 @@ const developerDialog = document.querySelector("#developer-dialog");
 document.querySelector("#developer-open").addEventListener("click", () => developerDialog.showModal());
 closeOnBackdrop(developerDialog, () => developerDialog.close());
 window.addEventListener("popstate", () => {
+  fallbackParams = null;
+  setFilterExpanded(false);
   if (detailLessonDialog?.open) detailLessonDialog.close();
   if (shareDialog.open) shareDialog.close();
   if (previewDialog.open) previewDialog.close();

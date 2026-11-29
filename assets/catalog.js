@@ -22,6 +22,7 @@ const clearFilters = {
 const favoriteKey = "yeoptteok-school-favorites";
 const lessonPrefix = "yeoptteok-school-lesson:";
 const lessonProgressPrefix = "yeoptteok-school-lesson-progress:";
+const lessonOpenHereKey = "yeoptteok-school-lesson-open-here";
 const lessonFileFormat = "yeoptteok-school-lesson";
 const hosted = location.protocol === "https:" || location.protocol === "http:";
 
@@ -117,6 +118,8 @@ const lessonList = document.querySelector("#lesson-list");
 const lessonEmpty = document.querySelector("#lesson-empty");
 const lessonCreate = document.querySelector("#lesson-create");
 const lessonImport = document.querySelector("#lesson-import");
+const lessonOpenHere = document.querySelector("#lesson-open-here");
+const lessonOpenMode = lessonOpenHere?.closest("label");
 const lessonFile = document.querySelector("#lesson-file");
 const lessonListStatus = document.querySelector("#lesson-list-status");
 const lessonRunTemplate = document.querySelector("#lesson-run-template");
@@ -405,14 +408,47 @@ detailLessonForm?.addEventListener("submit", event => {
 });
 
 function readLessonProgress(lesson) {
+  const returning = history.state?.lessonReturn;
+  const fallback = returning?.lessonId === lesson.id && lesson.appIds.includes(returning.appId)
+    ? { appId: returning.appId, updatedAt: returning.updatedAt } : null;
   try {
     const saved = JSON.parse(localStorage.getItem(lessonProgressPrefix + lesson.id));
     const appId = resolveLessonAppId(saved?.appId);
-    if (!lesson.appIds.includes(appId)) return null;
-    return { appId, updatedAt: Number.isFinite(saved.updatedAt) ? saved.updatedAt : 0 };
+    if (!lesson.appIds.includes(appId)) return fallback;
+    const updatedAt = Number.isFinite(saved.updatedAt) ? saved.updatedAt : 0;
+    return fallback && fallback.updatedAt > updatedAt ? fallback : { appId, updatedAt };
   } catch {
-    return null;
+    return fallback;
   }
+}
+
+function setLessonReturn(lessonReturn) {
+  try {
+    // Keep the running lesson on this history entry so Back returns to the same bundle.
+    history.replaceState({ ...history.state, lessonReturn }, "");
+  } catch {
+    // The saved progress remains available when the bundle is reopened manually.
+  }
+}
+
+function restoreLessonOpenMode() {
+  if (!lessonOpenHere) return;
+  lessonOpenHere.checked = Boolean(history.state?.lessonReturn);
+  try {
+    const choice = sessionStorage.getItem(lessonOpenHereKey);
+    if (choice !== null) lessonOpenHere.checked = choice === "1";
+  } catch {
+    // The history entry still identifies a same-tab return without session storage.
+  }
+}
+
+function configureLessonLink(link, appId) {
+  const app = byId.get(appId);
+  const runAction = link.hasAttribute("data-lesson-run");
+  const target = lessonOpenHere?.checked ? "_self" : "_blank";
+  configureLink(link, app, runAction ? link.textContent : undefined, target);
+  if (!runAction) link.textContent = app.install ? `${app.title} · 설치 안내` : app.title;
+  link.dataset.appId = appId;
 }
 
 function exportLessonBundle({ name, appIds }) {
@@ -500,11 +536,6 @@ function makeLessonRun(lesson, order, progress) {
   const updateStudentShare = bindLessonStudentShare(run);
   let saveFailed = false;
 
-  function setRunLink(link, appId) {
-    configureLink(link, byId.get(appId), link.textContent);
-    link.dataset.appId = appId;
-  }
-
   function renderProgress() {
     const step = appIds.indexOf(progress?.appId);
     const started = step >= 0;
@@ -514,8 +545,8 @@ function makeLessonRun(lesson, order, progress) {
     resume.hidden = !started;
     resume.className = hasNext ? "secondary" : "primary";
     next.hidden = !hasNext;
-    if (started) setRunLink(resume, appIds[step]);
-    if (hasNext) setRunLink(next, appIds[step + 1]);
+    if (started) configureLessonLink(resume, appIds[step]);
+    if (hasNext) configureLessonLink(next, appIds[step + 1]);
     const app = byId.get(started ? appIds[step] : appIds[0]);
     const position = `${started ? `${step + 1} / ${appIds.length}` : "첫 앱"} · ${app.title}`;
     status.textContent = saveFailed ? `${position} · 진행 단계를 저장하지 못했어요.` : position;
@@ -526,13 +557,19 @@ function makeLessonRun(lesson, order, progress) {
     });
   }
 
-  function recordProgress(appId, trigger) {
+  function recordProgress(event) {
+    const trigger = event.currentTarget;
+    const { appId } = trigger.dataset;
+    if (!appId || event.defaultPrevented) return;
     progress = { appId, updatedAt: Date.now() };
     try {
       localStorage.setItem(lessonProgressPrefix + lesson.id, JSON.stringify(progress));
       saveFailed = false;
     } catch {
       saveFailed = true;
+    }
+    if (trigger.target === "_self" && event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+      setLessonReturn({ lessonId: lesson.id, ...progress });
     }
     // Let the browser follow the tapped link before updating the controls.
     setTimeout(() => {
@@ -543,13 +580,10 @@ function makeLessonRun(lesson, order, progress) {
     }, 0);
   }
 
-  setRunLink(start, appIds[0]);
-  for (const link of [start, resume, next]) {
-    link.addEventListener("click", () => recordProgress(link.dataset.appId, link));
+  configureLessonLink(start, appIds[0]);
+  for (const link of [start, resume, next, ...orderLinks]) {
+    link.addEventListener("click", recordProgress);
   }
-  orderLinks.forEach((link, index) => {
-    link.addEventListener("click", () => recordProgress(appIds[index], link));
-  });
   renderProgress();
   return run;
 }
@@ -562,6 +596,7 @@ function renderLessonList(openId = lessonList.querySelector("details[open]")?.da
     openId = recent?.lesson.id ?? entries[0]?.lesson.id;
   }
   lessonEmpty.hidden = entries.length > 0;
+  if (lessonOpenMode) lessonOpenMode.hidden = entries.length === 0;
   lessonList.replaceChildren(...entries.map(({ lesson, progress }) => {
     const bundle = document.createElement("details");
     bundle.className = "lesson-bundle";
@@ -580,11 +615,9 @@ function renderLessonList(openId = lessonList.querySelector("details[open]")?.da
     order.className = "lesson-order";
     order.setAttribute("aria-label", "실행 순서");
     for (const id of lesson.appIds) {
-      const app = byId.get(id);
       const item = document.createElement("li");
       const link = document.createElement("a");
-      configureLink(link, app);
-      link.textContent = app.install ? `${app.title} · 설치 안내` : app.title;
+      configureLessonLink(link, id);
       item.append(link);
       order.append(item);
     }
@@ -703,13 +736,53 @@ function requestLessonExit(closeDialog) {
   lessonExitDialog.showModal();
 }
 
-document.querySelector("#lesson-bundles-open").addEventListener("click", () => {
+function openLessonBundles(openId) {
   lessonEditor.hidden = true;
   lessonListView.hidden = false;
   lessonListStatus.textContent = "";
-  renderLessonList();
-  lessonDialog.showModal();
+  renderLessonList(openId);
+  if (!lessonDialog.open) lessonDialog.showModal();
   lessonDialog.scrollTop = 0;
+}
+
+function restoreLessonReturn() {
+  const lessonId = history.state?.lessonReturn?.lessonId;
+  if (!lessonId) return;
+  const lesson = readLessonBundle(lessonPrefix + lessonId);
+  if (!lesson?.appIds.length) {
+    setLessonReturn(null);
+    if (lessonDialog.open && lessonEditor.hidden) renderLessonList();
+    return;
+  }
+  restoreLessonOpenMode();
+  openLessonBundles(lesson.id);
+  const bundle = lessonList.querySelector(".lesson-bundle[open]");
+  if (bundle?.dataset.id !== lesson.id) return;
+  const summary = bundle.querySelector("summary");
+  const action = bundle.querySelector(".lesson-run .primary:not([hidden])");
+  const top = summary.getBoundingClientRect().top;
+  const bottom = (action || summary).getBoundingClientRect().bottom;
+  const headerBottom = lessonDialog.querySelector(".dialog-header").getBoundingClientRect().bottom;
+  if (top < headerBottom || bottom > lessonDialog.getBoundingClientRect().bottom) {
+    lessonDialog.scrollTop += top - headerBottom - 8;
+  }
+  summary.focus({ preventScroll: true });
+}
+
+restoreLessonOpenMode();
+lessonOpenHere?.addEventListener("change", () => {
+  try {
+    sessionStorage.setItem(lessonOpenHereKey, lessonOpenHere.checked ? "1" : "0");
+  } catch {
+    // The switch still works for the current document.
+  }
+  for (const link of lessonList.querySelectorAll("a[data-app-id]")) {
+    configureLessonLink(link, link.dataset.appId);
+  }
+});
+document.querySelector("#lesson-bundles-open").addEventListener("click", () => openLessonBundles());
+lessonDialog.addEventListener("close", () => {
+  if (!lessonDialog.open && history.state?.lessonReturn) setLessonReturn(null);
 });
 document.querySelector("#lesson-bundles-close").addEventListener("click", () => requestLessonExit(true));
 lessonDialog.addEventListener("cancel", event => {
@@ -827,13 +900,14 @@ lessonEditor.addEventListener("submit", event => {
   saveLessonEditor();
 });
 
-function configureLink(link, app, label = app.install ? "Windows 설치 안내" : "앱 열기") {
-  const destination = app.install && label !== "Windows 설치 안내" ? "Windows 설치 안내 새 탭" : "외부 사이트 새 탭";
+function configureLink(link, app, label = app.install ? "Windows 설치 안내" : "앱 열기", target = "_blank") {
+  const destination = app.install && label !== "Windows 설치 안내" ? "Windows 설치 안내" : "외부 사이트";
+  const tab = target === "_self" ? "현재 탭" : "새 탭";
   link.href = app.url;
-  link.target = "_blank";
+  link.target = target;
   link.rel = "noopener noreferrer";
   link.textContent = label;
-  link.setAttribute("aria-label", app.title + " " + label + ", " + destination);
+  link.setAttribute("aria-label", `${app.title} ${label}, ${destination} ${tab}`);
   link.title = app.install ? "Windows 설치 안내가 열립니다" : "외부 사이트에서 열립니다";
 }
 
@@ -1841,3 +1915,7 @@ window.addEventListener("storage", event => {
 });
 renderQuickApps();
 update();
+restoreLessonReturn();
+window.addEventListener("pageshow", event => {
+  if (event.persisted || !lessonDialog.open) restoreLessonReturn();
+});

@@ -281,6 +281,8 @@ body:has(dialog[open]) { overflow: hidden; }
 .quick-order select { min-width: 0; width: 100%; }
 #quick-status:empty { display: none; }
 .lesson-list:not(:empty) { display: grid; gap: .5rem; margin-top: .65rem; }
+.lesson-open-mode { display: flex; align-items: center; gap: .5rem; width: fit-content; min-height: 44px; margin-top: .25rem; font-size: .9rem; font-weight: 750; cursor: pointer; }
+.lesson-open-mode input { width: 1.15rem; height: 1.15rem; margin: 0; accent-color: var(--brick); }
 .lesson-bundle { border: 1px solid var(--line); border-radius: 9px; }
 .lesson-bundle summary { min-height: 44px; padding: .6rem .75rem; font-weight: 800; cursor: pointer; overflow-wrap: anywhere; }
 .lesson-bundle summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }

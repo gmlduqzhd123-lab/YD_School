@@ -14,7 +14,7 @@ const gradeOptions = new Map([
   ...Object.entries(gradeBands).map(([key, band]) => [key, band.label])
 ].filter(([key]) => confirmedGrades.has(key)));
 const durationOptions = new Map([5, 10, 15, 20, 25, 30, 40, 60, 80]
-  .map(minutes => [String(minutes), `${minutes}분 이내`]));
+  .map(minutes => [String(minutes), durationLabel(minutes)]));
 const clearFilters = {
   creator: "", topic: "", grade: "", duration: "", saved: "", student: "",
   ...Object.fromEntries(usageConditions.map(({ key }) => [key, ""]))
@@ -1302,6 +1302,64 @@ function relatedTopicSuggestions(query, filters) {
   }).slice(0, 2).map(topic => ({ label: topic + " 앱 보기", changes: { q: "", topic } }));
 }
 
+function durationLabel(minutes) {
+  return `${minutes}분 이내`;
+}
+
+function parseDuration(value) {
+  const minutes = Number(value);
+  return /^\d+$/.test(value ?? "") && Number.isSafeInteger(minutes) && minutes > 0 ? String(minutes) : "";
+}
+
+function updateDurationSelect(duration) {
+  if (!durationSelect) return;
+  const custom = durationSelect.querySelector("option[data-query-duration]");
+  if (custom && custom.value !== duration) custom.remove();
+  if (duration && !durationOptions.has(duration) && custom?.value !== duration) {
+    const option = new Option(durationLabel(duration), duration);
+    option.dataset.queryDuration = "";
+    const next = [...durationSelect.options].find(preset => Number(preset.value) > Number(duration));
+    durationSelect.add(option, next ?? null);
+  }
+  durationSelect.value = duration;
+}
+
+function planningSearchSuggestion(query, filters) {
+  if (!query) return null;
+  const input = query.normalize("NFKC");
+  const gradePattern = /(^|[\s,·:(])(?:(초(?:등(?:학교)?)?|중(?:등|학교)?|고(?:등(?:학교)?|교)?)\s*)?(\d+)\s*학년(?=$|[\s,·:)])/gu;
+  const durationPattern = /(^|[\s,·:(])(\d+)\s*분(?:\s*(이내|이하|안에|미만|이상|초과|전|후))?(?=$|[\s,·:)])/gu;
+  const grades = [...input.matchAll(gradePattern)];
+  const durations = [...input.matchAll(durationPattern)];
+  if (grades.length > 1 || durations.length > 1 || (!grades.length && !durations.length)) return null;
+  const [gradeTerm] = grades;
+  const [durationTerm] = durations;
+  const grade = gradeTerm?.[3];
+  const duration = parseDuration(durationTerm?.[2]);
+  if (gradeTerm && (!gradeOptions.has(grade) || (gradeTerm[2] && !gradeTerm[2].startsWith("초")))) return null;
+  if (durationTerm && (!duration || (durationTerm[3] && !["이내", "이하", "안에"].includes(durationTerm[3])))) return null;
+  for (const term of [gradeTerm, durationTerm].filter(Boolean)) {
+    const previous = input.slice(0, term.index + term[1].length);
+    if (/\d\s*(?:[~〜～–—,·\-]|에서|부터|시간|시)\s*$/u.test(previous)) return null;
+  }
+
+  const keywords = input.replace(gradePattern, (_, separator) => separator)
+    .replace(durationPattern, (_, separator) => separator)
+    .replace(/\([\s,·:]*\)/g, " ")
+    .replace(/([,·:])(?:\s*[,·:])+/g, "$1")
+    .replace(/^[\s,·:]+|[\s,·:]+$/g, "")
+    .replace(/\s+/g, " ");
+  const changes = { q: keywords };
+  if (grade) changes.grade = grade;
+  if (duration) changes.duration = duration;
+  const nextFilters = { ...filters, ...changes };
+  const count = searchApps(normalizedWords(keywords)).filter(entry => matchesFilters(entry, nextFilters)).length;
+  if (!count) return null;
+
+  const label = [keywords, gradeOptions.get(grade), duration && durationLabel(duration)].filter(Boolean).join(" · ");
+  return { label: `${label}로 검색 (앱 ${count}개)`, changes };
+}
+
 function oneEditApart(shorter, longer) {
   if (shorter.length > longer.length) [shorter, longer] = [longer, shorter];
   if (longer.length - shorter.length > 1) return false;
@@ -1397,13 +1455,18 @@ function showSearchRecovery(queryMatches, filters, active, query) {
     suggestions.push(...relatedTopicSuggestions(query, filters));
   }
   if (query && (!queryMatches.length || !suggestions.length)) suggestions.push({ label: "검색어만 지우기", changes: { q: "" } });
+  const planning = planningSearchSuggestion(query, filters);
+  if (planning) suggestions.unshift(planning);
 
-  emptyActions.replaceChildren(...suggestions.map(({ label, changes }) => {
+  emptyActions.replaceChildren(...suggestions.map(suggestion => {
+    const { label, changes } = suggestion;
+    const isPlanning = suggestion === planning;
     const button = document.createElement("button");
-    button.className = "secondary";
+    button.className = isPlanning ? "primary" : "secondary";
     button.type = "button";
     button.textContent = label;
     button.addEventListener("click", () => {
+      if (isPlanning) setFilterExpanded(false);
       setParams(changes);
       update();
       revealResults();
@@ -1418,7 +1481,7 @@ function update() {
   const topic = topics.includes(params.get("topic")) ? params.get("topic") : "";
   const creator = creators.includes(params.get("creator")) ? params.get("creator") : "";
   const grade = gradeOptions.has(params.get("grade")) ? params.get("grade") : "";
-  const duration = durationOptions.has(params.get("duration")) ? params.get("duration") : "";
+  const duration = parseDuration(params.get("duration"));
   const savedOnly = params.get("saved") === "1";
   const studentOnly = params.get("student") === "1";
   const usageFilters = Object.fromEntries(usageConditions.map(({ key }) => [key, params.get(key) === "1"]));
@@ -1429,7 +1492,7 @@ function update() {
   filterCount.textContent = filterTotal ? " " + filterTotal : "";
   topicSelect.value = topic;
   if (gradeSelect) gradeSelect.value = grade;
-  if (durationSelect) durationSelect.value = duration;
+  updateDurationSelect(duration);
   studentFilter.setAttribute("aria-pressed", String(studentOnly));
   favoriteFilter.setAttribute("aria-pressed", String(savedOnly));
   for (const button of creatorFilters.children) {
@@ -1449,7 +1512,7 @@ function update() {
     { key: "creator", param: "creator", label: creator },
     { key: "topic", param: "topic", label: topic },
     { key: "grade", param: "grade", label: gradeOptions.get(grade) },
-    { key: "duration", param: "duration", label: durationOptions.get(duration) },
+    { key: "duration", param: "duration", label: durationLabel(duration) },
     ...usageConditions.map(({ key, label }) => ({ key, param: key, label })),
     { key: "studentOnly", param: "student", label: "학생 링크" },
     { key: "savedOnly", param: "saved", label: "즐겨찾기" }

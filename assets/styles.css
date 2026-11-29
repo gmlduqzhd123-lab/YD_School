@@ -249,6 +249,7 @@ body:has(dialog[open]) { overflow: hidden; }
 .quick-apps a:hover { border-color: #a5683e; }
 .link-check { margin: .85rem 0 .2rem; color: var(--muted); font-size: .82rem; }
 .empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; }
+.empty-actions .primary { max-width: 100%; overflow-wrap: anywhere; text-align: center; }
 .detail-steps { margin: .3rem 0 .75rem; padding-inline-start: 1.45rem; }
 .detail-steps li { padding-inline-start: .18rem; margin: .22rem 0; }
 .share-panel:not([hidden]) ~ .share-panel { margin-top: .8rem; padding-top: .75rem; border-top: 1px solid var(--line); }

@@ -22,6 +22,9 @@ const clearFilters = {
 const favoriteKey = "yeoptteok-school-favorites";
 const lessonPrefix = "yeoptteok-school-lesson:";
 const lessonProgressPrefix = "yeoptteok-school-lesson-progress:";
+const lessonClassPrefix = "yeoptteok-school-lesson-class:";
+const lessonClassChoicePrefix = "yeoptteok-school-lesson-class-choice:";
+const defaultLessonClassName = "기본 진행";
 const lessonOpenHereKey = "yeoptteok-school-lesson-open-here";
 const lessonFileFormat = "yeoptteok-school-lesson";
 const lessonLinkLimit = 4096;
@@ -185,6 +188,8 @@ let pinnedApps = readPins();
 let editingLesson = null;
 let draftLessonSteps = [];
 let closeLessonAfterConfirmation = false;
+const activeLessonClasses = new Map();
+const lessonRunRefreshers = new Map();
 
 function normalizedWords(text) {
   return text.normalize("NFKC").toLocaleLowerCase("ko").match(/[\p{L}\p{N}]+/gu) ?? [];
@@ -641,13 +646,55 @@ detailOpenLesson?.addEventListener("click", () => {
   focusLessonBundle(lesson.id);
 });
 
-function readLessonProgress(lesson) {
+function lessonClassId(name) {
+  return name.normalize("NFKC").toLocaleLowerCase("ko");
+}
+
+function lessonClassKeyPrefix(lessonId) {
+  return `${lessonClassPrefix}${lessonId}:`;
+}
+
+function readLessonClasses(lesson) {
+  const defaultClass = { id: "", name: defaultLessonClassName };
+  let classes = [];
+  try {
+    const prefix = lessonClassKeyPrefix(lesson.id);
+    classes = Object.keys(localStorage).filter(key => key.startsWith(prefix) && key.length > prefix.length)
+      .map(key => ({ id: key.slice(prefix.length), name: localStorage.getItem(key) }))
+      .filter(({ name }) => name?.trim())
+      .sort((a, b) => titleOrder.compare(a.name, b.name));
+  } catch {
+    // The default class also covers lessons saved before classes were added.
+  }
+  return [defaultClass, ...classes].map(entry => ({ ...entry, progress: readLessonProgress(lesson, entry.id) }));
+}
+
+function selectedLessonClass(lessonId, classes) {
+  let id = activeLessonClasses.get(lessonId);
+  if (id === undefined) {
+    try {
+      id = localStorage.getItem(lessonClassChoicePrefix + lessonId);
+    } catch {
+      // A class choice in this tab is still usable without storage.
+    }
+  }
+  const selected = classes.find(entry => entry.id === id) ?? classes[0];
+  activeLessonClasses.set(lessonId, selected.id);
+  return selected;
+}
+
+function lessonProgressKey(lessonId, classId) {
+  const key = lessonProgressPrefix + lessonId;
+  return classId ? `${key}:${classId}` : key;
+}
+
+function readLessonProgress(lesson, classId) {
   const returning = history.state?.lessonReturn;
   const returnedKey = resolveLessonStep(returning?.stepKey ?? returning?.appId)?.key;
-  const fallback = returning?.lessonId === lesson.id && lesson.steps.includes(returnedKey)
-    ? { stepKey: returnedKey, updatedAt: returning.updatedAt } : null;
+  const fallback = returning?.lessonId === lesson.id && (returning.classId ?? "") === classId && lesson.steps.includes(returnedKey)
+    ? { stepKey: returnedKey, updatedAt: Number.isFinite(returning.updatedAt) ? returning.updatedAt : 0 } : null;
   try {
-    const saved = JSON.parse(localStorage.getItem(lessonProgressPrefix + lesson.id));
+    const saved = JSON.parse(localStorage.getItem(lessonProgressKey(lesson.id, classId)));
     const stepKey = resolveLessonStep(saved?.stepKey ?? saved?.appId)?.key;
     if (!lesson.steps.includes(stepKey)) return fallback;
     const updatedAt = Number.isFinite(saved.updatedAt) ? saved.updatedAt : 0;
@@ -664,7 +711,7 @@ function readLessonProgress(lesson) {
 
 function setLessonReturn(lessonReturn) {
   try {
-    // Keep the running lesson on this history entry so Back returns to the same bundle.
+    // Keep the running lesson and class on this history entry for Back.
     history.replaceState({ ...history.state, lessonReturn }, "");
   } catch {
     // The saved progress remains available when the bundle is reopened manually.
@@ -926,9 +973,14 @@ function makeLessonPreparation(appIds) {
   return preparation;
 }
 
-function makeLessonRun(lesson, order, progress, completion) {
+function makeLessonRun(lesson, order, classes, selectedClass, completion) {
   const run = lessonRunTemplate.content.firstElementChild.cloneNode(true);
   const status = run.querySelector(".lesson-progress");
+  const classSelect = run.querySelector(".lesson-class-select");
+  const classAdd = run.querySelector(".lesson-class-add");
+  const classForm = run.querySelector(".lesson-class-form");
+  const className = run.querySelector(".lesson-class-name");
+  const classStatus = run.querySelector(".lesson-class-status");
   const start = run.querySelector('[data-lesson-run="start"]');
   const resume = run.querySelector('[data-lesson-run="resume"]');
   const next = run.querySelector('[data-lesson-run="next"]');
@@ -937,9 +989,23 @@ function makeLessonRun(lesson, order, progress, completion) {
   const { steps } = lesson;
   const orderLinks = [...order.querySelectorAll("a")];
   const updateStudentShare = bindLessonStudentShare(run);
+  let progress = selectedClass.progress;
   let saveFailed = false;
+  classForm.id = `lesson-class-form-${lesson.id}`;
+  classAdd.setAttribute("aria-controls", classForm.id);
+
+  function renderClassOptions() {
+    classSelect.replaceChildren(...classes.map(entry => {
+      const record = entry.id === selectedClass.id ? progress : entry.progress;
+      const position = steps.indexOf(record?.stepKey) + 1;
+      const stage = record?.completedAt ? "수업 완료" : position ? `${position}/${steps.length}단계` : "시작 전";
+      return new Option(`${entry.name} · ${stage}`, entry.id);
+    }));
+    classSelect.value = selectedClass.id;
+  }
 
   function renderProgress() {
+    renderClassOptions();
     const index = steps.indexOf(progress?.stepKey);
     const started = index >= 0;
     const completed = Boolean(progress?.completedAt);
@@ -963,6 +1029,7 @@ function makeLessonRun(lesson, order, progress, completion) {
     const position = completed ? `수업 완료 · ${lessonStepCount(steps)}` : `${stage} · ${lessonStepTitle(current)}`;
     const failure = completed ? "완료 상태를 저장하지 못했어요." : "진행 단계를 저장하지 못했어요.";
     status.textContent = saveFailed ? `${position} · ${failure}` : position;
+    completion.textContent = selectedClass.id ? `${selectedClass.name} 수업 완료` : "수업 완료";
     completion.hidden = !completed;
     student.hidden = completed;
     if (!completed) updateStudentShare?.(current.app);
@@ -972,12 +1039,84 @@ function makeLessonRun(lesson, order, progress, completion) {
     });
   }
 
+  function showClassForm(open) {
+    classForm.hidden = !open;
+    classAdd.setAttribute("aria-expanded", String(open));
+    classStatus.textContent = "";
+    if (open) className.focus();
+    else classForm.reset();
+  }
+
+  function cancelClassForm() {
+    showClassForm(false);
+    classAdd.focus();
+  }
+
+  function selectClass(id) {
+    const entry = classes.find(item => item.id === id);
+    if (!entry) return;
+    selectedClass = entry;
+    progress = readLessonProgress(lesson, id);
+    entry.progress = progress;
+    saveFailed = false;
+    activeLessonClasses.set(lesson.id, id);
+    if (history.state?.lessonReturn?.lessonId === lesson.id) {
+      setLessonReturn({ lessonId: lesson.id, classId: id, stepKey: progress?.stepKey, updatedAt: progress?.updatedAt });
+    }
+    try {
+      localStorage.setItem(lessonClassChoicePrefix + lesson.id, id);
+    } catch {
+      classStatus.textContent = "선택한 반은 현재 탭에서만 적용됩니다.";
+    }
+    renderProgress();
+  }
+
+  classSelect.addEventListener("change", () => {
+    showClassForm(false);
+    selectClass(classSelect.value);
+  });
+  classAdd.addEventListener("click", () => showClassForm(classForm.hidden));
+  run.querySelector(".lesson-class-cancel").addEventListener("click", cancelClassForm);
+  classForm.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || event.isComposing) return;
+    event.preventDefault();
+    cancelClassForm();
+  });
+  classForm.addEventListener("input", () => { classStatus.textContent = ""; });
+  classForm.addEventListener("submit", event => {
+    event.preventDefault();
+    const name = className.value.trim().replace(/\s+/g, " ");
+    if (!name) {
+      classStatus.textContent = "반 이름을 입력하세요.";
+      className.focus();
+      return;
+    }
+    const id = lessonClassId(name);
+    const key = lessonClassKeyPrefix(lesson.id) + id;
+    try {
+      if (id === lessonClassId(defaultLessonClassName) || localStorage.getItem(key) !== null) {
+        classStatus.textContent = "같은 이름의 반이 이미 있어요.";
+        className.focus();
+        return;
+      }
+      localStorage.setItem(key, name);
+    } catch {
+      classStatus.textContent = "브라우저 저장 공간을 사용할 수 없어 반을 추가하지 못했어요.";
+      return;
+    }
+    classes = readLessonClasses(lesson);
+    showClassForm(false);
+    selectClass(id);
+    classSelect.focus();
+  });
+
   function saveProgress(value) {
     progress = value;
     try {
       const { stepKey, ...rest } = progress;
       const record = stepKey.includes(":") ? progress : { appId: stepKey, ...rest };
-      localStorage.setItem(lessonProgressPrefix + lesson.id, JSON.stringify(record));
+      localStorage.setItem(lessonProgressKey(lesson.id, selectedClass.id), JSON.stringify(record));
+      selectedClass.progress = progress;
       saveFailed = false;
     } catch {
       saveFailed = true;
@@ -990,14 +1129,14 @@ function makeLessonRun(lesson, order, progress, completion) {
     if (!stepKey || event.defaultPrevented) return;
     if (!progress?.completedAt || trigger === start) saveProgress({ stepKey, updatedAt: Date.now() });
     if (trigger.target === "_self" && event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
-      setLessonReturn({ lessonId: lesson.id, stepKey: progress.stepKey, updatedAt: progress.updatedAt });
+      setLessonReturn({ lessonId: lesson.id, classId: selectedClass.id, stepKey: progress.stepKey, updatedAt: progress.updatedAt });
     }
     // Let the browser follow the tapped link before updating the controls.
     setTimeout(() => {
       if (!run.isConnected) return;
       const wasFocused = document.activeElement === trigger;
       renderProgress();
-      if (wasFocused && trigger.hidden) run.querySelector(".detail-actions .primary:not([hidden])")?.focus({ preventScroll: true });
+      if (wasFocused && trigger.hidden) run.querySelector(".lesson-run-actions .primary:not([hidden])")?.focus({ preventScroll: true });
     }, 0);
   }
 
@@ -1011,20 +1150,36 @@ function makeLessonRun(lesson, order, progress, completion) {
     renderProgress();
     start.focus({ preventScroll: true });
   });
+  lessonRunRefreshers.set(lesson.id, () => {
+    classes = readLessonClasses(lesson);
+    const entry = classes.find(item => item.id === selectedClass.id) ?? classes[0];
+    if (entry.id !== selectedClass.id || !saveFailed || entry.progress?.updatedAt > progress?.updatedAt) {
+      progress = entry.progress;
+      saveFailed = false;
+    }
+    selectedClass = entry;
+    activeLessonClasses.set(lesson.id, entry.id);
+    renderProgress();
+  });
   renderProgress();
   return run;
 }
 
 function renderLessonList(openId = lessonList.querySelector(".lesson-bundle[open]")?.dataset.id) {
-  const entries = readLessonBundles().map(lesson => ({ lesson, progress: readLessonProgress(lesson) }));
+  const entries = readLessonBundles().map(lesson => {
+    const classes = readLessonClasses(lesson);
+    const selectedClass = selectedLessonClass(lesson.id, classes);
+    const recentAt = classes.reduce((time, { progress }) => progress ? Math.max(time, progress.updatedAt) : time, -1);
+    return { lesson, classes, selectedClass, recentAt };
+  });
   if (!entries.some(({ lesson }) => lesson.id === openId)) {
-    const recent = entries.filter(({ progress }) => progress)
-      .sort((a, b) => b.progress.updatedAt - a.progress.updatedAt)[0];
+    const recent = entries.filter(({ recentAt }) => recentAt >= 0).sort((a, b) => b.recentAt - a.recentAt)[0];
     openId = recent?.lesson.id ?? entries[0]?.lesson.id;
   }
   lessonEmpty.hidden = entries.length > 0;
   if (lessonOpenMode) lessonOpenMode.hidden = entries.length === 0;
-  lessonList.replaceChildren(...entries.map(({ lesson, progress }) => {
+  lessonRunRefreshers.clear();
+  lessonList.replaceChildren(...entries.map(({ lesson, classes, selectedClass }) => {
     const bundle = document.createElement("details");
     bundle.className = "lesson-bundle";
     bundle.dataset.id = lesson.id;
@@ -1036,8 +1191,7 @@ function renderLessonList(openId = lessonList.querySelector(".lesson-bundle[open
     count.textContent = lessonStepCount(lesson.steps);
     const completion = document.createElement("span");
     completion.className = "lesson-completion";
-    completion.textContent = "수업 완료";
-    completion.hidden = !progress?.completedAt;
+    completion.hidden = true;
     summary.append(" ", count, " ", completion);
 
     const body = document.createElement("div");
@@ -1058,7 +1212,7 @@ function renderLessonList(openId = lessonList.querySelector(".lesson-bundle[open
       if (lessonPreparationTemplate && lessonPreparationItemTemplate) {
         body.append(makeLessonPreparation(new Set(lesson.steps.map(key => resolveLessonStep(key).app.id))));
       }
-      if (lessonRunTemplate) body.append(makeLessonRun(lesson, order, progress, completion));
+      if (lessonRunTemplate) body.append(makeLessonRun(lesson, order, classes, selectedClass, completion));
       body.append(order);
     }
     const edit = document.createElement("button");
@@ -1272,7 +1426,8 @@ function openLessonBundles(openId, track = true) {
 }
 
 function restoreLessonReturn() {
-  const lessonId = history.state?.lessonReturn?.lessonId;
+  const returning = history.state?.lessonReturn;
+  const lessonId = returning?.lessonId;
   if (!lessonId) return;
   const lesson = readLessonBundle(lessonPrefix + lessonId);
   if (!lesson?.steps.length) {
@@ -1280,6 +1435,7 @@ function restoreLessonReturn() {
     if (lessonDialog.open && lessonEditor.hidden) renderLessonList();
     return;
   }
+  activeLessonClasses.set(lessonId, returning.classId ?? "");
   restoreLessonOpenMode();
   openLessonBundles(lesson.id, false);
   focusLessonBundle(lesson.id);
@@ -1289,7 +1445,7 @@ function focusLessonBundle(lessonId) {
   const bundle = lessonList.querySelector(".lesson-bundle[open]");
   if (bundle?.dataset.id !== lessonId) return;
   const summary = bundle.querySelector("summary");
-  const action = bundle.querySelector(".lesson-run .primary:not([hidden])");
+  const action = bundle.querySelector(".lesson-run-actions .primary:not([hidden])");
   const top = summary.getBoundingClientRect().top;
   const bottom = (action || summary).getBoundingClientRect().bottom;
   const headerBottom = lessonDialog.querySelector(".dialog-header").getBoundingClientRect().bottom;
@@ -2596,15 +2752,28 @@ function syncCatalogHistory() {
 
 window.addEventListener("popstate", syncCatalogHistory);
 window.addEventListener("storage", event => {
-  if (event.key?.startsWith(lessonPrefix) || event.key?.startsWith(lessonProgressPrefix)) {
+  const { key } = event;
+  if (key?.startsWith(lessonPrefix)) {
     if (lessonDialog.open && lessonEditor.hidden) renderLessonList();
     return;
   }
-  if (event.key !== favoriteKey && event.key !== pinKey && event.key !== null) return;
+  if (key?.startsWith(lessonClassPrefix) || key?.startsWith(lessonProgressPrefix)) {
+    if (lessonDialog.open && lessonEditor.hidden) {
+      for (const [lessonId, refresh] of lessonRunRefreshers) {
+        const progressKey = lessonProgressKey(lessonId, "");
+        if (key === progressKey || key.startsWith(progressKey + ":") || key.startsWith(lessonClassKeyPrefix(lessonId))) refresh();
+      }
+    }
+    return;
+  }
+  if (key !== favoriteKey && key !== pinKey && key !== null) return;
   favorites = readFavorites();
   pinnedApps = readPins();
   renderQuickApps();
-  if (event.key === null && lessonDialog.open && lessonEditor.hidden) renderLessonList();
+  if (key === null) {
+    activeLessonClasses.clear();
+    if (lessonDialog.open && lessonEditor.hidden) renderLessonList();
+  }
   update();
 });
 renderQuickApps();

@@ -292,7 +292,7 @@ body:has(dialog[open]) { overflow: hidden; }
 .lesson-bundle summary { min-height: 44px; padding: .6rem .75rem; font-weight: 800; cursor: pointer; overflow-wrap: anywhere; }
 .lesson-bundle summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .lesson-count { margin-inline-start: .45rem; color: var(--muted); font-size: .8rem; font-weight: 700; white-space: nowrap; }
-.lesson-completion { margin-inline-start: .3rem; color: #285239; font-size: .8rem; font-weight: 800; white-space: nowrap; }
+.lesson-completion { margin-inline-start: .3rem; color: #285239; font-size: .8rem; font-weight: 800; }
 .lesson-bundle-body { padding: 0 .75rem .75rem; }
 .lesson-preparation { margin-bottom: .5rem; border: 1px solid var(--line); border-radius: 8px; }
 .lesson-preparation summary { padding-block: .5rem; color: var(--brick-dark); font-size: .9rem; }
@@ -301,6 +301,10 @@ body:has(dialog[open]) { overflow: hidden; }
 .lesson-preparation-list p { margin: .2rem 0; color: var(--muted); font-size: .85rem; }
 .lesson-preparation-list .detail-actions:has(a:not([hidden])) { margin-top: .35rem; }
 .lesson-run { padding: .55rem; border-radius: 8px; background: #f6eee2; }
+.lesson-classes { margin-bottom: .55rem; padding-bottom: .55rem; border-bottom: 1px solid var(--line); }
+.lesson-class-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: .45rem; }
+.lesson-classes .lesson-field { font-size: .9rem; }
+.lesson-class-form { display: grid; gap: .45rem; margin-top: .55rem; }
 .lesson-progress { margin: 0 0 .4rem; font-size: .9rem; font-weight: 750; overflow-wrap: anywhere; }
 .lesson-student { margin-top: .5rem; padding-top: .5rem; border-top: 1px solid var(--line); }
 .lesson-student-actions .secondary { padding-inline: .45rem; }

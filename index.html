@@ -17,11 +17,11 @@
 <link rel="icon" href="./icons/favicon-32.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="엽떡스쿨">
-<link rel="stylesheet" href="./assets/styles.css?v=44">
+<link rel="stylesheet" href="./assets/styles.css?v=45">
 <script defer src="./ys-install.js?v=2"></script>
 <script defer src="./ys-qr.js?v=2"></script>
 <script defer src="./assets/catalog-data.js?v=14"></script>
-<script defer src="./assets/catalog.js?v=39"></script>
+<script defer src="./assets/catalog.js?v=40"></script>
 </head>
 <body>
 <a class="skip" href="#catalog">앱 검색으로 건너뛰기</a>
@@ -281,8 +281,24 @@
 </template>
 <template id="lesson-run-template">
   <div class="lesson-run">
+    <div class="lesson-classes">
+      <div class="lesson-class-controls">
+        <label class="lesson-field">진행할 반<select class="lesson-class-select"></select></label>
+        <button class="secondary lesson-class-add" type="button" aria-expanded="false">반 추가</button>
+      </div>
+      <form class="lesson-class-form" hidden>
+        <label class="lesson-field">반 이름
+          <input class="lesson-class-name" type="text" maxlength="32" placeholder="예: 5학년 1반" required>
+        </label>
+        <div class="detail-actions">
+          <button class="primary" type="submit">반 저장</button>
+          <button class="secondary lesson-class-cancel" type="button">취소</button>
+        </div>
+      </form>
+      <p class="copy-state lesson-class-status" role="status"></p>
+    </div>
     <p class="lesson-progress" role="status"></p>
-    <div class="detail-actions">
+    <div class="detail-actions lesson-run-actions">
       <a class="primary" data-lesson-run="next" hidden>다음 앱</a>
       <a class="secondary" data-lesson-run="resume" hidden>이어서</a>
       <a class="primary" data-lesson-run="start">수업 시작</a>

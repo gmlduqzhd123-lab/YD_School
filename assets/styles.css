@@ -99,6 +99,9 @@ h2 { margin: 0; font-size: clamp(1.3rem, 2.7vw, 1.8rem); line-height: 1.2; lette
 .secondary.star { flex: none; width: 44px; padding: 0; font-size: 1.2rem; line-height: 1; }
 .star[aria-pressed="true"] { background: #fff0cc; border-color: #edcea2; color: #7a4e12; }
 .card .desc { min-block-size: 2lh; margin: 5px 0 10px; color: var(--muted); font-size: .89rem; overflow-wrap: anywhere; }
+.card-activity { display: flex; gap: .3rem; margin: 0 0 8px; color: var(--brick-dark); font-size: .84rem; font-weight: 750; line-height: 1.4; white-space: nowrap; }
+.card-activity-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.card-activity-time { flex: none; }
 .card .card-preview { align-self: center; margin-bottom: 8px; padding: 2px; cursor: zoom-in; }
 .card .card-preview:has(img[hidden]) { display: none; }
 .card-preview picture { display: contents; }

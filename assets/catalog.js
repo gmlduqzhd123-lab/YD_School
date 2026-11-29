@@ -783,13 +783,21 @@ function setThumbnail(image, app, desktopSource = null) {
   else image.removeAttribute("src");
 }
 
-function makeCard(app) {
+function makeCard(app, activity) {
   const card = template.content.firstElementChild.cloneNode(true);
   const heading = card.querySelector("h3");
   heading.textContent = app.title;
   heading.title = app.title;
   heading.classList.toggle("long-title", app.title.length >= 14);
   card.querySelector(".desc").textContent = app.desc;
+  const activityRow = card.querySelector(".card-activity");
+  if (activityRow && activity?.name) {
+    const time = activity.timeLabel ?? `${activity.maxMinutes}분`;
+    activityRow.querySelector(".card-activity-name").textContent = activity.name;
+    activityRow.querySelector(".card-activity-time").textContent = `· ${time}`;
+    activityRow.title = `${activity.name} · ${time}`;
+    activityRow.hidden = false;
+  }
   configureLink(card.querySelector(".card-actions .primary"), app, "앱 열기");
 
   const favorite = card.querySelector(".card-favorite");
@@ -1276,9 +1284,18 @@ function includesGrade(grades, grade) {
   return grades?.includes(grade) || gradeBands[grade]?.grades.some(member => grades?.includes(member));
 }
 
-function fitsClassroomDuration(app, { grade, duration }) {
-  return !duration || planningByApp[app.id]?.duration?.activities.some(({ maxMinutes, grades }) =>
-    maxMinutes <= Number(duration) && (!grade || !grades || includesGrade(grades, grade)));
+function matchingClassroomActivity(app, { grade, duration }) {
+  if (!duration) return null;
+  const limit = Number(duration);
+  let match = null;
+  for (const activity of planningByApp[app.id]?.duration?.activities ?? []) {
+    if (activity.maxMinutes <= limit
+      && (!grade || !activity.grades || includesGrade(activity.grades, grade))
+      && (!match || activity.maxMinutes > match.maxMinutes)) {
+      match = activity;
+    }
+  }
+  return match;
 }
 
 function matchesFilters(entry, filters) {
@@ -1286,7 +1303,7 @@ function matchesFilters(entry, filters) {
   return (!filters.topic || app.topics.includes(filters.topic))
     && (!filters.creator || app.creator === filters.creator)
     && (!filters.grade || includesGrade(planningByApp[app.id]?.grade?.values, filters.grade))
-    && fitsClassroomDuration(app, filters)
+    && (!filters.duration || matchingClassroomActivity(app, filters))
     && (!filters.studentOnly || Boolean(studentURL(app)))
     && (!filters.savedOnly || favorites.has(app.id))
     && usageConditions.every(({ key, apps }) => !filters[key] || Object.hasOwn(apps, app.id));
@@ -1415,7 +1432,7 @@ function filterRecoverySuggestions(queryMatches, filters, active) {
     const blocked = active.filter(({ key }) => !matchesFilters(entry, { [key]: filters[key] }));
     if (filters.grade && filters.duration
       && !blocked.some(({ key }) => key === "grade" || key === "duration")
-      && !fitsClassroomDuration(entry.app, filters)) {
+      && !matchingClassroomActivity(entry.app, filters)) {
       // A timed activity may belong to a different grade even when each filter matches on its own.
       for (const option of ["grade", "duration"]) {
         countGroup(active.filter(item => item.key === option || blocked.includes(item)));
@@ -1520,7 +1537,7 @@ function update() {
   const queryMatches = searchApps(words);
   const shown = queryMatches.filter(entry => matchesFilters(entry, filters));
   catalogResults = shown.map(({ app }) => app);
-  cards.replaceChildren(...catalogResults.map(makeCard));
+  cards.replaceChildren(...catalogResults.map(app => makeCard(app, matchingClassroomActivity(app, filters))));
 
   results.textContent = `앱 ${shown.length}개`;
   if (filterResults) filterResults.textContent = `앱 ${shown.length}개 보기`;

@@ -1578,7 +1578,7 @@ const searchEquivalentPhrases = [
   ["가입 없이", "로그인 없이", "회원가입 없이", "계정 없이", "무가입", "무로그인"]
 ];
 
-// Original app screens and author guides. Each duration bound is for one available activity.
+// Original app screens and author guides. maxMinutes is the upper bound for one activity.
 const elementaryGrades = ["1", "2", "3", "4", "5", "6"];
 const classroomPlanning = {
   "sweat-expedition": {
@@ -1586,7 +1586,7 @@ const classroomPlanning = {
     duration: {
       label: "오늘 수업 · 40분",
       source: "https://physical-pi.vercel.app/today",
-      activities: [{ maxMinutes: 40 }]
+      activities: [{ name: "오늘 수업", maxMinutes: 40 }]
     }
   },
   "math-survival": {
@@ -1594,7 +1594,7 @@ const classroomPlanning = {
     duration: {
       label: "타임 서바이벌 · 8·15·20·30분 선택",
       source: "https://github.com/gmlduqzhd123-lab/Math-Survival/blob/main/GAME_DESIGN_3.0.md",
-      activities: [{ maxMinutes: 8 }]
+      activities: [8, 15, 20, 30].map(maxMinutes => ({ name: "타임 서바이벌", maxMinutes }))
     }
   },
   "tidy-up": {
@@ -1605,7 +1605,10 @@ const classroomPlanning = {
     duration: {
       label: "방탈출 1회 · 약 20~25분 / 전체 수업 · 40분",
       source: "https://gmlduqzhd123-lab.github.io/Escape-Class/#/teacher",
-      activities: [{ maxMinutes: 25 }, { maxMinutes: 40 }]
+      activities: [
+        { name: "방탈출 1회", timeLabel: "약 20~25분", maxMinutes: 25 },
+        { name: "전체 수업", maxMinutes: 40 }
+      ]
     }
   },
   "reading-forest": {
@@ -1613,7 +1616,13 @@ const classroomPlanning = {
     duration: {
       label: "미션 1개 · 3~4학년 약 10~20분 / 5~6학년 약 15~25분",
       source: "https://reading-blush-zeta.vercel.app/missions",
-      activities: [{ maxMinutes: 10, grades: ["3", "4"] }, { maxMinutes: 15, grades: ["5", "6"] }]
+      activities: [
+        { name: "그때 어떤 마음이었을까?", timeLabel: "약 10분", maxMinutes: 10, grades: ["3", "4"] },
+        { name: "주인공에게 보내는 응원 편지", timeLabel: "약 15분", maxMinutes: 15, grades: ["3", "4"] },
+        { name: "응원 편지를 한 번 더!", timeLabel: "약 20분", maxMinutes: 20, grades: ["3", "4"] },
+        { name: "용기와 무모함의 갈림길", timeLabel: "약 15분", maxMinutes: 15, grades: ["5", "6"] },
+        { name: "내가 생각하는 진짜 용기", timeLabel: "약 25분", maxMinutes: 25, grades: ["5", "6"] }
+      ]
     }
   },
   "lesson-plan": {
@@ -1623,7 +1632,7 @@ const classroomPlanning = {
     duration: {
       label: "색상 매칭 1판 · 30초",
       source: "https://github.com/gmlduqzhd123-lab/old-game/blob/main/README.md",
-      activities: [{ maxMinutes: .5 }]
+      activities: [{ name: "색상 매칭 1판", timeLabel: "30초", maxMinutes: .5 }]
     }
   },
   cooking: {
@@ -1631,7 +1640,17 @@ const classroomPlanning = {
     duration: {
       label: "실과 레시피별 · 5학년 5~25분 / 6학년 5~40분",
       source: "https://gmlduqzhd123-lab.github.io/cooking-/",
-      activities: [{ maxMinutes: 5 }]
+      activities: [
+        { name: "바나나 셰이크", maxMinutes: 5, grades: ["5"] },
+        { name: "과일 꼬치", maxMinutes: 10, grades: ["5"] },
+        { name: "타마고 샌드위치", maxMinutes: 15, grades: ["5"] },
+        { name: "일본식 감자샐러드", maxMinutes: 25, grades: ["5"] },
+        { name: "참치마요 주먹밥", maxMinutes: 5, grades: ["6"] },
+        { name: "중식 계란국", maxMinutes: 10, grades: ["6"] },
+        { name: "달달한 일본식 계란말이", maxMinutes: 15, grades: ["6"] },
+        { name: "참치미역국", maxMinutes: 20, grades: ["6"] },
+        { name: "냄비 밥 짓기", maxMinutes: 40, grades: ["6"] }
+      ]
     }
   },
   "asian-game": {
@@ -1646,7 +1665,7 @@ const classroomPlanning = {
     duration: {
       label: "정거장 1개 · 약 20~25분",
       source: "https://github.com/gmlduqzhd123-lab/History#readme",
-      activities: [{ maxMinutes: 25 }]
+      activities: [{ name: "정거장 1개", timeLabel: "약 20~25분", maxMinutes: 25 }]
     }
   },
   halloween: {
@@ -1654,7 +1673,11 @@ const classroomPlanning = {
     duration: {
       label: "수업 유형 · 10·20·40분 선택",
       source: "https://gmlduqzhd123-lab.github.io/Halloween/",
-      activities: [{ maxMinutes: 10 }]
+      activities: [
+        { name: "아침·종례 핵심 활동", maxMinutes: 10 },
+        { name: "안전 수업", maxMinutes: 20 },
+        { name: "창체 안전 수업", maxMinutes: 40 }
+      ]
     }
   },
   "heart-connecting": {
@@ -1662,14 +1685,14 @@ const classroomPlanning = {
     duration: {
       label: "모둠 활동 전 상황 연습 · 약 2분",
       source: "https://gmlduqzhd123-lab.github.io/Heart-Connecting/",
-      activities: [{ maxMinutes: 2 }]
+      activities: [{ name: "모둠 활동 전 상황 연습", timeLabel: "약 2분", maxMinutes: 2 }]
     }
   },
   thinking: {
     duration: {
       label: "짝 토론 타이머 · 30초",
       source: "https://gmlduqzhd123-lab.github.io/Thinking/",
-      activities: [{ maxMinutes: .5 }]
+      activities: [{ name: "짝 토론", timeLabel: "30초", maxMinutes: .5 }]
     }
   },
   "vibe-for-u": {
@@ -1681,7 +1704,10 @@ const classroomPlanning = {
     duration: {
       label: "학생 체험 · 3분 / 5~6학년 수업안 · 40분씩 8차시",
       source: "https://github.com/gmlduqzhd123-lab/Vibe-for-U#readme",
-      activities: [{ maxMinutes: 3, grades: ["5", "6"] }, { maxMinutes: 40, grades: ["5", "6"] }]
+      activities: [
+        { name: "학생 체험", maxMinutes: 3, grades: ["5", "6"] },
+        { name: "수업안 1차시", maxMinutes: 40, grades: ["5", "6"] }
+      ]
     }
   },
   "code-cart": {
@@ -1709,7 +1735,7 @@ const classroomPlanning = {
     duration: {
       label: "모의고사 1회 · 30·40·50·60분 선택",
       source: "https://gmlduqzhd123-lab.github.io/teacher-test/",
-      activities: [{ maxMinutes: 30 }]
+      activities: [30, 40, 50, 60].map(maxMinutes => ({ name: "모의고사 1회", maxMinutes }))
     }
   },
   "teacher-game": {
@@ -1717,7 +1743,10 @@ const classroomPlanning = {
     duration: {
       label: "모의 투자 · 10분 / 전체 수업안 · 80분(2차시)",
       source: "https://gmlduqzhd123-lab.github.io/teacher-game/수업자료/건물주선생님_금융교육_지도안_활동지.docx",
-      activities: [{ maxMinutes: 10 }, { maxMinutes: 80 }]
+      activities: [
+        { name: "모의 투자", maxMinutes: 10 },
+        { name: "금융교육 수업안 2차시", maxMinutes: 80 }
+      ]
     }
   },
   "odyssey-run": {

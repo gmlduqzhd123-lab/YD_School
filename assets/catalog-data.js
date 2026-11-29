@@ -1579,6 +1579,7 @@ const searchEquivalentPhrases = [
 ];
 
 // Original app screens and author guides. maxMinutes is the upper bound for one activity.
+// An activity's url opens the activity itself on its original site.
 const elementaryGrades = ["1", "2", "3", "4", "5", "6"];
 const classroomPlanning = {
   "sweat-expedition": {
@@ -1586,7 +1587,7 @@ const classroomPlanning = {
     duration: {
       label: "오늘 수업 · 40분",
       source: "https://physical-pi.vercel.app/today",
-      activities: [{ name: "오늘 수업", maxMinutes: 40 }]
+      activities: [{ name: "오늘 수업", maxMinutes: 40, url: "https://physical-pi.vercel.app/today" }]
     }
   },
   "math-survival": {
@@ -1606,7 +1607,7 @@ const classroomPlanning = {
       label: "방탈출 1회 · 약 20~25분 / 전체 수업 · 40분",
       source: "https://gmlduqzhd123-lab.github.io/Escape-Class/#/teacher",
       activities: [
-        { name: "방탈출 1회", timeLabel: "약 20~25분", maxMinutes: 25 },
+        { name: "방탈출 1회", timeLabel: "약 20~25분", maxMinutes: 25, url: "https://gmlduqzhd123-lab.github.io/Escape-Class/#/setup" },
         { name: "전체 수업", maxMinutes: 40 }
       ]
     }
@@ -1617,11 +1618,11 @@ const classroomPlanning = {
       label: "미션 1개 · 3~4학년 약 10~20분 / 5~6학년 약 15~25분",
       source: "https://reading-blush-zeta.vercel.app/missions",
       activities: [
-        { name: "그때 어떤 마음이었을까?", timeLabel: "약 10분", maxMinutes: 10, grades: ["3", "4"] },
-        { name: "주인공에게 보내는 응원 편지", timeLabel: "약 15분", maxMinutes: 15, grades: ["3", "4"] },
-        { name: "응원 편지를 한 번 더!", timeLabel: "약 20분", maxMinutes: 20, grades: ["3", "4"] },
-        { name: "용기와 무모함의 갈림길", timeLabel: "약 15분", maxMinutes: 15, grades: ["5", "6"] },
-        { name: "내가 생각하는 진짜 용기", timeLabel: "약 25분", maxMinutes: 25, grades: ["5", "6"] }
+        { name: "그때 어떤 마음이었을까?", timeLabel: "약 10분", maxMinutes: 10, grades: ["3", "4"], url: "https://reading-blush-zeta.vercel.app/missions/empathy-34-question" },
+        { name: "주인공에게 보내는 응원 편지", timeLabel: "약 15분", maxMinutes: 15, grades: ["3", "4"], url: "https://reading-blush-zeta.vercel.app/missions/courage-34-writing" },
+        { name: "응원 편지를 한 번 더!", timeLabel: "약 20분", maxMinutes: 20, grades: ["3", "4"], url: "https://reading-blush-zeta.vercel.app/missions/courage-34-revision" },
+        { name: "용기와 무모함의 갈림길", timeLabel: "약 15분", maxMinutes: 15, grades: ["5", "6"], url: "https://reading-blush-zeta.vercel.app/missions/courage-56-question" },
+        { name: "내가 생각하는 진짜 용기", timeLabel: "약 25분", maxMinutes: 25, grades: ["5", "6"], url: "https://reading-blush-zeta.vercel.app/missions/courage-56-writing" }
       ]
     }
   },
@@ -1650,7 +1651,10 @@ const classroomPlanning = {
         { name: "달달한 일본식 계란말이", maxMinutes: 15, grades: ["6"] },
         { name: "참치미역국", maxMinutes: 20, grades: ["6"] },
         { name: "냄비 밥 짓기", maxMinutes: 40, grades: ["6"] }
-      ]
+      ].map(activity => ({
+        ...activity,
+        url: `https://gmlduqzhd123-lab.github.io/cooking-/#recipe=${encodeURIComponent(activity.name)}`
+      }))
     }
   },
   "asian-game": {
@@ -1705,7 +1709,7 @@ const classroomPlanning = {
       label: "학생 체험 · 3분 / 5~6학년 수업안 · 40분씩 8차시",
       source: "https://github.com/gmlduqzhd123-lab/Vibe-for-U#readme",
       activities: [
-        { name: "학생 체험", maxMinutes: 3, grades: ["5", "6"] },
+        { name: "학생 체험", maxMinutes: 3, grades: ["5", "6"], url: "https://gmlduqzhd123-lab.github.io/Vibe-for-U/#/try" },
         { name: "수업안 1차시", maxMinutes: 40, grades: ["5", "6"] }
       ]
     }

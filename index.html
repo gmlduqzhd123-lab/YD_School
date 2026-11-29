@@ -17,11 +17,11 @@
 <link rel="icon" href="./icons/favicon-32.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="엽떡스쿨">
-<link rel="stylesheet" href="./assets/styles.css?v=38">
+<link rel="stylesheet" href="./assets/styles.css?v=39">
 <script defer src="./ys-install.js"></script>
 <script defer src="./ys-qr.js"></script>
-<script defer src="./assets/catalog-data.js?v=11"></script>
-<script defer src="./assets/catalog.js?v=32"></script>
+<script defer src="./assets/catalog-data.js?v=12"></script>
+<script defer src="./assets/catalog.js?v=33"></script>
 </head>
 <body>
 <a class="skip" href="#catalog">앱 검색으로 건너뛰기</a>
@@ -262,6 +262,12 @@
       <a class="primary" id="detail-link" target="_blank" rel="noopener noreferrer"></a>
       <button type="button" class="secondary" id="detail-share" aria-haspopup="dialog">공유하기</button>
       <button type="button" class="secondary star" id="detail-favorite" aria-label="즐겨찾기" aria-pressed="false">☆</button>
+      <button type="button" class="secondary" id="detail-add-lesson" aria-haspopup="dialog" aria-controls="detail-lesson-dialog">수업 묶음에 담기</button>
+    </div>
+    <p class="copy-state" id="detail-lesson-status" role="status"></p>
+    <div class="detail-activity" id="detail-activity" hidden>
+      <span class="detail-activity-summary"><span id="detail-activity-name"></span> <span id="detail-activity-time"></span></span>
+      <a class="secondary" id="detail-activity-link"></a>
     </div>
     <button type="button" class="secondary detail-preview" id="detail-preview" aria-haspopup="dialog">
       <img id="detail-thumbnail" alt="" width="128" height="72" decoding="async" hidden>
@@ -282,6 +288,26 @@
     </dl>
     <p class="link-check" id="detail-link-check"></p>
   </div>
+</dialog>
+<dialog id="detail-lesson-dialog" class="app-dialog" aria-labelledby="detail-lesson-title" aria-describedby="detail-lesson-app">
+  <div class="dialog-header">
+    <div><h2 id="detail-lesson-title">수업 묶음에 담기</h2><p id="detail-lesson-app"></p></div>
+    <form method="dialog">
+      <button type="submit" class="close" aria-label="묶음 선택 닫기" autofocus>×</button>
+    </form>
+  </div>
+  <form class="dialog-body detail-lesson-form" id="detail-lesson-form">
+    <label class="lesson-field" for="detail-lesson-bundle">수업 묶음
+      <select id="detail-lesson-bundle" required></select>
+    </label>
+    <label class="lesson-field" for="detail-lesson-name" id="detail-lesson-name-field" hidden>새 묶음 이름
+      <input id="detail-lesson-name" type="text" maxlength="60" placeholder="예: 5학년 역사 복습" enterkeyhint="done" disabled>
+    </label>
+    <div>
+      <button class="primary" type="submit">담기</button>
+      <p class="copy-state" id="detail-lesson-error" role="status"></p>
+    </div>
+  </form>
 </dialog>
 <dialog id="share-dialog" class="app-dialog" aria-labelledby="share-title" aria-describedby="share-app-name">
   <div class="dialog-header">
@@ -355,6 +381,7 @@
       <span class="card-activity-name"></span>
       <span class="card-activity-time"></span>
     </p>
+    <a class="card-activity-link" hidden></a>
     <button class="secondary card-preview" type="button" aria-haspopup="dialog">
       <picture>
         <source media="(min-width: 581px) and (pointer: fine)">

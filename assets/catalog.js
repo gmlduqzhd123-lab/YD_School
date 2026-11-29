@@ -41,6 +41,19 @@ const detail = document.querySelector("#detail");
 const detailPreview = document.querySelector("#detail-preview");
 const detailThumbnail = document.querySelector("#detail-thumbnail");
 const detailFavorite = document.querySelector("#detail-favorite");
+const detailActivity = document.querySelector("#detail-activity");
+const detailActivityLink = document.querySelector("#detail-activity-link");
+const detailActivityName = document.querySelector("#detail-activity-name");
+const detailActivityTime = document.querySelector("#detail-activity-time");
+const detailAddLesson = document.querySelector("#detail-add-lesson");
+const detailLessonStatus = document.querySelector("#detail-lesson-status");
+const detailLessonDialog = document.querySelector("#detail-lesson-dialog");
+const detailLessonForm = document.querySelector("#detail-lesson-form");
+const detailLessonBundle = document.querySelector("#detail-lesson-bundle");
+const detailLessonName = document.querySelector("#detail-lesson-name");
+const detailLessonNameField = document.querySelector("#detail-lesson-name-field");
+const detailLessonError = document.querySelector("#detail-lesson-error");
+const newLessonChoice = "new";
 const previewDialog = document.querySelector("#preview-dialog");
 const previewBody = previewDialog.querySelector(".preview-body");
 const previewTitle = document.querySelector("#preview-title");
@@ -321,6 +334,75 @@ function storeLessonBundle(name, appIds, original = null) {
   localStorage.setItem(lessonPrefix + id, JSON.stringify({ name, appIds, createdAt }));
   return id;
 }
+
+function updateDetailLessonName() {
+  const creating = detailLessonBundle.value === newLessonChoice;
+  detailLessonNameField.hidden = !creating;
+  detailLessonName.disabled = !creating;
+  detailLessonName.required = creating;
+}
+
+function populateDetailLessonChoices(appId) {
+  const placeholder = new Option("수업 묶음을 선택하세요", "");
+  placeholder.disabled = true;
+  const options = readLessonBundles().map(lesson => {
+    const added = lesson.appIds.includes(appId);
+    const option = new Option(added ? `${lesson.name} · 이미 담김` : lesson.name, lesson.id);
+    option.disabled = added;
+    return option;
+  });
+  detailLessonBundle.replaceChildren(placeholder, ...options, new Option("새 수업 묶음 만들기", newLessonChoice));
+  detailLessonBundle.value = options.some(option => !option.disabled) ? "" : newLessonChoice;
+  updateDetailLessonName();
+}
+
+detailAddLesson?.addEventListener("click", () => {
+  if (!detail.open || !detailApp) return;
+  populateDetailLessonChoices(detailApp.id);
+  document.querySelector("#detail-lesson-app").textContent = detailApp.title;
+  detailLessonName.value = "";
+  detailLessonError.textContent = "";
+  detailAddLesson.focus({ preventScroll: true });
+  detailLessonDialog.showModal();
+  detailLessonDialog.scrollTop = 0;
+});
+
+detailLessonBundle?.addEventListener("change", updateDetailLessonName);
+detailLessonForm?.addEventListener("input", () => { detailLessonError.textContent = ""; });
+detailLessonForm?.addEventListener("submit", event => {
+  event.preventDefault();
+  const appId = detailApp?.id;
+  const choice = detailLessonBundle.value;
+  if (!appId || !choice) return;
+
+  const creating = choice === newLessonChoice;
+  const lesson = creating ? null : readLessonBundle(lessonPrefix + choice);
+  const alreadyAdded = lesson?.appIds.includes(appId);
+  if (!creating && (!lesson || alreadyAdded)) {
+    populateDetailLessonChoices(appId);
+    detailLessonError.textContent = alreadyAdded
+      ? "이 묶음에 이미 담긴 앱이에요. 다른 묶음을 선택하세요."
+      : "이 묶음을 찾을 수 없어요. 다른 묶음을 선택하세요.";
+    detailLessonBundle.focus();
+    return;
+  }
+
+  const name = lesson?.name ?? detailLessonName.value.trim();
+  if (!name) {
+    detailLessonError.textContent = "묶음 이름을 입력하세요.";
+    detailLessonName.focus();
+    return;
+  }
+
+  try {
+    storeLessonBundle(name, [...(lesson?.appIds ?? []), appId], lesson);
+  } catch {
+    detailLessonError.textContent = "브라우저 저장 공간을 사용할 수 없어 앱을 담지 못했어요.";
+    return;
+  }
+  detailLessonDialog.close();
+  detailLessonStatus.textContent = `‘${name}’ 묶음에 담았습니다.`;
+});
 
 function readLessonProgress(lesson) {
   try {
@@ -755,6 +837,14 @@ function configureLink(link, app, label = app.install ? "Windows 설치 안내" 
   link.title = app.install ? "Windows 설치 안내가 열립니다" : "외부 사이트에서 열립니다";
 }
 
+function classroomActivityTime(activity) {
+  return activity.timeLabel ?? `${activity.maxMinutes}분`;
+}
+
+function configureActivityLink(link, activity) {
+  configureLink(link, { title: activity.name, url: activity.url }, "이 활동 열기");
+}
+
 function accessLabels(app) {
   const labels = app.access.split(" · ").filter(label => label !== "웹앱");
   const studentCondition = studentShortcut(app)?.note;
@@ -792,11 +882,16 @@ function makeCard(app, activity) {
   card.querySelector(".desc").textContent = app.desc;
   const activityRow = card.querySelector(".card-activity");
   if (activityRow && activity?.name) {
-    const time = activity.timeLabel ?? `${activity.maxMinutes}분`;
+    const time = classroomActivityTime(activity);
     activityRow.querySelector(".card-activity-name").textContent = activity.name;
     activityRow.querySelector(".card-activity-time").textContent = `· ${time}`;
     activityRow.title = `${activity.name} · ${time}`;
     activityRow.hidden = false;
+    const activityLink = card.querySelector(".card-activity-link");
+    if (activity.url && activityLink) {
+      configureActivityLink(activityLink, activity);
+      activityLink.hidden = false;
+    }
   }
   configureLink(card.querySelector(".card-actions .primary"), app, "앱 열기");
 
@@ -815,7 +910,7 @@ function makeCard(app, activity) {
   opener.addEventListener("click", () => {
     detailOpener = opener;
     setParams({ app: app.id });
-    displayDetail(app);
+    displayDetail(app, activity);
   });
   const share = card.querySelector(".card-share");
   share.setAttribute("aria-label", app.title + " 공유");
@@ -1079,10 +1174,21 @@ function displayPlanningInfo(app) {
   }
 }
 
-function displayDetail(app) {
+function displayDetail(app, activity) {
+  if (detailActivity) {
+    detailActivity.hidden = !activity?.url;
+    if (activity?.url) {
+      detailActivityName.textContent = activity.name;
+      detailActivityTime.textContent = `· ${classroomActivityTime(activity)}`;
+      configureActivityLink(detailActivityLink, activity);
+    } else {
+      detailActivityLink.removeAttribute("href");
+    }
+  }
   setStar(detailFavorite, app);
   if (detailApp === app && detail.open) return;
   detailApp = app;
+  if (detailLessonStatus) detailLessonStatus.textContent = "";
   document.querySelector("#detail-meta").textContent = app.creator + " · " + app.topics.join(" · ");
   document.querySelector("#detail-title").textContent = app.title;
   document.querySelector("#detail-desc").textContent = app.desc;
@@ -1556,7 +1662,7 @@ function update() {
   const requestedId = params.get("app");
   const app = byId.get(requestedId) || byId.get(appAliases.get(requestedId));
   missingApp.hidden = !requestedId || Boolean(app);
-  if (app) displayDetail(app);
+  if (app) displayDetail(app, matchingClassroomActivity(app, filters));
   else if (detail.open) detail.close();
 }
 
@@ -1684,6 +1790,7 @@ document.querySelector("#back-to-catalog").addEventListener("click", () => {
   search.focus();
 });
 function closeAppDetail() {
+  if (detailLessonDialog?.open) detailLessonDialog.close();
   setParams({ app: "" }, "replaceState");
   detail.close();
 }
@@ -1694,6 +1801,7 @@ detail.addEventListener("cancel", event => {
 });
 detail.addEventListener("close", () => {
   if (detail.open) return;
+  if (detailLessonDialog?.open) detailLessonDialog.close();
   detailApp = null;
   if (detailOpener) (detailOpener.isConnected ? detailOpener : favoriteFilter).focus();
   detailOpener = null;
@@ -1707,12 +1815,14 @@ function closeOnBackdrop(dialog, close) {
 }
 
 closeOnBackdrop(detail, closeAppDetail);
+if (detailLessonDialog) closeOnBackdrop(detailLessonDialog, () => detailLessonDialog.close());
 closeOnBackdrop(previewDialog, () => previewDialog.close());
 if (studentQRDialog) closeOnBackdrop(studentQRDialog, () => studentQRDialog.close());
 const developerDialog = document.querySelector("#developer-dialog");
 document.querySelector("#developer-open").addEventListener("click", () => developerDialog.showModal());
 closeOnBackdrop(developerDialog, () => developerDialog.close());
 window.addEventListener("popstate", () => {
+  if (detailLessonDialog?.open) detailLessonDialog.close();
   if (shareDialog.open) shareDialog.close();
   if (previewDialog.open) previewDialog.close();
   update();

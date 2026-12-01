@@ -160,6 +160,20 @@ function remainingLessonTime(state) {
   return state.endsAt ? Math.max(0, state.endsAt - Date.now()) : state.remainingMs;
 }
 
+function pausedLessonTimers(lesson, classId, now) {
+  const key = lessonClassDataKey(lessonTimerPrefix, lesson.id, classId);
+  return [...readLessonTimers(key).values()].map(timer => ({
+    ...timer, remainingMs: timer.endsAt ? Math.max(0, timer.endsAt - now) : timer.remainingMs, endsAt: 0
+  }));
+}
+
+function completedLessonTimers(lesson, classId, progress) {
+  if (!progress?.completedAt) return null;
+  const stored = readLessonLocalValue(lessonProgressKey(lesson.id, classId));
+  return stored?.completedAt === progress.completedAt && Array.isArray(stored.undoTimers)
+    && normalizeLessonProgress(lesson, stored)?.completedAt === progress.completedAt ? stored.undoTimers : null;
+}
+
 function stageLessonTimers(writes, lesson, classId, previous, next) {
   const leavingStep = previous?.stepKey ?? lesson.steps[0];
   const reset = next.completedAt || previous?.completedAt || !next.stepKey;
@@ -171,10 +185,12 @@ function stageLessonTimers(writes, lesson, classId, previous, next) {
     writes.set(key, "[]");
     return;
   }
-  const leaving = timers.get(leavingStep);
-  if (leaving?.endsAt) {
-    timers.set(leavingStep, { ...leaving, remainingMs: remainingLessonTime(leaving), endsAt: 0 });
-    writes.set(key, JSON.stringify([...timers.values()]));
+  for (const timerStep of [leavingStep, "closing:" + leavingStep]) {
+    const leaving = timers.get(timerStep);
+    if (leaving?.endsAt || leaving?.showClosing) {
+      timers.set(timerStep, { ...leaving, remainingMs: remainingLessonTime(leaving), endsAt: 0, showClosing: false });
+      writes.set(key, JSON.stringify([...timers.values()]));
+    }
   }
 }
 
@@ -185,12 +201,24 @@ function makeLessonTimer(run, lesson) {
   const add = timer.querySelector(".lesson-timer-add");
   const reset = timer.querySelector(".lesson-timer-reset");
   const status = timer.querySelector(".lesson-timer-status");
+  const closingToggle = run.querySelector(".lesson-closing-toggle");
+  const closingQuestion = run.querySelector(".lesson-closing-question");
+  const question = lesson.plan?.closingQuestion || "";
+  const closingMinutes = lesson.plan?.closingMinutes || 0;
+  const closingKey = "closing:" + lesson.steps.at(-1);
+  const label = timer.querySelector(".lesson-timer-label");
+  closingQuestion.textContent = question || "수업 정리";
+  closingQuestion.id = "lesson-closing-" + lesson.id;
+  closingToggle.setAttribute("aria-controls", closingQuestion.id);
   output.setAttribute("aria-live", "off");
   let key = "";
   let stepKey = "";
+  let activityKey = "";
+  let showingClosing = false;
   let planned = 0;
   let state;
   let notice = "";
+  let unsavedTimers = null;
 
   function draw() {
     if (!state || timer.hidden) return;
@@ -198,22 +226,30 @@ function makeLessonTimer(run, lesson) {
     const label = [Math.floor(seconds / 60), seconds % 60].map(value => String(value).padStart(2, "0")).join(":");
     if (output.value !== label) output.value = label;
     const running = state.endsAt && seconds > 0;
-    toggle.textContent = running ? "타이머 일시정지" : "타이머 시작";
+    toggle.textContent = running ? "타이머 일시정지" : showingClosing ? "정리 타이머 시작" : "타이머 시작";
     toggle.disabled = !seconds;
-    const message = notice || (seconds === 0 ? (state.started ? "활동 시간이 끝났어요." : "1분 추가로 시간을 설정하세요.") : "");
+    const ended = showingClosing ? "정리 시간이 끝났어요." : "활동 시간이 끝났어요.";
+    const message = notice || (!seconds ? (state.started ? ended : "1분 추가로 시간을 설정하세요.") : "");
     if (status.textContent !== message) status.textContent = message;
+  }
+
+  function persistTimers(timers) {
+    try {
+      localStorage.setItem(key, JSON.stringify([...timers.values()]));
+      unsavedTimers = null;
+      notice = "";
+    } catch {
+      unsavedTimers = timers;
+      notice = "타이머가 현재 화면에서만 유지돼요.";
+    }
   }
 
   function save(remainingMs, running, started = true) {
     state = { stepKey, planned, remainingMs, endsAt: running ? Date.now() + remainingMs : 0, started };
-    notice = "";
-    try {
-      const timers = readLessonTimers(key);
-      timers.set(stepKey, state);
-      localStorage.setItem(key, JSON.stringify([...timers.values()]));
-    } catch {
-      notice = "타이머가 현재 화면에서만 유지돼요.";
-    }
+    if (showingClosing) state.showClosing = true;
+    const timers = unsavedTimers ?? readLessonTimers(key);
+    timers.set(stepKey, state);
+    persistTimers(timers);
     draw();
   }
 
@@ -226,30 +262,59 @@ function makeLessonTimer(run, lesson) {
     save(left + 60000, Boolean(state.endsAt && left));
   });
   reset.addEventListener("click", () => save(planned * 1000, false, false));
+  function showClock(timers, closing) {
+    showingClosing = closing;
+    stepKey = closing ? closingKey : activityKey;
+    planned = closing ? closingMinutes * 60 : plannedLessonTimerSeconds(lesson, stepKey);
+    closingToggle.setAttribute("aria-expanded", String(closing));
+    closingToggle.textContent = closing ? "활동으로 돌아가기" : question ? "마무리 질문 보기" : "정리 시간 보기";
+    closingQuestion.hidden = !closing;
+    timer.hidden = closing && !closingMinutes;
+    const title = closing ? "정리 타이머" : "활동 타이머";
+    label.textContent = title;
+    timer.setAttribute("aria-label", title);
+    const saved = timers.get(stepKey);
+    state = saved?.planned === planned ? saved
+      : { stepKey, planned, endsAt: 0, remainingMs: planned * 1000, started: false };
+    draw();
+  }
+  closingToggle.addEventListener("click", () => {
+    const closing = !showingClosing;
+    const timers = unsavedTimers ?? readLessonTimers(key);
+    const outgoing = { ...state, endsAt: 0, remainingMs: remainingLessonTime(state) };
+    timers.set(stepKey, outgoing);
+    const closingClock = timers.get(closingKey);
+    const seconds = closingMinutes * 60;
+    const saved = closingClock?.planned === seconds ? closingClock
+      : { stepKey: closingKey, planned: seconds, endsAt: 0, remainingMs: seconds * 1000, started: false };
+    timers.set(closingKey, { ...saved, showClosing: closing });
+    persistTimers(timers);
+    showClock(timers, closing);
+  });
   const ticker = setInterval(() => {
     if (!run.isConnected) clearInterval(ticker);
     else draw();
   }, 250);
 
-  return (classId, nextStepKey, completed) => {
-    timer.hidden = completed;
+  return (classId, nextStepKey, completed, finalStep) => {
+    closingToggle.hidden = !finalStep || !(question || closingMinutes);
     if (completed) {
+      timer.hidden = true;
+      closingQuestion.hidden = true;
+      closingToggle.setAttribute("aria-expanded", "false");
       notice = "";
+      unsavedTimers = null;
       state = null;
       return;
     }
     const nextKey = lessonClassDataKey(lessonTimerPrefix, lesson.id, classId);
-    if (key !== nextKey || stepKey !== nextStepKey) notice = "";
-    key = nextKey;
-    stepKey = nextStepKey;
-    planned = plannedLessonTimerSeconds(lesson, stepKey);
-    const saved = readLessonTimers(key).get(stepKey);
-    if (notice && state?.stepKey === stepKey) {
-      draw();
-      return;
+    if (key !== nextKey || activityKey !== nextStepKey) {
+      notice = "";
+      unsavedTimers = null;
     }
-    state = saved?.planned === planned ? saved
-      : { stepKey, planned, endsAt: 0, remainingMs: planned * 1000, started: false };
-    draw();
+    key = nextKey;
+    activityKey = nextStepKey;
+    const timers = unsavedTimers ?? readLessonTimers(key);
+    showClock(timers, !closingToggle.hidden && timers.get(closingKey)?.showClosing === true);
   };
 }

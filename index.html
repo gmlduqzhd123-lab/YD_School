@@ -17,12 +17,12 @@
 <link rel="icon" href="./icons/favicon-32.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="엽떡스쿨">
-<link rel="stylesheet" href="./assets/styles.css?v=49">
+<link rel="stylesheet" href="./assets/styles.css?v=50">
 <script defer src="./ys-install.js?v=2"></script>
 <script defer src="./ys-qr.js?v=2"></script>
 <script defer src="./assets/catalog-data.js?v=17"></script>
-<script defer src="./assets/lesson-session.js?v=2"></script>
-<script defer src="./assets/catalog.js?v=44"></script>
+<script defer src="./assets/lesson-session.js?v=3"></script>
+<script defer src="./assets/catalog.js?v=45"></script>
 </head>
 <body>
 <a class="skip" href="#catalog">앱 검색으로 건너뛰기</a>
@@ -198,6 +198,7 @@
     <form id="lesson-editor" hidden>
       <section id="lesson-editor-drafts" class="lesson-drafts" aria-label="임시저장한 초안" hidden></section>
       <div class="lesson-editor-fields">
+        <section id="lesson-edit-review" aria-label="저장 전 확인" hidden></section>
         <label class="lesson-field" for="lesson-name">묶음 이름
           <input id="lesson-name" type="text" maxlength="60" placeholder="예: 5학년 역사 복습" required>
         </label>
@@ -358,6 +359,8 @@
       <p class="lesson-presentation-app" hidden></p>
       <h3 class="lesson-presentation-current"></h3>
       <p class="lesson-presentation-next"></p>
+      <h3 class="lesson-closing-question" hidden></h3>
+      <button class="secondary lesson-closing-toggle" type="button" aria-expanded="false" hidden>마무리 질문 보기</button>
     </div>
     <p class="lesson-progress" role="status"></p>
     <div class="lesson-timer" role="group" aria-label="활동 타이머" hidden>
@@ -379,6 +382,7 @@
     <div class="lesson-recovery">
       <a class="primary" data-lesson-run="retry" hidden>이 활동 다시 열기</a>
       <button class="secondary" type="button" data-lesson-undo hidden>이전 단계로 되돌리기</button>
+      <button class="secondary" type="button" data-lesson-undo-finish hidden>방금 완료 취소</button>
       <button class="secondary lesson-presentation-open" type="button" aria-haspopup="dialog" aria-controls="lesson-presentation-dialog">수업 진행 화면</button>
       <p class="copy-state lesson-recovery-status" role="status"></p>
     </div>
@@ -428,10 +432,7 @@
       <p class="copy-state" id="detail-lesson-status" role="status"></p>
       <button type="button" class="secondary" id="detail-open-lesson" aria-haspopup="dialog" aria-controls="lesson-bundles-dialog" hidden>이 묶음 열기</button>
     </div>
-    <div class="detail-activity" id="detail-activity" hidden>
-      <span class="detail-activity-summary"><span id="detail-activity-name"></span> <span id="detail-activity-time"></span></span>
-      <a class="secondary" id="detail-activity-link"></a>
-    </div>
+    <div id="detail-activity" hidden></div>
     <button type="button" class="secondary detail-preview" id="detail-preview" aria-haspopup="dialog">
       <img id="detail-thumbnail" alt="" width="128" height="72" decoding="async" hidden>
       <span>화면 미리보기</span>
@@ -483,6 +484,9 @@
   <div class="dialog-body">
     <section class="share-panel" id="student-share" aria-labelledby="student-share-title" hidden>
       <h3 id="student-share-title">학생에게</h3>
+      <label class="lesson-field" id="share-target-field" hidden>공유할 학생 화면
+        <select id="share-student-target"></select>
+      </label>
       <p id="student-note"></p>
       <div class="detail-actions">
         <a class="student-link" id="open-student" target="_blank" rel="noopener noreferrer">학생용 링크 열기</a>
@@ -544,12 +548,7 @@
     </div>
     <p class="desc"></p>
     <p class="card-planning-gap" hidden></p>
-    <p class="card-activity" hidden>
-      <span class="card-activity-name"></span>
-      <span class="card-activity-time"></span>
-    </p>
-    <a class="card-activity-link" hidden></a>
-    <ul class="card-activity-results" aria-label="검색된 활동" hidden></ul>
+    <div class="activity-matches" hidden></div>
     <button class="secondary card-preview" type="button" aria-haspopup="dialog">
       <picture>
         <source media="(min-width: 581px) and (pointer: fine)">

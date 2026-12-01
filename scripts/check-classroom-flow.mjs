@@ -7,6 +7,7 @@ import { chromium } from "playwright";
 import { checkActivityStudent } from "./check-activity-student.mjs";
 import { checkLessonEditing } from "./check-lesson-editing.mjs";
 import { checkLessonRecovery } from "./check-lesson-recovery.mjs";
+import { checkLessonClosing } from "./check-lesson-closing.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const prefix = "/YD_School/";
@@ -276,6 +277,7 @@ try {
   await checkActivityStudent(fixture);
   await checkLessonEditing(fixture);
   await checkLessonRecovery(fixture);
+  await checkLessonClosing(fixture);
   assert.deepEqual(errors, []);
   console.log(`${local ? "Local" : "Published"} PC Chrome: search focus, activity links and QR, offline recovery, timers, class progress, backups and lesson templates passed.`);
 } finally {

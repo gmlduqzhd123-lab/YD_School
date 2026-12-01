@@ -73,9 +73,58 @@ export async function checkLessonRecovery({ newContext, openPage }) {
     assert.ok(minutes * 60 + seconds > 600 && minutes * 60 + seconds < 660);
     assert.ok(await presentation.getByRole("button", { name: "타이머 시작", exact: true }).isVisible());
     await openActivity(next, second);
+    await presentation.getByRole("button", { name: "1분 추가", exact: true }).click();
+    await presentation.getByRole("button", { name: "타이머 시작", exact: true }).click();
+    await page.waitForFunction(() => document.querySelector("#lesson-presentation-dialog .lesson-timer-time").value !== "16:00");
+    const undoFinish = presentation.getByRole("button", { name: "방금 완료 취소", exact: true });
     await presentation.locator("[data-lesson-finish]").click();
+    await undoFinish.waitFor();
+    const remainingSeconds = await page.evaluate(({ lessonId, second }) => {
+      const completed = JSON.parse(localStorage.getItem("yeoptteok-school-lesson-progress:" + lessonId));
+      const sessionKey = "yeoptteok-school-lesson-sessions:" + lessonId;
+      const history = JSON.parse(localStorage.getItem(sessionKey));
+      const others = [{ className: null, completedAt: completed.completedAt - 86400000, lastActivity: "지난 수업" },
+        { className: "2반", completedAt: completed.completedAt, lastActivity: "다른 반 수업" }];
+      localStorage.setItem(sessionKey, JSON.stringify([...history, ...others]));
+      const timer = completed.undoTimers.find(timer => timer.stepKey === second);
+      return Math.ceil(timer.remainingMs / 1000);
+    }, { lessonId, second: "reading-forest:courage-34-writing" });
+    assert.ok(remainingSeconds > 900 && remainingSeconds < 960);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await undoFinish.waitFor();
+    const mirror = await openPage(context);
+    await mirror.locator("#lesson-bundles-open").click();
+    const mirrorRun = mirror.locator(`.lesson-bundle[data-id="${lessonId}"]`);
+    const mirrorUndo = mirrorRun.getByRole("button", { name: "방금 완료 취소", exact: true });
+    await mirrorUndo.waitFor();
+    // Reject the last write in the transaction and verify history and timer writes roll back.
+    await page.evaluate(id => {
+      const original = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, value) {
+        if (key === "yeoptteok-school-lesson-progress:" + id) {
+          Storage.prototype.setItem = original;
+          throw new DOMException("test", "QuotaExceededError");
+        }
+        return original.call(this, key, value);
+      };
+    }, lessonId);
+    await undoFinish.click();
+    await presentation.locator(".lesson-recovery-status").filter({ hasText: "완료를 취소하지 못했어요" }).waitFor();
+    assert.equal(await page.evaluate(id => JSON.parse(localStorage.getItem("yeoptteok-school-lesson-sessions:" + id)).length, lessonId), 3);
+    await mirrorUndo.click();
+    await selected.filter({ hasText: /2\/2단계/ }).waitFor({ state: "attached" });
+    await undoFinish.waitFor({ state: "hidden" });
+    assert.ok(await presentation.getByRole("button", { name: "타이머 시작", exact: true }).isVisible());
+    const restoredTime = (await clock.innerText()).split(":").map(Number);
+    assert.equal(restoredTime[0] * 60 + restoredTime[1], remainingSeconds);
+    const history = await page.evaluate(id => JSON.parse(localStorage.getItem("yeoptteok-school-lesson-sessions:" + id)), lessonId);
+    assert.deepEqual(history.map(item => item.lastActivity).sort(), ["다른 반 수업", "지난 수업"].sort());
+    await mirror.close();
+    await presentation.locator("[data-lesson-finish]").click();
+    await undoFinish.waitFor();
     await openActivity(start, first);
     assert.equal(await clock.innerText(), "10:00");
+    assert.equal(await undoFinish.isVisible(), false);
 
     await presentation.getByRole("button", { name: "묶음으로 돌아가기", exact: true }).click();
     await page.locator("#lesson-open-here").check();
@@ -91,7 +140,7 @@ export async function checkLessonRecovery({ newContext, openPage }) {
     await page.waitForURL(second);
     await page.goBack();
     await rows.locator(".lesson-class-select option:checked").filter({ hasText: /2\/2단계/ }).waitFor({ state: "attached" });
-    console.log("PC Chrome: offline start/next/order, reconnect retry, legacy and per-class timers, paused undo after reload and fresh session verified.");
+    console.log("PC Chrome: offline/retry, per-class timers, step and completion undo after reload, rollback, cross-tab history and fresh session verified.");
   } finally {
     await context.close();
   }

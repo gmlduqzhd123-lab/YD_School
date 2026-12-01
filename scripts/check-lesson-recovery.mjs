@@ -1,0 +1,98 @@
+import assert from "node:assert/strict";
+
+export async function checkLessonRecovery({ newContext, openPage }) {
+  const context = await newContext();
+  try {
+    const first = "https://reading-blush-zeta.vercel.app/missions/empathy-34-question";
+    const second = "https://reading-blush-zeta.vercel.app/missions/courage-34-writing";
+    for (const url of [first, second]) {
+      await context.route(url, route => route.fulfill({ contentType: "text/html", body: "<title>Activity</title>" }));
+    }
+    const page = await openPage(context);
+    const presentation = page.locator("#lesson-presentation-dialog");
+    const rows = page.locator("#lesson-list .lesson-bundle[open]");
+    const selected = presentation.locator(".lesson-class-select option:checked");
+    const clock = presentation.locator(".lesson-timer-time");
+    const retry = presentation.locator('[data-lesson-run="retry"]');
+    const next = presentation.locator('[data-lesson-run="next"]');
+    const start = presentation.locator('[data-lesson-run="start"]');
+    async function openActivity(link, url) {
+      const [tab] = await Promise.all([context.waitForEvent("page"), link.click()]);
+      await tab.waitForURL(url);
+      await tab.close();
+    }
+    async function setOffline(offline) {
+      await context.setOffline(offline);
+      await page.waitForFunction(expected => navigator.onLine === expected, !offline);
+    }
+    await page.locator("#lesson-bundles-open").click();
+    await page.locator("#lesson-templates-open").click();
+    await page.getByRole("button", { name: "초등 3학년 독서 활동 내 묶음으로 복사", exact: true }).click();
+    await page.getByRole("button", { name: "묶음 저장", exact: true }).click();
+    const lessonId = await rows.getAttribute("data-id");
+    // Existing installations can have a single timer instead of per-step timers.
+    await page.evaluate(id => {
+      localStorage.setItem("yeoptteok-school-lesson-timer:" + id,
+        JSON.stringify({ stepKey: "reading-forest:empathy-34-question", planned: 600, remainingMs: 660000, endsAt: 0, started: true }));
+    }, lessonId);
+    await rows.getByRole("button", { name: "수업 진행 화면", exact: true }).click();
+    assert.equal(await clock.innerText(), "11:00");
+    await setOffline(true);
+    await start.click();
+    await presentation.locator(".lesson-recovery-status").filter({ hasText: /오프라인.*그때 어떤 마음/ }).waitFor();
+    assert.match(await selected.textContent(), /시작 전/);
+    assert.equal(context.pages().length, 1);
+    assert.equal(await clock.innerText(), "11:00");
+    await setOffline(false);
+    await openActivity(retry, first);
+    await selected.filter({ hasText: /1\/2단계/ }).waitFor({ state: "attached" });
+    await presentation.getByRole("button", { name: "타이머 시작", exact: true }).click();
+    await page.waitForFunction(() => document.querySelector("#lesson-presentation-dialog .lesson-timer-time").value !== "11:00");
+    await setOffline(true);
+    await presentation.locator('[data-lesson-run="resume"]').click();
+    await presentation.locator(".lesson-recovery-status").filter({ hasText: /오프라인.*그때 어떤 마음/ }).waitFor();
+    assert.equal(context.pages().length, 1);
+    await next.click();
+    await presentation.locator(".lesson-recovery-status").filter({ hasText: /오프라인.*주인공에게/ }).waitFor();
+    assert.match(await selected.textContent(), /1\/2단계/);
+    assert.equal(await presentation.getByRole("button", { name: "타이머 일시정지", exact: true }).isVisible(), true);
+    assert.equal(context.pages().length, 1);
+    await setOffline(false);
+    await openActivity(retry, second);
+    assert.equal(await clock.innerText(), "15:00");
+
+    await presentation.getByRole("button", { name: "반 추가", exact: true }).click();
+    await presentation.getByRole("textbox", { name: "반 이름", exact: true }).fill("2반");
+    await presentation.getByRole("button", { name: "반 저장", exact: true }).click();
+    assert.equal(await clock.innerText(), "10:00");
+    await presentation.locator(".lesson-class-select").selectOption("");
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await selected.filter({ hasText: /2\/2단계/ }).waitFor({ state: "attached" });
+    await presentation.locator("[data-lesson-undo]").click();
+    const [minutes, seconds] = (await clock.innerText()).split(":").map(Number);
+    assert.ok(minutes * 60 + seconds > 600 && minutes * 60 + seconds < 660);
+    assert.ok(await presentation.getByRole("button", { name: "타이머 시작", exact: true }).isVisible());
+    await openActivity(next, second);
+    await presentation.locator("[data-lesson-finish]").click();
+    await openActivity(start, first);
+    assert.equal(await clock.innerText(), "10:00");
+
+    await presentation.getByRole("button", { name: "묶음으로 돌아가기", exact: true }).click();
+    await page.locator("#lesson-open-here").check();
+    await setOffline(true);
+    await rows.locator(".lesson-order a").nth(1).click();
+    assert.equal(await rows.locator(".lesson-class-select option:checked").textContent(), "기본 진행 · 1/2단계");
+    assert.match(await rows.locator(".lesson-recovery-status").innerText(), /오프라인.*주인공에게/);
+    await setOffline(false);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    const retryOrder = rows.locator('[data-lesson-run="retry"]');
+    assert.equal(await retryOrder.getAttribute("href"), second);
+    await retryOrder.click();
+    await page.waitForURL(second);
+    await page.goBack();
+    await rows.locator(".lesson-class-select option:checked").filter({ hasText: /2\/2단계/ }).waitFor({ state: "attached" });
+    console.log("PC Chrome: offline start/next/order, reconnect retry, legacy and per-class timers, paused undo after reload and fresh session verified.");
+  } finally {
+    await context.close();
+  }
+}

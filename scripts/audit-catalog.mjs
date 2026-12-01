@@ -88,7 +88,7 @@ async function checkScreen(context, job) {
 }
 
 async function checkQR(job) {
-  const path = studentQRs[job.id];
+  const path = job.qr ?? studentQRs[job.id];
   assert.ok(path?.startsWith("./assets/"), "학생용 QR 이미지가 등록되지 않았습니다.");
   const png = PNG.sync.read(await readFile(new URL(path, root)));
   const decoded = jsQR(new Uint8ClampedArray(png.data), png.width, png.height);
@@ -108,6 +108,9 @@ for (const app of apps) {
   for (const activity of classroomPlanning[app.id]?.duration?.activities ?? []) {
     if (!activity.url) continue;
     jobs.push({ kind: "활동 화면", id: app.id, title: `${app.title} · ${activity.name}`, url: activity.url, activity });
+    if (activity.studentQR) {
+      jobs.push({ kind: "학생 활동 QR", id: app.id, title: `${app.title} · ${activity.name}`, url: activity.url, qr: activity.studentQR });
+    }
   }
 }
 
@@ -120,16 +123,17 @@ async function worker() {
   while (cursor < jobs.length) {
     const index = cursor++;
     const { kind, title, id, url } = jobs[index];
+    const isQR = kind === "학생 QR" || kind === "학생 활동 QR";
     const item = { kind, title, id, url };
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
         const destination = kind === "앱 주소" ? await checkApp(url)
-          : kind === "학생 QR" ? await checkQR(jobs[index]) : await checkScreen(context, jobs[index]);
+          : isQR ? await checkQR(jobs[index]) : await checkScreen(context, jobs[index]);
         results[index] = { ...item, ok: true, destination };
         break;
       } catch (error) {
         results[index] = { ...item, ok: false, error: error.message.split("\n").slice(0, 4).join(" ") };
-        if (!attempt && kind !== "학생 QR") await delay(750);
+        if (!attempt && !isQR) await delay(750);
         else break;
       }
     }

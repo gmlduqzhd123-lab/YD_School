@@ -4,6 +4,9 @@ import { createServer } from "node:http";
 import { extname, isAbsolute, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { checkActivityStudent } from "./check-activity-student.mjs";
+import { checkLessonEditing } from "./check-lesson-editing.mjs";
+import { checkLessonRecovery } from "./check-lesson-recovery.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const prefix = "/YD_School/";
@@ -67,6 +70,23 @@ async function addClass(entry, name) {
 
 try {
   const context = await newContext();
+  const searchPage = await openPage(context);
+  await searchPage.setViewportSize({ width: 1366, height: 768 });
+  const searchField = searchPage.locator("#search");
+  await searchField.fill("땀방울 원정대");
+  assert.ok(await searchField.evaluate(field => field === document.activeElement));
+  await searchField.press("Enter");
+  const firstCard = searchPage.locator("#cards .card").first();
+  assert.match(await firstCard.locator("h3:focus").innerText(), /땀방울 원정대/);
+  await searchPage.keyboard.press("Tab");
+  assert.ok(await firstCard.locator(".card-favorite").evaluate(button => button === document.activeElement));
+  assert.ok(await firstCard.locator(".card-actions").evaluate(row => row.getBoundingClientRect().bottom <= innerHeight));
+  await searchField.fill("zzzzzzzz");
+  await searchPage.locator("#search-form").getByRole("button", { name: "검색", exact: true }).click();
+  await searchPage.locator("#empty-message:focus").waitFor();
+  await searchPage.keyboard.press("Tab");
+  assert.ok(await searchPage.locator("#empty-actions button:focus").isVisible());
+  await searchPage.close();
   // The link audit exercises the original server. This test controls that response to verify the local flow.
   await context.route(original, route => route.fulfill({ contentType: "text/html; charset=utf-8", body: `<h1>${mission}</h1>` }));
   for (const filters of [{ grade: "5", duration: "25" }, { grade: "3", duration: "10" }]) {
@@ -113,14 +133,14 @@ try {
 
   const home = await openPage(context);
   await home.waitForFunction(async () => navigator.serviceWorker.controller &&
-    (await caches.open("yd-school-lesson-qr")).match(new URL("./assets/qr-reading-forest.png", location.href)));
+    (await caches.open("yd-school-lesson-qr")).match(new URL("./assets/qr-reading-forest-empathy-34-writing.png", location.href)));
   const network = await context.newCDPSession(home);
   await network.send("Network.enable");
   await network.send("Network.setCacheDisabled", { cacheDisabled: true });
   await context.setOffline(true);
   await home.reload({ waitUntil: "domcontentloaded" });
   assert.equal(await home.evaluate(async () => {
-    const probe = new URL("./assets/qr-reading-forest.png", location.href);
+    const probe = new URL("./assets/qr-reading-forest-empathy-34-writing.png", location.href);
     probe.searchParams.set("offline-check", String(Date.now()));
     return fetch(probe, { cache: "no-store" }).then(() => true, () => false);
   }), false, "An uncached request must fail while offline");
@@ -252,8 +272,12 @@ try {
   await importedBundle.getByRole("button", { name: lessonName + " 다시 사용", exact: true }).click();
   await importedBundle.locator(".lesson-preparation summary").click();
   assert.equal(await importedBundle.getByRole("checkbox", { name: "수업 기기 준비 확인", exact: true }).isChecked(), true);
+  const fixture = { browser, site, newContext, openPage };
+  await checkActivityStudent(fixture);
+  await checkLessonEditing(fixture);
+  await checkLessonRecovery(fixture);
   assert.deepEqual(errors, []);
-  console.log(`${local ? "Local" : "Published"} PC Chrome: activity search and add, first offline QR, class checklists, timer persistence, session history after restart, single and library backup restore, live audit status and templates passed.`);
+  console.log(`${local ? "Local" : "Published"} PC Chrome: search focus, activity links and QR, offline recovery, timers, class progress, backups and lesson templates passed.`);
 } finally {
   await browser.close();
   if (local) await new Promise(resolve => server.close(resolve));

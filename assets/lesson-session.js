@@ -90,8 +90,8 @@ function readCompletedLessonSessions(lesson, classes = readLessonClasses(lesson)
 
 function lessonQRCodeSources(lesson) {
   const sources = lesson.steps.map(key => {
-    const app = resolveLessonStep(key)?.app;
-    return app && studentURL(app) && studentQRs[app.id];
+    const step = resolveLessonStep(key);
+    return step && lessonStudentEntry(step)?.qr;
   });
   return [...new Set(sources.filter(Boolean))];
 }
@@ -147,11 +147,34 @@ function plannedLessonTimerSeconds(lesson, stepKey) {
   return Math.floor(assigned / unlisted.length) + Number(unlisted.indexOf(stepKey) < assigned % unlisted.length);
 }
 
-function clearLessonTimer(lessonId, classId) {
-  try {
-    localStorage.removeItem(lessonClassDataKey(lessonTimerPrefix, lessonId, classId));
-  } catch {
-    // Progress can still be saved if an earlier timer could not be removed.
+function readLessonTimers(key) {
+  const saved = readLessonLocalValue(key);
+  // Previous releases stored just the timer for the current step.
+  const entries = Array.isArray(saved) ? saved : [saved];
+  return new Map(entries.filter(entry => typeof entry?.stepKey === "string"
+    && Number.isFinite(entry.remainingMs) && entry.remainingMs >= 0
+    && Number.isFinite(entry.endsAt) && entry.endsAt >= 0).map(entry => [entry.stepKey, entry]));
+}
+
+function remainingLessonTime(state) {
+  return state.endsAt ? Math.max(0, state.endsAt - Date.now()) : state.remainingMs;
+}
+
+function stageLessonTimers(writes, lesson, classId, previous, next) {
+  const leavingStep = previous?.stepKey ?? lesson.steps[0];
+  const reset = next.completedAt || previous?.completedAt || !next.stepKey;
+  if (!reset && leavingStep === next.stepKey) return;
+  const key = lessonClassDataKey(lessonTimerPrefix, lesson.id, classId);
+  const timers = readLessonTimers(key);
+  if (!timers.size) return;
+  if (reset) {
+    writes.set(key, "[]");
+    return;
+  }
+  const leaving = timers.get(leavingStep);
+  if (leaving?.endsAt) {
+    timers.set(leavingStep, { ...leaving, remainingMs: remainingLessonTime(leaving), endsAt: 0 });
+    writes.set(key, JSON.stringify([...timers.values()]));
   }
 }
 
@@ -169,13 +192,9 @@ function makeLessonTimer(run, lesson) {
   let state;
   let notice = "";
 
-  function timeLeft() {
-    return state.endsAt ? Math.max(0, state.endsAt - Date.now()) : state.remainingMs;
-  }
-
   function draw() {
     if (!state || timer.hidden) return;
-    const seconds = Math.ceil(timeLeft() / 1000);
+    const seconds = Math.ceil(remainingLessonTime(state) / 1000);
     const label = [Math.floor(seconds / 60), seconds % 60].map(value => String(value).padStart(2, "0")).join(":");
     if (output.value !== label) output.value = label;
     const running = state.endsAt && seconds > 0;
@@ -189,7 +208,9 @@ function makeLessonTimer(run, lesson) {
     state = { stepKey, planned, remainingMs, endsAt: running ? Date.now() + remainingMs : 0, started };
     notice = "";
     try {
-      localStorage.setItem(key, JSON.stringify(state));
+      const timers = readLessonTimers(key);
+      timers.set(stepKey, state);
+      localStorage.setItem(key, JSON.stringify([...timers.values()]));
     } catch {
       notice = "타이머가 현재 화면에서만 유지돼요.";
     }
@@ -197,10 +218,11 @@ function makeLessonTimer(run, lesson) {
   }
 
   toggle.addEventListener("click", () => {
-    if (timeLeft()) save(timeLeft(), !state.endsAt);
+    const left = remainingLessonTime(state);
+    if (left) save(left, !state.endsAt);
   });
   add.addEventListener("click", () => {
-    const left = timeLeft();
+    const left = remainingLessonTime(state);
     save(left + 60000, Boolean(state.endsAt && left));
   });
   reset.addEventListener("click", () => save(planned * 1000, false, false));
@@ -221,13 +243,12 @@ function makeLessonTimer(run, lesson) {
     key = nextKey;
     stepKey = nextStepKey;
     planned = plannedLessonTimerSeconds(lesson, stepKey);
-    const saved = readLessonLocalValue(key);
+    const saved = readLessonTimers(key).get(stepKey);
     if (notice && state?.stepKey === stepKey) {
       draw();
       return;
     }
-    state = saved?.stepKey === stepKey && saved.planned === planned && Number.isFinite(saved.remainingMs) && saved.remainingMs >= 0
-      && Number.isFinite(saved.endsAt) && saved.endsAt >= 0 ? saved
+    state = saved?.planned === planned ? saved
       : { stepKey, planned, endsAt: 0, remainingMs: planned * 1000, started: false };
     draw();
   };

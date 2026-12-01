@@ -1630,13 +1630,14 @@ const classroomPlanning = {
       label: "방탈출 1회 · 약 20~25분 / 전체 수업 · 40분",
       source: "https://gmlduqzhd123-lab.github.io/Escape-Class/#/teacher",
       activities: [
-        { id: "escape-game", name: "방탈출 1회", timeLabel: "약 20~25분", maxMinutes: 25, url: "https://gmlduqzhd123-lab.github.io/Escape-Class/#/setup" },
+        { id: "escape-game", name: "방탈출 1회", timeLabel: "약 20~25분", maxMinutes: 25, url: "https://gmlduqzhd123-lab.github.io/Escape-Class/#/setup", studentQR: "./assets/qr-escape-class-escape-game.png" },
         { name: "전체 수업", maxMinutes: 40 }
       ]
     }
   },
   "reading-forest": {
     preparation: { label: "교사로 로그인해 학급을 열고 학생에게 아이디와 비밀번호를 알려 주세요.", source: "https://reading-blush-zeta.vercel.app/start?mode=new" },
+    studentClassroomNote: "미션 질문은 바로 읽을 수 있어요. 글 작성·제출은 내 교실에서 배정된 미션을 여세요.",
     grade: { label: "초등 3~6학년 · 독서 미션", values: ["3", "4", "5", "6"], source: "https://reading-blush-zeta.vercel.app/missions" },
     duration: {
       label: "미션 1개 · 3~4학년 약 10~20분 / 5~6학년 약 15~25분",
@@ -1663,6 +1664,7 @@ const classroomPlanning = {
       ].map(activity => ({
         ...activity,
         timeLabel: `약 ${activity.maxMinutes}분`,
+        studentQR: `./assets/qr-reading-forest-${activity.id}.png`,
         url: `https://reading-blush-zeta.vercel.app/missions/${activity.id}`
       }))
     }
@@ -1694,6 +1696,7 @@ const classroomPlanning = {
         { id: "pot-rice", name: "냄비 밥 짓기", maxMinutes: 40, grades: ["6"] }
       ].map(activity => ({
         ...activity,
+        studentQR: `./assets/qr-cooking-${activity.id}.png`,
         url: `https://gmlduqzhd123-lab.github.io/cooking-/#recipe=${encodeURIComponent(activity.name)}`
       }))
     }
@@ -1757,7 +1760,7 @@ const classroomPlanning = {
       label: "학생 체험 · 3분 / 5~6학년 수업안 · 40분씩 8차시",
       source: "https://github.com/gmlduqzhd123-lab/Vibe-for-U#readme",
       activities: [
-        { id: "try", name: "학생 체험", maxMinutes: 3, grades: ["5", "6"], url: "https://gmlduqzhd123-lab.github.io/Vibe-for-U/#/try" },
+        { id: "try", name: "학생 체험", maxMinutes: 3, grades: ["5", "6"], url: "https://gmlduqzhd123-lab.github.io/Vibe-for-U/#/try", studentQR: "./assets/qr-vibe-for-u-try.png" },
         { name: "수업안 1차시", maxMinutes: 40, grades: ["5", "6"] }
       ]
     }

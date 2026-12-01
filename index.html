@@ -17,12 +17,12 @@
 <link rel="icon" href="./icons/favicon-32.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="엽떡스쿨">
-<link rel="stylesheet" href="./assets/styles.css?v=48">
+<link rel="stylesheet" href="./assets/styles.css?v=49">
 <script defer src="./ys-install.js?v=2"></script>
 <script defer src="./ys-qr.js?v=2"></script>
-<script defer src="./assets/catalog-data.js?v=16"></script>
-<script defer src="./assets/lesson-session.js?v=1"></script>
-<script defer src="./assets/catalog.js?v=43"></script>
+<script defer src="./assets/catalog-data.js?v=17"></script>
+<script defer src="./assets/lesson-session.js?v=2"></script>
+<script defer src="./assets/catalog.js?v=44"></script>
 </head>
 <body>
 <a class="skip" href="#catalog">앱 검색으로 건너뛰기</a>
@@ -172,6 +172,7 @@
   <div class="dialog-body">
     <div id="lesson-list-view">
       <p id="lesson-empty" hidden>앱과 활동을 검색해 수업 순서대로 묶어보세요.</p>
+      <section id="lesson-library-drafts" class="lesson-drafts" aria-label="임시저장한 초안" hidden></section>
       <div class="detail-actions">
         <button class="primary" id="lesson-create" type="button">새 수업 묶음</button>
         <button class="secondary" id="lesson-templates-open" type="button" aria-haspopup="dialog" aria-controls="lesson-templates-dialog">수업안 템플릿</button>
@@ -195,6 +196,7 @@
       <div id="lesson-list" class="lesson-list"></div>
     </div>
     <form id="lesson-editor" hidden>
+      <section id="lesson-editor-drafts" class="lesson-drafts" aria-label="임시저장한 초안" hidden></section>
       <div class="lesson-editor-fields">
         <label class="lesson-field" for="lesson-name">묶음 이름
           <input id="lesson-name" type="text" maxlength="60" placeholder="예: 5학년 역사 복습" required>
@@ -254,6 +256,7 @@
   <div class="dialog-body">
     <h3 id="lesson-backup-name"></h3>
     <ul class="lesson-order shared-lesson-order" id="lesson-backup-classes"></ul>
+    <div id="lesson-backup-changes"></div>
     <button class="primary" type="button" id="lesson-backup-restore">이 기록 복원하기</button>
     <p class="copy-state" id="lesson-backup-status" role="status"></p>
   </div>
@@ -374,6 +377,7 @@
       <button class="primary" type="button" data-lesson-finish hidden>수업 마치기</button>
     </div>
     <div class="lesson-recovery">
+      <a class="primary" data-lesson-run="retry" hidden>이 활동 다시 열기</a>
       <button class="secondary" type="button" data-lesson-undo hidden>이전 단계로 되돌리기</button>
       <button class="secondary lesson-presentation-open" type="button" aria-haspopup="dialog" aria-controls="lesson-presentation-dialog">수업 진행 화면</button>
       <p class="copy-state lesson-recovery-status" role="status"></p>
@@ -386,7 +390,9 @@
       <div class="detail-actions lesson-student-actions" hidden>
         <button class="secondary lesson-copy-student" type="button">학생용 링크 복사</button>
         <button class="secondary lesson-show-qr" type="button" aria-haspopup="dialog" aria-controls="lesson-qr-dialog">QR 띄우기</button>
+        <button class="secondary lesson-copy-classroom" type="button" hidden>학급 입장 링크 복사</button>
       </div>
+      <p class="lesson-classroom-note meta" hidden></p>
       <p class="lesson-student-unavailable" hidden>학생용 링크 미등록</p>
       <p class="copy-state" role="status"></p>
       <textarea class="copy-value" aria-label="복사할 학생용 링크" rows="2" readonly hidden></textarea>

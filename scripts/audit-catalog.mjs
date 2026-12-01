@@ -146,7 +146,17 @@ const failures = results.filter(item => !item.ok);
 const totals = Object.fromEntries([...new Set(results.map(item => item.kind))].map(kind => [
   kind, results.filter(item => item.kind === kind && item.ok).length + "/" + results.filter(item => item.kind === kind).length
 ]));
-await writeFile(new URL("catalog-audit.json", root), JSON.stringify({ checkedAt: new Date().toISOString(), totals, results }, null, 2) + "\n");
+const checkedAt = new Date().toISOString();
+const statusKeys = { "앱 주소": "appURL", "학생 입장": "studentEntry", "학생 QR": "studentQR" };
+const appStatus = Object.fromEntries(apps.map(app => [app.id, {}]));
+for (const result of results) {
+  const key = statusKeys[result.kind];
+  if (key) appStatus[result.id][key] = result.ok;
+}
+await Promise.all([
+  writeFile(new URL("catalog-audit.json", root), JSON.stringify({ checkedAt, totals, results }, null, 2) + "\n"),
+  writeFile(new URL("catalog-status.json", root), JSON.stringify({ version: 1, checkedAt, apps: appStatus }) + "\n")
+]);
 const summary = [
   "## 엽떡스쿨 링크 점검",
   "",

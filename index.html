@@ -17,11 +17,11 @@
 <link rel="icon" href="./icons/favicon-32.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="엽떡스쿨">
-<link rel="stylesheet" href="./assets/styles.css?v=46">
+<link rel="stylesheet" href="./assets/styles.css?v=47">
 <script defer src="./ys-install.js?v=2"></script>
 <script defer src="./ys-qr.js?v=2"></script>
-<script defer src="./assets/catalog-data.js?v=15"></script>
-<script defer src="./assets/catalog.js?v=41"></script>
+<script defer src="./assets/catalog-data.js?v=16"></script>
+<script defer src="./assets/catalog.js?v=42"></script>
 </head>
 <body>
 <a class="skip" href="#catalog">앱 검색으로 건너뛰기</a>
@@ -62,14 +62,21 @@
       <div class="catalog-search">
         <form class="search" id="search-form" role="search">
           <span class="magnifier" aria-hidden="true"></span>
-          <label class="sr-only" for="search">앱 이름이나 수업 상황 검색</label>
-          <input id="search" type="search" maxlength="80" placeholder="앱 이름·수업 상황 (예: 5학년 역사)" autocomplete="off" enterkeyhint="search">
+          <label class="sr-only" for="search">앱·활동 이름이나 수업 상황 검색</label>
+          <input id="search" type="search" maxlength="80" placeholder="앱·활동 이름·수업 상황" autocomplete="off" enterkeyhint="search">
           <button id="clear" class="clear" type="button" aria-label="검색어 지우기" hidden>×</button>
           <button class="primary search-submit" type="submit">검색</button>
         </form>
         <div class="situation-search" id="situation-search" role="group" aria-label="수업 상황으로 검색"></div>
       </div>
     </div>
+    <section class="recent-lesson" id="recent-lesson" aria-label="최근 수업" hidden>
+      <div class="recent-lesson-info">
+        <strong id="recent-lesson-name"></strong>
+        <p id="recent-lesson-stage"></p>
+      </div>
+      <button class="primary" id="recent-lesson-open" type="button" aria-haspopup="dialog" aria-controls="lesson-presentation-dialog">최근 수업 이어서</button>
+    </section>
     <section class="quick-apps" id="quick-apps" aria-labelledby="quick-title" hidden>
       <h3 id="quick-title">자주 쓰는 앱</h3>
       <button id="quick-edit" class="secondary quick-edit" type="button">고정 순서 편집</button>
@@ -172,6 +179,13 @@
         <button class="secondary" id="lesson-backup-import" type="button" aria-controls="lesson-backup-dialog">진행 기록 복원</button>
         <input id="lesson-backup-file" type="file" accept=".json,application/json" hidden>
       </div>
+      <div class="lesson-library-tools">
+        <label class="lesson-field">
+          <span class="sr-only">묶음 이름 검색</span>
+          <input id="lesson-library-search" type="search" maxlength="60" placeholder="묶음 이름 검색" autocomplete="off">
+        </label>
+        <button class="secondary" id="lesson-library-archive" type="button" aria-pressed="false">보관함</button>
+      </div>
       <label class="lesson-open-mode" hidden>
         <input id="lesson-open-here" type="checkbox" autocomplete="off"> 현재 탭에서 열기
       </label>
@@ -188,11 +202,15 @@
           <div class="lesson-plan-fields">
             <label class="lesson-field">대상 학년<input type="text" maxlength="32" data-lesson-plan="grade"></label>
             <label class="lesson-field">준비물<textarea rows="2" maxlength="160" data-lesson-plan="materials"></textarea></label>
+            <label class="lesson-field">진행 방법<textarea rows="2" maxlength="150" data-lesson-plan="directions"></textarea></label>
             <label class="lesson-field">마무리 질문<textarea rows="2" maxlength="160" data-lesson-plan="closingQuestion"></textarea></label>
             <div class="lesson-plan-minutes">
               <label class="lesson-field">준비 시간(분)<input type="number" min="0" step="1" inputmode="numeric" data-lesson-plan="prepMinutes"></label>
               <label class="lesson-field">정리 시간(분)<input type="number" min="0" step="1" inputmode="numeric" data-lesson-plan="closingMinutes"></label>
             </div>
+            <label class="lesson-field" id="lesson-assigned-time-field" hidden>앱 활동에 배정할 시간(분)
+              <input type="number" min="0" step="1" inputmode="numeric" data-lesson-plan="assignedMinutes" disabled>
+            </label>
             <p class="lesson-plan-time" id="lesson-plan-time" role="status"></p>
           </div>
         </details>
@@ -504,6 +522,7 @@
       <span class="card-activity-time"></span>
     </p>
     <a class="card-activity-link" hidden></a>
+    <ul class="card-activity-results" aria-label="검색된 활동" hidden></ul>
     <button class="secondary card-preview" type="button" aria-haspopup="dialog">
       <picture>
         <source media="(min-width: 581px) and (pointer: fine)">

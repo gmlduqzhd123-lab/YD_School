@@ -131,6 +131,12 @@ const sharedLessonStatus = document.querySelector("#shared-lesson-status");
 const lessonListView = document.querySelector("#lesson-list-view");
 const lessonList = document.querySelector("#lesson-list");
 const lessonEmpty = document.querySelector("#lesson-empty");
+const lessonLibrarySearch = document.querySelector("#lesson-library-search");
+const lessonLibraryArchive = document.querySelector("#lesson-library-archive");
+const recentLesson = document.querySelector("#recent-lesson");
+const recentLessonName = document.querySelector("#recent-lesson-name");
+const recentLessonStage = document.querySelector("#recent-lesson-stage");
+const recentLessonOpen = document.querySelector("#recent-lesson-open");
 const lessonCreate = document.querySelector("#lesson-create");
 const lessonImport = document.querySelector("#lesson-import");
 const lessonOpenHere = document.querySelector("#lesson-open-here");
@@ -158,6 +164,7 @@ const lessonExitDialog = document.querySelector("#lesson-exit-dialog");
 const lessonName = document.querySelector("#lesson-name");
 const lessonPlanFields = document.querySelector("#lesson-plan-fields");
 const lessonPlanInputs = [...lessonPlanFields.querySelectorAll("[data-lesson-plan]")];
+const lessonAssignedTimeField = document.querySelector("#lesson-assigned-time-field");
 const lessonPlanTime = document.querySelector("#lesson-plan-time");
 const lessonSearch = document.querySelector("#lesson-search");
 const lessonSearchStatus = document.querySelector("#lesson-search-status");
@@ -202,6 +209,8 @@ const activeLessonClasses = new Map();
 const lessonRunRefreshers = new Map();
 let presentedLesson = null;
 let pendingLessonBackup = null;
+let showingArchivedLessons = false;
+let publishedCatalogStatus = null;
 
 function normalizedWords(text) {
   return text.normalize("NFKC").toLocaleLowerCase("ko").match(/[\p{L}\p{N}]+/gu) ?? [];
@@ -235,7 +244,17 @@ function matchesSearch(entry, words, query) {
 
 function searchApps(words) {
   const query = words.join("");
-  return appIndex.filter(entry => matchesSearch(entry, words, query));
+  if (!query) return appIndex;
+  return appIndex.flatMap(entry => {
+    const appTitle = compact(entry.app.title);
+    const activities = planningByApp[entry.app.id]?.duration?.activities ?? [];
+    const matchedActivities = activities.filter(activity => {
+      const title = compact(activity.name);
+      return title.includes(query) || (words.some(word => title.includes(word) && !appTitle.includes(word))
+        && words.every(word => title.includes(word) || entry.fields.some(field => field.includes(word))));
+    });
+    return matchedActivities.length || matchesSearch(entry, words, query) ? [{ ...entry, matchedActivities }] : [];
+  });
 }
 
 function paramsNow() {
@@ -476,10 +495,13 @@ function lessonTiming(steps, plan) {
   const activityMinutes = known.reduce((total, time) => total + time, 0);
   const prep = plan?.prepMinutes ?? 0;
   const closing = plan?.closingMinutes ?? 0;
-  const missing = steps.length - known.length;
-  const total = activityMinutes + prep + closing;
+  const unlisted = steps.length - known.length;
+  const assigned = unlisted ? plan?.assignedMinutes : undefined;
+  const missing = assigned === undefined ? unlisted : 0;
+  const total = activityMinutes + (assigned ?? 0) + prep + closing;
   const parts = [];
   if (known.length) parts.push(`활동 약 ${activityMinutes}분`);
+  if (assigned !== undefined) parts.push(`활동 배정 ${assigned}분`);
   if (plan?.prepMinutes !== undefined) parts.push(`준비 ${prep}분`);
   if (plan?.closingMinutes !== undefined) parts.push(`정리 ${closing}분`);
   if (missing) parts.push(`소요 시간 미등록 ${missing}단계`);
@@ -494,6 +516,7 @@ function makeLessonPlanSummary(steps, plan) {
   const fields = [
     ["대상 학년", plan?.grade],
     ["준비물", plan?.materials],
+    ["진행 방법", plan?.directions],
     ["마무리 질문", plan?.closingQuestion]
   ].filter(([, value]) => value);
   if (fields.length) {
@@ -532,6 +555,7 @@ function readLessonBundle(key) {
       name: saved.name,
       steps: [...new Set(steps.map(step => resolveLessonStep(step)?.key).filter(Boolean))],
       plan: normalizeLessonPlan(saved.plan),
+      archived: saved.archived === true,
       createdAt: Number.isFinite(saved.createdAt) ? saved.createdAt : 0
     };
   } catch {
@@ -551,7 +575,10 @@ function readLessonBundles() {
 function storeLessonBundle(name, steps, original = null, plan = original?.plan ?? null) {
   const id = original?.id ?? crypto.randomUUID();
   const createdAt = original?.createdAt ?? Date.now();
-  localStorage.setItem(lessonPrefix + id, JSON.stringify({ ...lessonPayload(name, steps, plan), createdAt }));
+  const archived = original && (readLessonBundle(lessonPrefix + id)?.archived ?? original.archived);
+  localStorage.setItem(lessonPrefix + id, JSON.stringify({ ...lessonPayload(name, steps, plan), createdAt,
+    ...(archived && { archived: true }) }));
+  renderRecentLesson();
   return id;
 }
 
@@ -565,7 +592,7 @@ function updateDetailLessonName() {
 function populateDetailLessonChoices(stepKey, selected = "") {
   const placeholder = new Option("수업 묶음을 선택하세요", "");
   placeholder.disabled = true;
-  const options = readLessonBundles().map(lesson => {
+  const options = readLessonBundles().filter(lesson => !lesson.archived).map(lesson => {
     const added = lesson.steps.includes(stepKey);
     const option = new Option(added ? `${lesson.name} · 이미 담김` : lesson.name, lesson.id);
     option.disabled = added;
@@ -578,7 +605,7 @@ function populateDetailLessonChoices(stepKey, selected = "") {
   updateDetailLessonName();
 }
 
-function openDetailLessonPicker() {
+function openDetailLessonPicker(stepKey = detailActivityKey) {
   if (!detail.open || !detailApp) return;
   const { id } = detailApp;
   const activities = lessonActivities(id);
@@ -586,16 +613,17 @@ function openDetailLessonPicker() {
   detailLessonActivity.disabled = !activities.length;
   detailLessonActivity.replaceChildren(new Option("앱 첫 화면", id), ...activities.map(activity =>
     new Option(`${activity.name} · ${classroomActivityTime(activity)}`, `${id}:${activity.id}`)));
-  detailLessonActivity.value = detailActivityKey ?? id;
+  const selected = resolveLessonStep(stepKey);
+  detailLessonActivity.value = selected?.app.id === id ? selected.key : id;
   populateDetailLessonChoices(detailLessonActivity.value);
   document.querySelector("#detail-lesson-app").textContent = detailApp.title;
   detailLessonName.value = "";
   detailLessonError.textContent = "";
   detailAddLesson.focus({ preventScroll: true });
-  showCatalogDialog(detailLessonDialog);
+  showCatalogDialog(detailLessonDialog, { stepKey: detailLessonActivity.value });
   detailLessonDialog.scrollTop = 0;
 }
-detailAddLesson?.addEventListener("click", openDetailLessonPicker);
+detailAddLesson?.addEventListener("click", () => openDetailLessonPicker());
 
 detailLessonActivity.addEventListener("change", () => {
   populateDetailLessonChoices(detailLessonActivity.value, detailLessonBundle.value);
@@ -612,9 +640,9 @@ detailLessonForm?.addEventListener("submit", event => {
   const creating = choice === newLessonChoice;
   const lesson = creating ? null : readLessonBundle(lessonPrefix + choice);
   const alreadyAdded = lesson?.steps.includes(step.key);
-  if (!creating && (!lesson || alreadyAdded)) {
+  if (!creating && (!lesson || lesson.archived || alreadyAdded)) {
     populateDetailLessonChoices(step.key);
-    detailLessonError.textContent = alreadyAdded
+    detailLessonError.textContent = lesson?.archived ? "이 묶음은 보관함에 있어요. 다른 묶음을 선택하세요." : alreadyAdded
       ? `이 묶음에 이미 담긴 ${step.activity ? "활동" : "앱"}이에요. 다른 묶음을 선택하세요.`
       : "이 묶음을 찾을 수 없어요. 다른 묶음을 선택하세요.";
     detailLessonBundle.focus();
@@ -1221,6 +1249,7 @@ function makeLessonRun(lesson, classes, selectedClass, { order, completion, pres
     saveFailed = false;
     recoveryMessage = "";
     activeLessonClasses.set(lesson.id, id);
+    if (presenting) rememberPresentationClass(lesson.id, id);
     if (history.state?.lessonReturn?.lessonId === lesson.id) rememberReturn();
     try {
       localStorage.setItem(lessonClassChoicePrefix + lesson.id, id);
@@ -1276,6 +1305,7 @@ function makeLessonRun(lesson, classes, selectedClass, { order, completion, pres
       localStorage.setItem(lessonProgressKey(lesson.id, selectedClass.id), JSON.stringify(record));
       selectedClass.progress = progress;
       saveFailed = false;
+      renderRecentLesson();
     } catch {
       saveFailed = true;
     }
@@ -1342,8 +1372,82 @@ function makeLessonRun(lesson, classes, selectedClass, { order, completion, pres
   return run;
 }
 
+function latestUnfinishedLesson() {
+  let latest = null;
+  for (const lesson of readLessonBundles().filter(item => !item.archived)) {
+    for (const entry of readLessonClasses(lesson)) {
+      const { progress } = entry;
+      if (!progress?.stepKey || progress.completedAt) continue;
+      if (!latest || progress.updatedAt > latest.entry.progress.updatedAt) latest = { lesson, entry };
+    }
+  }
+  return latest;
+}
+
+function renderRecentLesson() {
+  const recent = latestUnfinishedLesson();
+  recentLesson.hidden = !recent;
+  if (!recent) return;
+  const { lesson, entry } = recent;
+  const step = resolveLessonStep(entry.progress.stepKey);
+  recentLessonName.textContent = lesson.name;
+  recentLessonStage.textContent = `${entry.name} · ${lessonClassStage(lesson, entry.progress)} · ${step.activity?.name ?? step.app.title}`;
+}
+
+function revealLessonInLibrary(id) {
+  const lesson = id && readLessonBundle(lessonPrefix + id);
+  if (!lesson) return;
+  showingArchivedLessons = lesson.archived;
+  if (!compact(lesson.name).includes(compact(lessonLibrarySearch.value))) lessonLibrarySearch.value = "";
+}
+
+function changeLessonArchive(lesson) {
+  const key = lessonPrefix + lesson.id;
+  const current = readLessonBundle(key);
+  if (!current) return;
+  const archived = !current.archived;
+  try {
+    const record = JSON.parse(localStorage.getItem(key));
+    if (!record) return;
+    if (archived) record.archived = true;
+    else delete record.archived;
+    localStorage.setItem(key, JSON.stringify(record));
+  } catch {
+    lessonListStatus.textContent = "브라우저 저장 공간을 사용할 수 없어 묶음 상태를 바꾸지 못했어요.";
+    return;
+  }
+  showLessonList(archived ? undefined : lesson.id, archived ? `‘${current.name}’을 보관함으로 옮겼습니다.`
+    : `‘${current.name}’을 수업 묶음으로 옮겼습니다.`);
+}
+
+function duplicateLesson(lesson) {
+  const current = readLessonBundle(lessonPrefix + lesson.id);
+  if (!current?.steps.length) return;
+  const usedNames = new Set(readLessonBundles().map(item => item.name));
+  let name;
+  for (let n = 1; ; n++) {
+    const suffix = n === 1 ? " 복사본" : ` 복사본 ${n}`;
+    name = current.name.slice(0, lessonName.maxLength - suffix.length).trimEnd() + suffix;
+    if (!usedNames.has(name)) break;
+  }
+  let id;
+  try {
+    id = storeLessonBundle(name, current.steps, null, current.plan);
+  } catch {
+    lessonListStatus.textContent = "브라우저 저장 공간을 사용할 수 없어 묶음을 복제하지 못했어요.";
+    return;
+  }
+  const copy = readLessonBundle(lessonPrefix + id);
+  if (!copy) return;
+  revealLessonInLibrary(id);
+  openLessonEditor(copy);
+  lessonEditorStatus.textContent = "복사본이 시작 전 상태로 저장됐어요.";
+}
+
 function renderLessonList(openId = lessonList.querySelector(".lesson-bundle[open]")?.dataset.id) {
-  const entries = readLessonBundles().map(lesson => {
+  const query = compact(lessonLibrarySearch.value);
+  const entries = readLessonBundles().filter(lesson => lesson.archived === showingArchivedLessons
+    && compact(lesson.name).includes(query)).map(lesson => {
     const classes = readLessonClasses(lesson);
     const selectedClass = selectedLessonClass(lesson.id, classes);
     const recentAt = classes.reduce((time, { progress }) => progress ? Math.max(time, progress.updatedAt) : time, -1);
@@ -1354,7 +1458,11 @@ function renderLessonList(openId = lessonList.querySelector(".lesson-bundle[open
     openId = recent?.lesson.id ?? entries[0]?.lesson.id;
   }
   lessonEmpty.hidden = entries.length > 0;
-  if (lessonOpenMode) lessonOpenMode.hidden = entries.length === 0;
+  lessonEmpty.textContent = query ? "이름과 일치하는 묶음이 없어요."
+    : showingArchivedLessons ? "보관한 수업 묶음이 없어요." : "앱과 활동을 검색해 수업 순서대로 묶어보세요.";
+  lessonLibraryArchive.setAttribute("aria-pressed", String(showingArchivedLessons));
+  lessonLibraryArchive.textContent = showingArchivedLessons ? "수업 묶음 보기" : "보관함";
+  if (lessonOpenMode) lessonOpenMode.hidden = !entries.length || showingArchivedLessons;
   lessonRunRefreshers.clear();
   lessonList.replaceChildren(...entries.map(({ lesson, classes, selectedClass }) => {
     const bundle = document.createElement("details");
@@ -1378,9 +1486,12 @@ function renderLessonList(openId = lessonList.querySelector(".lesson-bundle[open
     order.setAttribute("aria-label", "실행 순서");
     for (const key of lesson.steps) {
       const item = document.createElement("li");
-      const link = document.createElement("a");
-      configureLessonLink(link, key);
-      item.append(link);
+      if (lesson.archived) item.textContent = lessonStepTitle(resolveLessonStep(key));
+      else {
+        const link = document.createElement("a");
+        configureLessonLink(link, key);
+        item.append(link);
+      }
       order.append(item);
     }
     const planSummary = makeLessonPlanSummary(lesson.steps, lesson.plan);
@@ -1389,7 +1500,17 @@ function renderLessonList(openId = lessonList.querySelector(".lesson-bundle[open
       if (lessonPreparationTemplate && lessonPreparationItemTemplate) {
         body.append(makeLessonPreparation(new Set(lesson.steps.map(key => resolveLessonStep(key).app.id))));
       }
-      if (lessonRunTemplate) body.append(makeLessonRun(lesson, classes, selectedClass, { order, completion }));
+      if (lesson.archived) {
+        const records = document.createElement("ul");
+        records.className = "lesson-archived-classes";
+        records.setAttribute("aria-label", "보관한 반별 진행 기록");
+        records.append(...classes.map(entry => {
+          const record = document.createElement("li");
+          record.textContent = `${entry.name} · ${lessonClassStage(lesson, entry.progress)}`;
+          return record;
+        }));
+        body.append(records);
+      } else if (lessonRunTemplate) body.append(makeLessonRun(lesson, classes, selectedClass, { order, completion }));
       body.append(order);
     }
     const edit = document.createElement("button");
@@ -1400,9 +1521,21 @@ function renderLessonList(openId = lessonList.querySelector(".lesson-bundle[open
     edit.addEventListener("click", () => openLessonEditor(lesson));
     const actions = document.createElement("div");
     actions.className = "detail-actions";
-    actions.append(edit);
+    const archive = document.createElement("button");
+    archive.type = "button";
+    archive.className = "secondary";
+    archive.textContent = lesson.archived ? "다시 사용" : "보관";
+    archive.setAttribute("aria-label", `${lesson.name} ${archive.textContent}`);
+    archive.addEventListener("click", () => changeLessonArchive(lesson));
+    actions.append(archive, edit);
     body.append(actions);
     if (lesson.steps.length) {
+      const duplicate = document.createElement("button");
+      duplicate.type = "button";
+      duplicate.className = "secondary";
+      duplicate.textContent = "복제";
+      duplicate.setAttribute("aria-label", `${lesson.name} 복제`);
+      duplicate.addEventListener("click", () => duplicateLesson(lesson));
       const download = document.createElement("button");
       download.type = "button";
       download.className = "secondary";
@@ -1415,7 +1548,7 @@ function renderLessonList(openId = lessonList.querySelector(".lesson-bundle[open
       backup.textContent = "진행 기록 백업";
       backup.setAttribute("aria-label", `${lesson.name} 진행 기록 백업`);
       backup.addEventListener("click", () => exportLessonBackup(lesson));
-      actions.append(download, backup);
+      actions.append(duplicate, download, backup);
       if (hosted) addLessonShare(lesson, bundle, actions, body);
     }
     bundle.append(summary, body);
@@ -1487,12 +1620,15 @@ function renderLessonOrder() {
 }
 
 function draftLessonPlan() {
-  const values = Object.fromEntries(lessonPlanInputs.map(field => [field.dataset.lessonPlan,
+  const values = Object.fromEntries(lessonPlanInputs.filter(field => !field.disabled).map(field => [field.dataset.lessonPlan,
     field.type === "number" ? field.valueAsNumber : field.value]));
   return normalizeLessonPlan(values);
 }
 
 function updateLessonPlanTime() {
+  const canAssign = draftLessonSteps.some(key => !Number.isFinite(resolveLessonStep(key)?.activity?.maxMinutes));
+  lessonAssignedTimeField.hidden = !canAssign;
+  lessonAssignedTimeField.querySelector("input").disabled = !canAssign;
   lessonPlanTime.textContent = lessonTiming(draftLessonSteps, draftLessonPlan());
 }
 
@@ -1516,7 +1652,9 @@ function openLessonEditor(lesson = null) {
 function showLessonList(openId, message = "") {
   lessonEditor.hidden = true;
   lessonListView.hidden = false;
+  revealLessonInLibrary(openId);
   renderLessonList(openId);
+  renderRecentLesson();
   lessonListStatus.textContent = message;
   lessonDialog.scrollTop = 0;
   const target = lessonList.querySelector(".lesson-bundle[open] > summary") || lessonCreate;
@@ -1545,7 +1683,7 @@ function openLessonTemplates() {
     for (const key of template.steps) {
       const step = resolveLessonStep(key);
       const item = document.createElement("li");
-      item.textContent = `${lessonStepTitle(step)} · ${classroomActivityTime(step.activity)}`;
+      item.textContent = step.activity ? `${lessonStepTitle(step)} · ${classroomActivityTime(step.activity)}` : lessonStepTitle(step);
       order.append(item);
     }
     const copy = document.createElement("button");
@@ -1602,6 +1740,11 @@ function openLessonBundles(openId, track = true) {
   lessonEditor.hidden = true;
   lessonListView.hidden = false;
   lessonListStatus.textContent = "";
+  if (track) {
+    showingArchivedLessons = false;
+    lessonLibrarySearch.value = "";
+  }
+  revealLessonInLibrary(openId);
   renderLessonList(openId);
   if (track) showCatalogDialog(lessonDialog, { lessonId: openId ?? null });
   else if (!lessonDialog.open) lessonDialog.showModal();
@@ -1611,12 +1754,25 @@ function openLessonBundles(openId, track = true) {
 function openLessonPresentation(id, track = true) {
   if (!lessonDialog.open || !lessonEditor.hidden) return;
   const lesson = readLessonBundle(lessonPrefix + id);
-  if (!lesson?.steps.length) return;
+  if (!lesson?.steps.length || lesson.archived) return;
   const classes = readLessonClasses(lesson);
+  const selected = selectedLessonClass(id, classes);
   lessonPresentationName.textContent = lesson.name;
-  lessonPresentationBody.replaceChildren(makeLessonRun(lesson, classes, selectedLessonClass(id, classes), { presenting: true }));
-  if (track) showCatalogDialog(lessonPresentationDialog, { lessonId: id });
+  lessonPresentationBody.replaceChildren(makeLessonRun(lesson, classes, selected, { presenting: true }));
+  if (track) showCatalogDialog(lessonPresentationDialog, { lessonId: id, classId: selected.id });
   else if (!lessonPresentationDialog.open) lessonPresentationDialog.showModal();
+}
+
+function rememberPresentationClass(id, classId) {
+  const entry = dialogPath.find(item => item.id === lessonPresentationDialog.id && item.lessonId === id);
+  if (!entry || entry.classId === classId) return;
+  const nextPath = dialogPath.map(item => item === entry ? { ...item, classId } : item);
+  try {
+    history.replaceState({ ...history.state, catalogDialogs: nextPath }, "");
+    dialogPath = nextPath;
+  } catch {
+    // The selection is also saved with the lesson.
+  }
 }
 
 function restoreLessonReturn() {
@@ -1632,7 +1788,7 @@ function restoreLessonReturn() {
   activeLessonClasses.set(lessonId, returning.classId ?? "");
   restoreLessonOpenMode();
   openLessonBundles(lesson.id, false);
-  if (returning.presenting) openLessonPresentation(lesson.id, false);
+  if (returning.presenting && !lesson.archived) openLessonPresentation(lesson.id, false);
   else if (!lessonPresentationDialog.open) focusLessonBundle(lesson.id);
 }
 
@@ -1679,6 +1835,22 @@ lessonPresentationDialog.addEventListener("close", () => {
   }
 });
 document.querySelector("#lesson-bundles-open").addEventListener("click", () => openLessonBundles());
+recentLessonOpen.addEventListener("click", () => {
+  const recent = latestUnfinishedLesson();
+  if (!recent) {
+    renderRecentLesson();
+    return;
+  }
+  activeLessonClasses.set(recent.lesson.id, recent.entry.id);
+  openLessonBundles(recent.lesson.id);
+  openLessonPresentation(recent.lesson.id);
+});
+lessonLibrarySearch.addEventListener("input", () => renderLessonList());
+lessonLibraryArchive.addEventListener("click", () => {
+  showingArchivedLessons = !showingArchivedLessons;
+  lessonListStatus.textContent = "";
+  renderLessonList();
+});
 lessonDialog.addEventListener("close", () => {
   if (!lessonDialog.open && history.state?.lessonReturn) setLessonReturn(null);
 });
@@ -1880,7 +2052,46 @@ function setThumbnail(image, app, desktopSource = null) {
   else image.removeAttribute("src");
 }
 
-function makeCard(app, activity, unlistedFields = []) {
+function openCatalogAppDetail(app, activity, trigger) {
+  detailOpener = trigger;
+  trigger.focus({ preventScroll: true });
+  displayDetail(app, activity, true);
+}
+
+function makeActivitySearchResult(app, activity) {
+  const row = document.createElement("li");
+  const name = document.createElement("strong");
+  name.textContent = activity.name;
+  const meta = document.createElement("small");
+  const grade = activity.grades?.every(value => /^\d$/.test(value))
+    ? `초등 ${activity.grades.join("·")}학년` : planningByApp[app.id]?.grade?.label;
+  meta.textContent = [grade, classroomActivityTime(activity), !activity.url && "앱에서 활동 선택"].filter(Boolean).join(" · ");
+  row.append(name, meta);
+  if (activity.url && activity.id) {
+    const stepKey = `${app.id}:${activity.id}`;
+    row.dataset.stepKey = stepKey;
+    const actions = document.createElement("div");
+    actions.className = "detail-actions";
+    const launch = document.createElement("a");
+    launch.className = "primary";
+    configureLink(launch, { title: activity.name, url: activity.url }, "활동 열기");
+    const add = document.createElement("button");
+    add.type = "button";
+    add.className = "secondary";
+    add.textContent = "묶음에 담기";
+    add.setAttribute("aria-label", `${activity.name} 묶음에 담기`);
+    add.setAttribute("aria-haspopup", "dialog");
+    add.addEventListener("click", () => {
+      openCatalogAppDetail(app, activity, add);
+      openDetailLessonPicker(stepKey);
+    });
+    actions.append(launch, add);
+    row.append(actions);
+  }
+  return row;
+}
+
+function makeCard(app, activity, unlistedFields = [], namedActivities = []) {
   const card = template.content.firstElementChild.cloneNode(true);
   const heading = card.querySelector("h3");
   heading.textContent = app.title;
@@ -1893,7 +2104,11 @@ function makeCard(app, activity, unlistedFields = []) {
     gap.hidden = false;
   }
   const activityRow = card.querySelector(".card-activity");
-  if (activityRow && activity?.name) {
+  if (namedActivities.length) {
+    const activityResults = card.querySelector(".card-activity-results");
+    activityResults.append(...namedActivities.map(item => makeActivitySearchResult(app, item)));
+    activityResults.hidden = false;
+  } else if (activityRow && activity?.name) {
     const time = classroomActivityTime(activity);
     activityRow.querySelector(".card-activity-name").textContent = activity.name;
     activityRow.querySelector(".card-activity-time").textContent = `· ${time}`;
@@ -1921,11 +2136,7 @@ function makeCard(app, activity, unlistedFields = []) {
 
   const opener = card.querySelector(".card-detail");
   opener.setAttribute("aria-label", app.title + " 활용 보기");
-  opener.addEventListener("click", () => {
-    detailOpener = opener;
-    opener.focus({ preventScroll: true });
-    displayDetail(app, activity, true);
-  });
+  opener.addEventListener("click", () => openCatalogAppDetail(app, namedActivities[0] ?? activity, opener));
   const share = card.querySelector(".card-share");
   share.setAttribute("aria-label", app.title + " 공유");
   share.addEventListener("click", () => openShare(app, share));
@@ -2189,6 +2400,43 @@ function displayPlanningInfo(app) {
   }
 }
 
+function renderDetailLinkCheck(app) {
+  const line = document.querySelector("#detail-link-check");
+  const live = publishedCatalogStatus?.apps?.[app.id];
+  const check = app.linkAudit;
+  if (live && typeof live.appURL === "boolean") {
+    const time = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Seoul" })
+      .format(new Date(publishedCatalogStatus.checkedAt));
+    line.textContent = [
+      `최근 자동 점검 ${time}`,
+      live.appURL ? "앱 주소 확인" : "앱 주소 확인 필요",
+      typeof live.studentEntry === "boolean" && (live.studentEntry ? "학생 입장 링크 확인" : "학생 입장 링크 확인 필요"),
+      live.studentQR === false && "학생용 QR 확인 필요",
+      check?.note
+    ].filter(Boolean).join(" · ");
+    return;
+  }
+  const results = { checked: "원본 화면 확인", moved: "새 원본 주소 확인", review: "접속 확인 중" };
+  line.textContent = check ? [
+    "최근 수동 점검 " + check.checkedAt + " · " + (results[check.result] || "확인 전"),
+    "마지막 정상 확인 " + (check.lastSuccessAt || "기록 없음"),
+    check.note
+  ].filter(Boolean).join(" / ") : "접속 점검 기록 없음";
+}
+
+async function loadPublishedCatalogStatus() {
+  try {
+    const response = await fetch("./catalog-status.json", { cache: "no-cache" });
+    if (!response.ok) return;
+    const data = await response.json();
+    if (data?.version !== 1 || !data.apps || !Number.isFinite(Date.parse(data.checkedAt))) return;
+    publishedCatalogStatus = data;
+    if (detailApp) renderDetailLinkCheck(detailApp);
+  } catch {
+    // Keep the catalog's existing verification record available offline.
+  }
+}
+
 function displayDetail(app, activity, fromCard = false) {
   detailActivityKey = activity?.id && activity.url ? `${app.id}:${activity.id}` : null;
   if (detailActivity) {
@@ -2225,15 +2473,7 @@ function displayDetail(app, activity, fromCard = false) {
     return item;
   }));
 
-  const check = app.linkAudit;
-  const results = { checked: "원본 화면 확인", moved: "새 원본 주소 확인", review: "접속 확인 중" };
-  document.querySelector("#detail-link-check").textContent = check
-    ? [
-        "최근 점검 " + check.checkedAt + " · " + (results[check.result] || "확인 전"),
-        "마지막 정상 확인 " + (check.lastSuccessAt || "기록 없음"),
-        check.note
-      ].filter(Boolean).join(" / ")
-    : "접속 점검 기록 없음";
+  renderDetailLinkCheck(app);
 
   const shortcuts = app.shortcuts?.filter(shortcut => !shortcut.student) || [];
   document.querySelector("#detail-shortcuts").hidden = shortcuts.length === 0;
@@ -2255,7 +2495,7 @@ function displayDetail(app, activity, fromCard = false) {
     return link;
   }));
   detail.scrollTop = 0;
-  if (fromCard) showCatalogDialog(detail, { appId: app.id }, { app: app.id });
+  if (fromCard) showCatalogDialog(detail, { appId: app.id, stepKey: detailActivityKey }, { app: app.id });
   else if (!detail.open) detail.showModal();
 }
 
@@ -2424,13 +2664,24 @@ function matchingClassroomActivity(app, { grade, duration }) {
   return match;
 }
 
+function matchingNamedActivities(entry, filters, allowUnlisted = false) {
+  const grade = planningByApp[entry.app.id]?.grade?.values;
+  return (entry.matchedActivities ?? []).filter(activity => {
+    const grades = activity.grades ?? grade;
+    return (!filters.grade || includesGrade(grades, filters.grade) || (allowUnlisted && !grades))
+      && (!filters.duration || activity.maxMinutes <= Number(filters.duration));
+  });
+}
+
 function matchesFilters(entry, filters, allowUnlisted = false) {
   const app = entry.app;
   const planning = planningByApp[app.id];
+  const matchesPlanning = entry.matchedActivities?.length ? matchingNamedActivities(entry, filters, allowUnlisted).length > 0
+    : (!filters.grade || includesGrade(planning?.grade?.values, filters.grade) || (allowUnlisted && !planning?.grade))
+      && (!filters.duration || matchingClassroomActivity(app, filters) || (allowUnlisted && !planning?.duration));
   return (!filters.topic || app.topics.includes(filters.topic))
     && (!filters.creator || app.creator === filters.creator)
-    && (!filters.grade || includesGrade(planning?.grade?.values, filters.grade) || (allowUnlisted && !planning?.grade))
-    && (!filters.duration || matchingClassroomActivity(app, filters) || (allowUnlisted && !planning?.duration))
+    && matchesPlanning
     && (!filters.studentOnly || Boolean(studentURL(app)))
     && (!filters.savedOnly || favorites.has(app.id))
     && usageConditions.every(({ key, apps }) => !filters[key] || Object.hasOwn(apps, app.id));
@@ -2710,8 +2961,8 @@ function update() {
   if (draftFilterChanges) renderFilterPreview(queryMatches);
   else renderFilterControls(filters, matching.length);
   catalogResults = shown.map(({ app }) => app);
-  cards.replaceChildren(...catalogResults.map(app => makeCard(app, matchingClassroomActivity(app, filters),
-    showingUnlisted ? unlistedPlanningFields(app, filters) : [])));
+  cards.replaceChildren(...shown.map(entry => makeCard(entry.app, matchingClassroomActivity(entry.app, filters),
+    showingUnlisted ? unlistedPlanningFields(entry.app, filters) : [], matchingNamedActivities(entry, filters, showingUnlisted))));
 
   results.textContent = `${showingUnlisted ? "정보 미등록 " : ""}앱 ${shown.length}개`;
   if (planningResultsBack) planningResultsBack.hidden = !showingUnlisted;
@@ -2727,15 +2978,22 @@ function update() {
     emptyActions.replaceChildren();
   }
 
-  updateAppDetail(params, filters);
+  updateAppDetail(params, filters, queryMatches);
   updateSharedLesson(params);
 }
 
-function updateAppDetail(params = paramsNow(), filters = readCatalogFilters(params)) {
+function updateAppDetail(params = paramsNow(), filters = readCatalogFilters(params), queryMatches) {
   const requestedId = params.get("app");
   const app = byId.get(requestedId) || byId.get(appAliases.get(requestedId));
   missingApp.hidden = !requestedId || Boolean(app);
-  if (app) displayDetail(app, matchingClassroomActivity(app, filters));
+  if (app) {
+    const entry = (queryMatches ?? searchApps(normalizedWords(params.get("q") || ""))).find(item => item.app === app);
+    const saved = history.state?.catalogDialogs?.find(item => item.id === detail.id && item.appId === app.id);
+    const step = resolveLessonStep(saved?.stepKey);
+    const activity = step?.app === app ? step.activity : entry?.matchedActivities?.length
+      ? matchingNamedActivities(entry, filters, params.get("unlisted") === "1")[0] : matchingClassroomActivity(app, filters);
+    displayDetail(app, activity);
+  }
   else if (detail.open) detail.close();
 }
 
@@ -2925,12 +3183,16 @@ function restoreDialog(entry) {
   const app = byId.get(entry.appId);
   switch (entry.id) {
     case "detail": updateAppDetail(); break;
-    case "detail-lesson-dialog": openDetailLessonPicker(); break;
+    case "detail-lesson-dialog": openDetailLessonPicker(entry.stepKey); break;
     case "lesson-bundles-dialog":
       openLessonBundles(entry.lessonId);
       if (entry.lessonId) focusLessonBundle(entry.lessonId);
       break;
-    case "lesson-presentation-dialog": openLessonPresentation(entry.lessonId); break;
+    case "lesson-presentation-dialog":
+      if (typeof entry.classId === "string") activeLessonClasses.set(entry.lessonId, entry.classId);
+      openLessonPresentation(entry.lessonId);
+      if (!lessonPresentationDialog.open) requestAnimationFrame(() => backFromDialog(lessonPresentationDialog.id));
+      break;
     case "lesson-backup-dialog":
       if (pendingLessonBackup) showCatalogDialog(lessonBackupDialog);
       else requestAnimationFrame(() => backFromDialog(lessonBackupDialog.id));
@@ -2957,7 +3219,8 @@ function syncCatalogHistory() {
   while (keep < dialogPath.length && keep < wanted.length) {
     const current = dialogPath[keep];
     const next = wanted[keep];
-    if (current.id !== next.id || current.appId !== next.appId || current.lessonId !== next.lessonId) break;
+    if (current.id !== next.id || current.appId !== next.appId || current.lessonId !== next.lessonId
+      || current.classId !== next.classId || current.stepKey !== next.stepKey) break;
     keep++;
   }
   const closing = dialogPath.slice(keep);
@@ -3014,15 +3277,17 @@ window.addEventListener("popstate", syncCatalogHistory);
 window.addEventListener("storage", event => {
   const { key } = event;
   if (key?.startsWith(lessonPrefix)) {
+    renderRecentLesson();
     if (lessonDialog.open && lessonEditor.hidden) renderLessonList();
     if (lessonPresentationDialog.open && key === lessonPrefix + presentedLesson?.id) {
       const lesson = readLessonBundle(key);
-      if (lesson?.steps.length) openLessonPresentation(lesson.id, false);
+      if (lesson?.steps.length && !lesson.archived) openLessonPresentation(lesson.id, false);
       else closeCatalogDialog(lessonPresentationDialog);
     }
     return;
   }
   if (key?.startsWith(lessonClassPrefix) || key?.startsWith(lessonProgressPrefix)) {
+    renderRecentLesson();
     if (lessonDialog.open && lessonEditor.hidden) {
       for (const [lessonId, refresh] of lessonRunRefreshers) {
         const progressKey = lessonProgressKey(lessonId, "");
@@ -3042,6 +3307,7 @@ window.addEventListener("storage", event => {
   pinnedApps = readPins();
   renderQuickApps();
   if (key === null) {
+    renderRecentLesson();
     activeLessonClasses.clear();
     if (lessonDialog.open && lessonEditor.hidden) renderLessonList();
     if (lessonPresentationDialog.open) closeCatalogDialog(lessonPresentationDialog);
@@ -3049,7 +3315,9 @@ window.addEventListener("storage", event => {
   update();
 });
 renderQuickApps();
+renderRecentLesson();
 update();
+loadPublishedCatalogStatus();
 syncCatalogHistory();
 restoreLessonReturn();
 window.addEventListener("pageshow", event => {

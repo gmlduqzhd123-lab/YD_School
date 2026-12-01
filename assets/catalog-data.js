@@ -1847,6 +1847,45 @@ const classroomLessonTemplates = [
       prepMinutes: 5,
       closingMinutes: 5
     }
+  },
+  {
+    name: "초등 3~4학년 수학 마블 복습",
+    steps: ["math-marvel"],
+    plan: {
+      grade: "초등 3~4학년",
+      materials: "전자칠판이나 모둠 기기, 문제 풀이를 적을 종이",
+      directions: "게임 준비에서 3~4학년과 문제 풀이 제한 시간 45초를 고릅니다. 10분 동안 나온 문제를 함께 복습합니다.",
+      closingQuestion: "오늘 푼 문제에서 다시 써 보고 싶은 풀이 방법은 무엇인가요?",
+      assignedMinutes: 10,
+      prepMinutes: 3,
+      closingMinutes: 2
+    }
+  },
+  {
+    name: "초등 5학년 사회 역사 정거장 탐구",
+    steps: ["history"],
+    plan: {
+      grade: "초등 5학년",
+      materials: "탐험할 정거장, 유물을 보고 기록할 기기나 종이",
+      directions: "역사 정거장 한 곳에서 유물을 관찰하고 단서를 모읍니다. 원본 안내의 정거장 1개 예상 시간은 약 20~25분입니다.",
+      closingQuestion: "유물의 어떤 특징이 그 시대를 설명하는 단서가 되었나요?",
+      assignedMinutes: 25,
+      prepMinutes: 5,
+      closingMinutes: 5
+    }
+  },
+  {
+    name: "초등 3~4학년 화재 대피 안전교육",
+    steps: ["fire-safety"],
+    plan: {
+      grade: "초등 3~4학년",
+      materials: "전자칠판 또는 모둠별 기기, 교실에서 대피할 경로",
+      directions: "선생님 도구에서 ‘3분모드 시작’을 누릅니다. 체험 후 우리 교실의 대피 경로를 짚어 봅니다.",
+      closingQuestion: "우리 교실에서 대피할 때 가장 먼저 확인할 것은 무엇인가요?",
+      assignedMinutes: 3,
+      prepMinutes: 3,
+      closingMinutes: 4
+    }
   }
 ];
 

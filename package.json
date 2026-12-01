@@ -2,7 +2,8 @@
   "name": "yd-school",
   "private": true,
   "scripts": {
-    "audit:catalog": "node scripts/audit-catalog.mjs"
+    "audit:catalog": "node scripts/audit-catalog.mjs",
+    "check:classroom": "node scripts/check-classroom-flow.mjs"
   },
   "devDependencies": {
     "jsqr": "1.4.0",

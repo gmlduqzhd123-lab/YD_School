@@ -17,11 +17,11 @@
 <link rel="icon" href="./icons/favicon-32.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="엽떡스쿨">
-<link rel="stylesheet" href="./assets/styles.css?v=45">
+<link rel="stylesheet" href="./assets/styles.css?v=46">
 <script defer src="./ys-install.js?v=2"></script>
 <script defer src="./ys-qr.js?v=2"></script>
-<script defer src="./assets/catalog-data.js?v=14"></script>
-<script defer src="./assets/catalog.js?v=40"></script>
+<script defer src="./assets/catalog-data.js?v=15"></script>
+<script defer src="./assets/catalog.js?v=41"></script>
 </head>
 <body>
 <a class="skip" href="#catalog">앱 검색으로 건너뛰기</a>
@@ -169,6 +169,8 @@
         <button class="secondary" id="lesson-templates-open" type="button" aria-haspopup="dialog" aria-controls="lesson-templates-dialog">수업안 템플릿</button>
         <button class="secondary" id="lesson-import" type="button">가져오기</button>
         <input id="lesson-file" type="file" accept=".json,application/json" hidden>
+        <button class="secondary" id="lesson-backup-import" type="button" aria-controls="lesson-backup-dialog">진행 기록 복원</button>
+        <input id="lesson-backup-file" type="file" accept=".json,application/json" hidden>
       </div>
       <label class="lesson-open-mode" hidden>
         <input id="lesson-open-here" type="checkbox" autocomplete="off"> 현재 탭에서 열기
@@ -212,6 +214,28 @@
         </div>
       </div>
     </form>
+  </div>
+</dialog>
+<dialog id="lesson-presentation-dialog" class="app-dialog" aria-labelledby="lesson-presentation-title">
+  <div class="dialog-header">
+    <div><h2 id="lesson-presentation-title">수업 진행 화면</h2><p id="lesson-presentation-name"></p></div>
+    <div class="detail-actions lesson-presentation-controls">
+      <label class="lesson-open-mode"><input id="lesson-presentation-open-here" type="checkbox" autocomplete="off"> 현재 탭에서 열기</label>
+      <button class="secondary" type="button" id="lesson-presentation-close" autofocus>묶음으로 돌아가기</button>
+    </div>
+  </div>
+  <div id="lesson-presentation-body" class="dialog-body"></div>
+</dialog>
+<dialog id="lesson-backup-dialog" class="app-dialog" aria-labelledby="lesson-backup-title">
+  <div class="dialog-header">
+    <h2 id="lesson-backup-title">진행 기록 복원</h2>
+    <button class="close" type="button" id="lesson-backup-close" aria-label="진행 기록 복원 닫기" autofocus>×</button>
+  </div>
+  <div class="dialog-body">
+    <h3 id="lesson-backup-name"></h3>
+    <ul class="lesson-order shared-lesson-order" id="lesson-backup-classes"></ul>
+    <button class="primary" type="button" id="lesson-backup-restore">이 기록 복원하기</button>
+    <p class="copy-state" id="lesson-backup-status" role="status"></p>
   </div>
 </dialog>
 <dialog id="lesson-templates-dialog" class="app-dialog" aria-labelledby="lesson-templates-title">
@@ -297,6 +321,12 @@
       </form>
       <p class="copy-state lesson-class-status" role="status"></p>
     </div>
+    <div class="lesson-presentation-stage" hidden aria-live="polite" aria-atomic="true">
+      <p class="lesson-presentation-position"></p>
+      <p class="lesson-presentation-app" hidden></p>
+      <h3 class="lesson-presentation-current"></h3>
+      <p class="lesson-presentation-next"></p>
+    </div>
     <p class="lesson-progress" role="status"></p>
     <div class="detail-actions lesson-run-actions">
       <a class="primary" data-lesson-run="next" hidden>다음 앱</a>
@@ -304,7 +334,16 @@
       <a class="primary" data-lesson-run="start">수업 시작</a>
       <button class="primary" type="button" data-lesson-finish hidden>수업 마치기</button>
     </div>
+    <div class="lesson-recovery">
+      <button class="secondary" type="button" data-lesson-undo hidden>이전 단계로 되돌리기</button>
+      <button class="secondary lesson-presentation-open" type="button" aria-haspopup="dialog" aria-controls="lesson-presentation-dialog">수업 진행 화면</button>
+      <p class="copy-state lesson-recovery-status" role="status"></p>
+    </div>
     <div class="lesson-student">
+      <figure class="lesson-presentation-qr" hidden>
+        <figcaption>학생 입장 QR</figcaption>
+        <img alt="학생용 링크 QR 코드" width="360" height="360">
+      </figure>
       <div class="detail-actions lesson-student-actions" hidden>
         <button class="secondary lesson-copy-student" type="button">학생용 링크 복사</button>
         <button class="secondary lesson-show-qr" type="button" aria-haspopup="dialog" aria-controls="lesson-qr-dialog">QR 띄우기</button>

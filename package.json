@@ -1,0 +1,12 @@
+{
+  "name": "yd-school",
+  "private": true,
+  "scripts": {
+    "audit:catalog": "node scripts/audit-catalog.mjs"
+  },
+  "devDependencies": {
+    "jsqr": "1.4.0",
+    "playwright": "1.65.1",
+    "pngjs": "7.0.0"
+  }
+}

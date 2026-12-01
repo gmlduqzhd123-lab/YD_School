@@ -1642,13 +1642,27 @@ const classroomPlanning = {
       label: "미션 1개 · 3~4학년 약 10~20분 / 5~6학년 약 15~25분",
       source: "https://reading-blush-zeta.vercel.app/missions",
       activities: [
-        { id: "empathy-34-question", name: "그때 어떤 마음이었을까?", timeLabel: "약 10분", maxMinutes: 10, grades: ["3", "4"] },
-        { id: "courage-34-writing", name: "주인공에게 보내는 응원 편지", timeLabel: "약 15분", maxMinutes: 15, grades: ["3", "4"] },
-        { id: "courage-34-revision", name: "응원 편지를 한 번 더!", timeLabel: "약 20분", maxMinutes: 20, grades: ["3", "4"] },
-        { id: "courage-56-question", name: "용기와 무모함의 갈림길", timeLabel: "약 15분", maxMinutes: 15, grades: ["5", "6"] },
-        { id: "courage-56-writing", name: "내가 생각하는 진짜 용기", timeLabel: "약 25분", maxMinutes: 25, grades: ["5", "6"] }
+        { id: "empathy-34-question", name: "그때 어떤 마음이었을까?", maxMinutes: 10, grades: ["3", "4"] },
+        { id: "courage-34-writing", name: "주인공에게 보내는 응원 편지", maxMinutes: 15, grades: ["3", "4"] },
+        { id: "courage-34-revision", name: "응원 편지를 한 번 더!", maxMinutes: 20, grades: ["3", "4"] },
+        { id: "courage-56-question", name: "용기와 무모함의 갈림길", maxMinutes: 15, grades: ["5", "6"] },
+        { id: "courage-56-writing", name: "내가 생각하는 진짜 용기", maxMinutes: 25, grades: ["5", "6"] },
+        { id: "courage-34-question", name: "작은 용기를 찾아라!", maxMinutes: 10, grades: ["3", "4"] },
+        { id: "courage-56-revision", name: "다른 생각을 만나 더 단단해진 글", maxMinutes: 25, grades: ["5", "6"] },
+        { id: "empathy-34-writing", name: "다른 인물의 하루 일기", maxMinutes: 15, grades: ["3", "4"] },
+        { id: "empathy-34-revision", name: "마음이 더 잘 보이는 일기", maxMinutes: 20, grades: ["3", "4"] },
+        { id: "empathy-56-question", name: "같은 사건, 서로 다른 이야기", maxMinutes: 15, grades: ["5", "6"] },
+        { id: "empathy-56-writing", name: "동의하지 않아도 이해할 수 있을까?", maxMinutes: 25, grades: ["5", "6"] },
+        { id: "empathy-56-revision", name: "단정 대신 근거로 말하기", maxMinutes: 25, grades: ["5", "6"] },
+        { id: "fairness-34-question", name: "모두에게 똑같으면 공평할까?", maxMinutes: 10, grades: ["3", "4"] },
+        { id: "fairness-34-writing", name: "책 속 마을의 새 약속", maxMinutes: 15, grades: ["3", "4"] },
+        { id: "fairness-34-revision", name: "놓친 친구가 없는 약속", maxMinutes: 20, grades: ["3", "4"] },
+        { id: "fairness-56-question", name: "규칙은 누구를 위한 걸까?", maxMinutes: 15, grades: ["5", "6"] },
+        { id: "fairness-56-writing", name: "더 공정한 선택을 제안해요", maxMinutes: 25, grades: ["5", "6"] },
+        { id: "fairness-56-revision", name: "반대 의견까지 담은 제안서", maxMinutes: 25, grades: ["5", "6"] }
       ].map(activity => ({
         ...activity,
+        timeLabel: `약 ${activity.maxMinutes}분`,
         url: `https://reading-blush-zeta.vercel.app/missions/${activity.id}`
       }))
     }
@@ -1689,6 +1703,11 @@ const classroomPlanning = {
       label: "초등 1~6학년 · 양궁 활동 기준",
       values: elementaryGrades,
       source: "https://gmlduqzhd123-lab.github.io/Asian-Game/"
+    },
+    duration: {
+      label: "수업 흐름 타이머 · 40분",
+      source: "https://gmlduqzhd123-lab.github.io/Asian-Game/",
+      activities: [{ name: "수업 흐름 타이머", maxMinutes: 40 }]
     }
   },
   history: {
@@ -1755,6 +1774,13 @@ const classroomPlanning = {
       label: "초등 1~6학년 · 학년군 선택",
       values: elementaryGrades,
       source: "https://gmlduqzhd123-lab.github.io/Math-Marvel/"
+    },
+    duration: {
+      label: "문제 풀이 제한 시간 · 20·30·45초 선택",
+      source: "https://gmlduqzhd123-lab.github.io/Math-Marvel/",
+      activities: [20, 30, 45].map(seconds => ({
+        name: "문제 풀이 제한 시간", timeLabel: `${seconds}초`, maxMinutes: seconds / 60
+      }))
     }
   },
   "everything-class": {
@@ -1762,6 +1788,14 @@ const classroomPlanning = {
       label: "초등 1~6학년 · 수업 영상 자료",
       values: elementaryGrades,
       source: "https://github.com/gmlduqzhd123-lab/Everything-Class#readme"
+    },
+    duration: {
+      label: "수업 영상 길이 · 3분 이하 / 3분 초과~10분",
+      source: "https://gmlduqzhd123-lab.github.io/Everything-Class/",
+      activities: [
+        { name: "짧은 수업 영상", timeLabel: "3분 이하", maxMinutes: 3 },
+        { name: "수업 영상", timeLabel: "3분 초과~10분", maxMinutes: 10 }
+      ]
     }
   },
   "teacher-test": {

@@ -312,6 +312,17 @@ body:has(dialog[open]) { overflow: hidden; }
 .lesson-preparation-list li { padding: .5rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .lesson-preparation-list p { margin: .2rem 0; color: var(--muted); font-size: .85rem; }
 .lesson-preparation-list .detail-actions:has(a:not([hidden])) { margin-top: .35rem; }
+.lesson-preparation-tools, .lesson-preparation-checks { padding: 0 .65rem .55rem; }
+.lesson-preparation-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .55rem; padding-bottom: .45rem; }
+.lesson-preparation-tools:has([hidden] + [hidden]) { display: none; }
+.lesson-qr-cache-status, .lesson-preparation-count { margin: 0; color: var(--brick-dark); font-size: .86rem; font-weight: 780; }
+.lesson-preparation-checks ul { padding: 0; margin: .25rem 0 .4rem; list-style: none; }
+.lesson-preparation-checks label { display: flex; gap: .45rem; align-items: center; min-height: 44px; line-height: 1.45; overflow-wrap: anywhere; }
+.lesson-preparation-checks input { flex: none; width: 1.1rem; height: 1.1rem; accent-color: var(--brick); }
+.lesson-session-history { margin: .45rem 0; border: 1px solid var(--line); border-radius: 8px; }
+.lesson-session-history ul { margin: 0; padding: 0 .7rem .55rem 1.6rem; }
+.lesson-session-history li { margin-top: .35rem; overflow-wrap: anywhere; }
+.lesson-session-history time { font-weight: 750; }
 .lesson-run { padding: .55rem; border-radius: 8px; background: #f6eee2; }
 .lesson-classes { margin-bottom: .55rem; padding-bottom: .55rem; border-bottom: 1px solid var(--line); }
 .lesson-class-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: .45rem; }
@@ -340,6 +351,10 @@ body:has(dialog[open]) { overflow: hidden; }
 .lesson-presentation-app { margin: 0 0 .3rem; color: var(--muted); font-weight: 750; overflow-wrap: anywhere; }
 .lesson-presentation-current { margin: 0; font-size: clamp(1.6rem, 3.3vw, 3.3rem); line-height: 1.22; overflow-wrap: anywhere; }
 .lesson-presentation-next { margin: .75rem 0 0; font-size: clamp(1rem, 1.8vw, 1.28rem); color: var(--muted); overflow-wrap: anywhere; }
+.lesson-timer { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .65rem; padding: .5rem .65rem; border: 1px solid var(--line); border-radius: 9px; background: #fff; }
+.lesson-timer-label { margin: 0; font-weight: 750; }
+.lesson-timer-time { color: var(--brick-dark); font-size: clamp(1.6rem, 3vw, 2.3rem); font-variant-numeric: tabular-nums; font-weight: 850; line-height: 1; }
+.lesson-timer-status:not(:empty) { flex-basis: 100%; margin-top: 0; }
 #lesson-presentation-body .lesson-student {
   display: grid; justify-items: center; gap: .65rem; align-self: start; margin: 0; padding: clamp(.7rem, 2vw, 1.3rem);
   border: 1px solid var(--line); border-radius: 12px; background: #fff;

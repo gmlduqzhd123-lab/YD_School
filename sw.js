@@ -1,13 +1,54 @@
-// 엽떡스쿨 오프라인 지원 — 같은 주소(github.io)의 다른 엽쌤 앱과 캐시 저장소를 같이 쓰므로 내 접두어 캐시만 지운다
-// 네트워크 우선이라 앱 목록을 고치면 바로 보인다. 큰 미리보기 그림(previews-hd)은 저장하지 않는다.
-const CACHE = 'yd-school-v1';
-const CACHE_PREFIX = 'yd-school-v';
-const CORE = ['./', './index.html', './manifest.webmanifest', './ys-install.js?v=2', './ys-qr.js?v=2', './qr.svg', './icons/icon-192.png'];
-self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())));
-self.addEventListener('activate', e => e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith(CACHE_PREFIX) && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
-self.addEventListener('fetch', e => {
-  const req = e.request, url = new URL(req.url);
-  if (req.method !== 'GET' || url.origin !== location.origin || url.pathname.includes('/previews-hd/')) return;
-  e.respondWith(fetch(req).then(res => { if (res.ok) { const c = res.clone(); caches.open(CACHE).then(x => x.put(req, c)); } return res; })
-    .catch(() => caches.match(req).then(hit => hit || (req.mode === 'navigate' ? caches.match('./index.html') : undefined))));
+// 엽떡스쿨 오프라인 캐시. 같은 도메인의 다른 앱 캐시는 유지한다.
+const CACHE = "yd-school-v2";
+const CACHE_PREFIX = "yd-school-v";
+const QR_CACHE = "yd-school-lesson-qr";
+const SCOPE = new URL(self.registration.scope);
+const CORE = ["./", "./manifest.webmanifest", "./ys-install.js?v=2", "./ys-qr.js?v=2", "./qr.svg", "./icons/icon-192.png"];
+
+self.addEventListener("install", event => event.waitUntil((async () => {
+  const index = new URL("./index.html", SCOPE);
+  const response = await fetch(index, { cache: "reload" });
+  if (!response.ok) throw new Error("Could not cache index.html");
+  const html = await response.clone().text();
+  const scriptsAndStyles = [...html.matchAll(/(?:href|src)="(\.\/assets\/[^"/?]+\.(?:css|js)(?:\?[^"]*)?)"/g)]
+    .map(([, path]) => path);
+  const cache = await caches.open(CACHE);
+  await cache.addAll([...new Set([...CORE, ...scriptsAndStyles])].map(path =>
+    new Request(new URL(path, SCOPE), { cache: "reload" })));
+  await cache.put(index, response);
+  await self.skipWaiting();
+})()));
+
+self.addEventListener("activate", event => event.waitUntil((async () => {
+  const keys = await caches.keys();
+  await Promise.all(keys.filter(key => key.startsWith(CACHE_PREFIX) && key !== CACHE).map(key => caches.delete(key)));
+  await self.clients.claim();
+})()));
+
+self.addEventListener("fetch", event => {
+  const request = event.request;
+  const url = new URL(request.url);
+  if (request.method !== "GET" || url.origin !== SCOPE.origin || !url.pathname.startsWith(SCOPE.pathname)
+    || url.pathname.includes("/previews-hd/")) return;
+  const isQR = /\/assets\/qr-[^/]+\.png$/.test(url.pathname);
+  event.respondWith((async () => {
+    let response;
+    try {
+      response = await fetch(request);
+    } catch {
+      const savedQR = isQR && await (await caches.open(QR_CACHE)).match(request);
+      return savedQR || await caches.match(request)
+        || (request.mode === "navigate" && await caches.match(new URL("./index.html", SCOPE)))
+        || Response.error();
+    }
+    if (response.ok) {
+      try {
+        const target = await caches.open(isQR ? QR_CACHE : CACHE);
+        await target.put(request, response.clone());
+      } catch {
+        // The online response is still usable if the cache is full.
+      }
+    }
+    return response;
+  })());
 });

@@ -28,6 +28,7 @@ const defaultLessonClassName = "기본 진행";
 const lessonOpenHereKey = "yeoptteok-school-lesson-open-here";
 const lessonFileFormat = "yeoptteok-school-lesson";
 const lessonBackupFormat = "yeoptteok-school-lesson-progress";
+const lessonLibraryBackupFormat = "yeoptteok-school-lesson-library";
 const lessonLinkLimit = 4096;
 const hosted = location.protocol === "https:" || location.protocol === "http:";
 
@@ -152,6 +153,7 @@ const lessonBackupImport = document.querySelector("#lesson-backup-import");
 const lessonBackupFile = document.querySelector("#lesson-backup-file");
 const lessonBackupStatus = document.querySelector("#lesson-backup-status");
 const lessonBackupRestore = document.querySelector("#lesson-backup-restore");
+const lessonLibraryBackup = document.querySelector("#lesson-library-backup");
 const lessonTemplatesDialog = document.querySelector("#lesson-templates-dialog");
 const lessonTemplatesList = document.querySelector("#lesson-templates-list");
 const lessonTemplatesStatus = document.querySelector("#lesson-templates-status");
@@ -578,6 +580,7 @@ function storeLessonBundle(name, steps, original = null, plan = original?.plan ?
   const archived = original && (readLessonBundle(lessonPrefix + id)?.archived ?? original.archived);
   localStorage.setItem(lessonPrefix + id, JSON.stringify({ ...lessonPayload(name, steps, plan), createdAt,
     ...(archived && { archived: true }) }));
+  prepareLessonQRCodes(lessonQRCodeSources({ steps }));
   renderRecentLesson();
   return id;
 }
@@ -829,34 +832,39 @@ function downloadLessonFile(prefix, name, documentData) {
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 
-function parseLessonFile(text) {
+function parseLessonFile(text, allowEmpty = false) {
   let data;
   try {
     data = JSON.parse(text.replace(/^\uFEFF/, ""));
   } catch {
     throw new Error("파일 내용을 읽을 수 없어요. 엽떡스쿨에서 내보낸 파일을 선택하세요.");
   }
-  if (data?.format === lessonBackupFormat) throw new Error("진행 기록 복원에서 이 백업 파일을 선택하세요.");
+  if (data?.format === lessonBackupFormat || data?.format === lessonLibraryBackupFormat) {
+    throw new Error("진행 기록 복원에서 이 백업 파일을 선택하세요.");
+  }
   if (data?.format !== lessonFileFormat || (data.version !== 1 && data.version !== 2)) {
     throw new Error("지원하는 엽떡스쿨 수업 묶음 파일을 선택하세요.");
   }
   const name = typeof data.name === "string" ? data.name.trim() : "";
   const keys = data.version === 1 ? data.appIds : data.steps;
-  if (!name || name.length > lessonName.maxLength || !Array.isArray(keys) || !keys.length
+  if (!name || name.length > lessonName.maxLength || !Array.isArray(keys) || (!allowEmpty && !keys.length)
     || !keys.every(key => typeof key === "string" && key.trim())) {
     throw new Error(data.version === 1 ? "묶음 이름이나 앱 순서가 잘못된 파일이에요." : "묶음 이름이나 실행 순서가 잘못된 파일이에요.");
   }
   const unique = [...new Set(keys)];
   const resolved = (data.version === 1 ? unique.map(resolveLessonAppId) : unique.map(key => resolveLessonStep(key)?.key)).filter(Boolean);
-  if (!resolved.length) throw new Error(data.version === 1
+  if (!allowEmpty && !resolved.length) throw new Error(data.version === 1
     ? "이 파일에서 현재 사용할 수 있는 앱을 찾지 못했어요." : "이 파일에서 현재 사용할 수 있는 앱이나 활동을 찾지 못했어요.");
   return { name, steps: [...new Set(resolved)], plan: data.version === 2 ? normalizeLessonPlan(data.plan) : null,
     unavailable: unique.length - resolved.length, version: data.version };
 }
 
-function findMatchingLesson({ name, steps, plan }) {
-  return readLessonBundles().find(lesson => lesson.name === name
-    && sameLessonSteps(lesson.steps, steps) && JSON.stringify(lesson.plan) === JSON.stringify(plan));
+function sameLessonDocument(lesson, { name, steps, plan }) {
+  return lesson.name === name && sameLessonSteps(lesson.steps, steps) && JSON.stringify(lesson.plan) === JSON.stringify(plan);
+}
+
+function findMatchingLesson(document) {
+  return readLessonBundles().find(lesson => sameLessonDocument(lesson, document));
 }
 
 function storeImportedLesson({ name, steps, plan }) {
@@ -869,13 +877,36 @@ function storeImportedLesson({ name, steps, plan }) {
   }
 }
 
-function exportLessonBackup(lesson) {
+function lessonProgressBackup(lesson) {
   const classes = readLessonClasses(lesson);
-  downloadLessonFile("엽떡스쿨-진행기록", lesson.name, {
+  return {
     format: lessonBackupFormat, version: 1, lesson: lessonDocument(lesson),
     selectedClass: selectedLessonClass(lesson.id, classes).id,
-    classes: classes.map(entry => ({ name: entry.id ? entry.name : null, progress: entry.progress }))
-  });
+    classes: classes.map(entry => ({
+      name: entry.id ? entry.name : null,
+      progress: entry.progress,
+      checklist: readLessonChecklist(lesson.id, entry.id)
+    })),
+    sessions: readCompletedLessonSessions(lesson, classes)
+  };
+}
+
+function exportLessonBackup(lesson) {
+  downloadLessonFile("엽떡스쿨-진행기록", lesson.name, lessonProgressBackup(lesson));
+}
+
+function exportLessonLibraryBackup() {
+  const bundles = readLessonBundles().map(lesson => ({
+    ...lessonProgressBackup(lesson),
+    sourceId: lesson.id,
+    archived: lesson.archived
+  }));
+  if (!bundles.length) {
+    lessonListStatus.textContent = "백업할 수업 묶음이 없어요.";
+    return;
+  }
+  const date = new Intl.DateTimeFormat("sv-SE", { dateStyle: "short", timeZone: "Asia/Seoul" }).format(new Date());
+  downloadLessonFile("엽떡스쿨-전체백업", date, { format: lessonLibraryBackupFormat, version: 1, bundles });
 }
 
 function parseLessonBackup(text) {
@@ -885,10 +916,21 @@ function parseLessonBackup(text) {
   } catch {
     throw new Error("진행 기록 백업 파일을 읽을 수 없어요.");
   }
+  const library = data?.format === lessonLibraryBackupFormat;
+  if (library && (data.version !== 1 || !Array.isArray(data.bundles) || !data.bundles.length)) {
+    throw new Error("엽떡스쿨에서 저장한 전체 백업 파일을 선택하세요.");
+  }
+  const bundles = (library ? data.bundles : [data]).map(item => parseLessonProgressBackup(item, library));
+  const sourceIds = bundles.map(item => item.sourceId).filter(Boolean);
+  if (new Set(sourceIds).size !== sourceIds.length) throw new Error("백업 파일에 같은 묶음이 중복돼 있어요.");
+  return { library, bundles };
+}
+
+function parseLessonProgressBackup(data, library) {
   if (data?.format !== lessonBackupFormat || data.version !== 1 || !data.lesson || !Array.isArray(data.classes) || !data.classes.length) {
     throw new Error("엽떡스쿨의 진행 기록 백업 파일을 선택하세요.");
   }
-  const lesson = parseLessonFile(JSON.stringify(data.lesson));
+  const lesson = parseLessonFile(JSON.stringify(data.lesson), library);
   const ids = new Set();
   const classes = data.classes.map(row => {
     const name = typeof row?.name === "string" ? cleanLessonClassName(row.name) : defaultLessonClassName;
@@ -898,54 +940,81 @@ function parseLessonBackup(text) {
       throw new Error("백업 파일의 반 이름을 확인하세요.");
     }
     ids.add(id);
+    const checklist = normalizeLessonChecklist(row.checklist);
+    if (row.checklist != null && !checklist) throw new Error("백업 파일의 준비 체크리스트를 확인하세요.");
     const saved = row.progress;
-    if (saved === null) return { id, name, progress: null };
+    if (saved === null) return { id, name, progress: null, checklist };
     if (!Number.isSafeInteger(saved?.updatedAt) || saved.updatedAt < 0
       || (saved.stepKey !== null && typeof saved.stepKey !== "string")) {
       throw new Error("백업 파일의 진행 기록을 확인하세요.");
     }
     const record = { ...saved, completedStepKeys: lesson.unavailable ? [] : lesson.steps };
-    return { id, name, progress: normalizeLessonProgress(lesson, record) };
+    return { id, name, progress: normalizeLessonProgress(lesson, record), checklist };
   });
-  return { lesson, classes, selectedClass: ids.has(data.selectedClass) ? data.selectedClass : "" };
+  const history = data.sessions ?? [];
+  if (!Array.isArray(history) || history.some(item => !normalizeCompletedLessonSession(item))) {
+    throw new Error("백업 파일의 완료한 차시 기록을 확인하세요.");
+  }
+  return {
+    lesson,
+    classes,
+    sessions: mergeCompletedLessonSessions(history, classes.map(entry => completedLessonSession(entry, entry.progress))),
+    selectedClass: ids.has(data.selectedClass) ? data.selectedClass : "",
+    sourceId: library && typeof data.sourceId === "string" && /^[\w-]{1,128}$/.test(data.sourceId) ? data.sourceId : null,
+    archived: library && data.archived === true
+  };
+}
+
+function stageLessonRestore(backup, previous, id, writes) {
+  const lesson = previous ?? { ...backup.lesson, id, createdAt: Date.now(), archived: backup.archived };
+  const current = new Map(readLessonClasses(lesson).map(entry => [entry.id, entry]));
+  for (const { id: classId, name, progress, checklist } of backup.classes) {
+    const existing = current.get(classId);
+    if (classId && !existing) writes.set(lessonClassKeyPrefix(lesson.id) + classId, name);
+    if (progress && (!existing?.progress || progress.updatedAt > existing.progress.updatedAt)) {
+      writes.set(lessonProgressKey(lesson.id, classId), JSON.stringify(lessonProgressRecord(lesson, progress)));
+    }
+    const currentChecklist = readLessonChecklist(lesson.id, classId);
+    if (checklist && (!currentChecklist || checklist.updatedAt > currentChecklist.updatedAt)) {
+      writes.set(lessonClassDataKey(lessonChecklistPrefix, lesson.id, classId), JSON.stringify(checklist));
+    }
+  }
+  const history = mergeCompletedLessonSessions(readCompletedLessonSessions(lesson, [...current.values()]), backup.sessions);
+  if (history.length) writes.set(lessonSessionHistoryPrefix + lesson.id, JSON.stringify(history));
+  if (!previous) {
+    writes.set(lessonClassChoicePrefix + lesson.id, backup.selectedClass);
+    writes.set(lessonPrefix + lesson.id, JSON.stringify({ ...lessonPayload(lesson.name, lesson.steps, lesson.plan),
+      createdAt: lesson.createdAt, ...(lesson.archived && { archived: true }) }));
+  }
+  return lesson;
 }
 
 function restoreLessonBackup(backup) {
-  const previous = findMatchingLesson(backup.lesson);
-  const lesson = previous ?? { ...backup.lesson, id: crypto.randomUUID(), createdAt: Date.now() };
-  const current = new Map(readLessonClasses(lesson).map(entry => [entry.id, entry]));
+  const existing = readLessonBundles();
+  const existingById = new Map(existing.map(lesson => [lesson.id, lesson]));
+  const occupied = new Set(existingById.keys());
+  const reserved = new Set();
+  for (const item of backup.bundles) {
+    const lesson = existingById.get(item.sourceId);
+    if (lesson && sameLessonDocument(lesson, item.lesson)) reserved.add(lesson.id);
+  }
+  const claimed = new Set();
   const writes = new Map();
-  for (const { id, name, progress } of backup.classes) {
-    const existing = current.get(id);
-    if (id && !existing) writes.set(lessonClassKeyPrefix(lesson.id) + id, name);
-    if (progress && (!existing?.progress || progress.updatedAt > existing.progress.updatedAt)) {
-      writes.set(lessonProgressKey(lesson.id, id), JSON.stringify(lessonProgressRecord(lesson, progress)));
-    }
-  }
-  if (!previous) {
-    writes.set(lessonClassChoicePrefix + lesson.id, backup.selectedClass);
-    writes.set(lessonPrefix + lesson.id, JSON.stringify({ ...lessonPayload(lesson.name, lesson.steps, lesson.plan), createdAt: lesson.createdAt }));
-  }
-  const applied = [];
+  const restored = backup.bundles.map(item => {
+    const previous = reserved.has(item.sourceId) ? existingById.get(item.sourceId)
+      : existing.find(lesson => !reserved.has(lesson.id) && !claimed.has(lesson.id) && sameLessonDocument(lesson, item.lesson));
+    const id = previous?.id ?? (item.sourceId && !occupied.has(item.sourceId) ? item.sourceId : crypto.randomUUID());
+    occupied.add(id);
+    claimed.add(id);
+    return stageLessonRestore(item, previous, id, writes);
+  });
   try {
-    for (const [key, value] of writes) {
-      const before = localStorage.getItem(key);
-      localStorage.setItem(key, value);
-      applied.push({ key, before, value });
-    }
+    writeLessonStorageGroup(writes);
   } catch {
-    for (const { key, before, value } of applied.reverse()) {
-      try {
-        if (localStorage.getItem(key) !== value) continue;
-        if (before === null) localStorage.removeItem(key);
-        else localStorage.setItem(key, before);
-      } catch {
-        // Other keys can still be recovered if one write is unavailable.
-      }
-    }
     throw new Error("브라우저 저장 공간을 사용할 수 없어 진행 기록을 복원하지 못했어요.");
   }
-  return lesson.id;
+  prepareSavedLessonQRCodes();
+  return (restored.find(lesson => !lesson.archived) ?? restored[0]).id;
 }
 
 function lessonShareURL(lesson) {
@@ -1100,10 +1169,19 @@ function bindLessonStudentShare(run, presenting) {
   };
 }
 
-function makeLessonPreparation(appIds) {
+function makeLessonPreparation(lesson) {
   const preparation = lessonPreparationTemplate.content.firstElementChild.cloneNode(true);
-  const list = preparation.querySelector("ol");
+  const list = preparation.querySelector(".lesson-preparation-list");
+  const checks = preparation.querySelector(".lesson-preparation-checks");
+  const checkStatus = checks.querySelector(".lesson-preparation-count");
+  const reset = checks.querySelector(".lesson-preparation-reset");
+  const qrStatus = preparation.querySelector(".lesson-qr-cache-status");
+  const qrRetry = preparation.querySelector(".lesson-qr-cache-retry");
+  const sources = lessonQRCodeSources(lesson);
+  const appIds = new Set(lesson.steps.map(key => resolveLessonStep(key).app.id));
   const teacherSetup = usageConditions.find(({ key }) => key === "teacher-setup")?.apps ?? {};
+  const tasks = [["devices", "수업 기기 준비 확인"]];
+  if (lesson.plan?.materials) tasks.push([`materials:${lesson.plan.materials}`, "수업 계획의 준비물 확인"]);
   for (const id of appIds) {
     const app = byId.get(id);
     const item = lessonPreparationItemTemplate.content.firstElementChild.cloneNode(true);
@@ -1119,6 +1197,8 @@ function makeLessonPreparation(appIds) {
     teacher.hidden = !teacherNote;
     const studentLink = studentURL(app);
     item.querySelector(".lesson-preparation-student").textContent = studentLink ? `학생 입장 · ${app.studentNote}` : "학생용 링크 미등록";
+    if (teacherNote) tasks.push([`teacher:${id}:${teacherNote}`, `${app.title} 교사 준비 확인`]);
+    if (studentLink) tasks.push([`student:${id}:${app.studentNote}`, `${app.title} 학생 입장 안내 확인`]);
     for (const [selector, url, label] of [
       [".lesson-preparation-link", studentLink, "학생용 링크 열기"],
       [".lesson-preparation-source", info?.preparation?.source, "교사 준비 안내"]
@@ -1130,10 +1210,95 @@ function makeLessonPreparation(appIds) {
     }
     list.append(item);
   }
-  return preparation;
+  let selected;
+  let request = 0;
+
+  async function refreshQRs(force = false) {
+    if (!sources.length) return;
+    const active = ++request;
+    qrStatus.hidden = false;
+    qrStatus.textContent = "QR 저장 확인 중";
+    qrRetry.hidden = true;
+    const { saved, total } = await prepareLessonQRCodes(sources, force);
+    if (active !== request) return;
+    qrStatus.textContent = saved === total ? `오프라인 QR 저장 완료 · ${saved}/${total}개`
+      : `오프라인 QR 준비 · ${saved}/${total}개 저장됨`;
+    qrRetry.hidden = saved === total;
+  }
+
+  const inputs = lesson.archived ? [] : tasks.map(([key, text]) => {
+    const item = document.createElement("li");
+    const label = document.createElement("label");
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.value = key;
+    label.append(input, document.createTextNode(text));
+    item.append(label);
+    checks.querySelector("ul").append(item);
+    input.addEventListener("change", () => saveChecks(input));
+    return input;
+  });
+
+  function refresh(entry) {
+    if (lesson.archived) return;
+    selected = entry;
+    const checked = new Set(readLessonChecklist(lesson.id, selected.id)?.checked ?? []);
+    for (const input of inputs) input.checked = checked.has(input.value);
+    const done = inputs.filter(input => input.checked).length;
+    checkStatus.textContent = `${selected.name} · 준비 ${done}/${inputs.length}개`;
+    checks.hidden = false;
+    reset.disabled = !done;
+  }
+
+  function saveChecks(changed) {
+    if (!selected) return;
+    const checked = new Set(readLessonChecklist(lesson.id, selected.id)?.checked ?? []);
+    if (!changed) checked.clear();
+    else if (changed.checked) checked.add(changed.value);
+    else checked.delete(changed.value);
+    try {
+      localStorage.setItem(lessonClassDataKey(lessonChecklistPrefix, lesson.id, selected.id),
+        JSON.stringify({ updatedAt: Date.now(), checked: [...checked] }));
+      refresh(selected);
+    } catch {
+      refresh(selected);
+      checkStatus.textContent = "브라우저 저장 공간을 사용할 수 없어 준비 상태를 저장하지 못했어요.";
+    }
+  }
+
+  reset.addEventListener("click", () => saveChecks());
+  qrRetry.addEventListener("click", () => refreshQRs(true));
+  preparation.addEventListener("toggle", () => {
+    if (preparation.open) refreshQRs();
+  });
+  refreshQRs();
+  return { element: preparation, refresh };
 }
 
-function makeLessonRun(lesson, classes, selectedClass, { order, completion, presenting = false } = {}) {
+function makeLessonSessionHistory(lesson) {
+  const details = document.createElement("details");
+  details.className = "lesson-session-history";
+  const summary = document.createElement("summary");
+  const list = document.createElement("ul");
+  list.setAttribute("aria-label", "완료한 차시 기록");
+  details.append(summary, list);
+  const date = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Seoul" });
+  return { element: details, refresh(classes) {
+    const sessions = readCompletedLessonSessions(lesson, classes);
+    details.hidden = !sessions.length;
+    summary.textContent = `완료한 차시 ${sessions.length}개`;
+    list.replaceChildren(...sessions.map(session => {
+      const item = document.createElement("li");
+      const time = document.createElement("time");
+      time.dateTime = new Date(session.completedAt).toISOString();
+      time.textContent = date.format(new Date(session.completedAt));
+      item.append(time, ` · ${session.className ?? defaultLessonClassName} · ${session.lastActivity}`);
+      return item;
+    }));
+  } };
+}
+
+function makeLessonRun(lesson, classes, selectedClass, { order, completion, preparation, sessionHistory, presenting = false } = {}) {
   const run = lessonRunTemplate.content.firstElementChild.cloneNode(true);
   const status = run.querySelector(".lesson-progress");
   const classSelect = run.querySelector(".lesson-class-select");
@@ -1157,6 +1322,7 @@ function makeLessonRun(lesson, classes, selectedClass, { order, completion, pres
   const { steps } = lesson;
   const orderLinks = order ? [...order.querySelectorAll("a")] : [];
   const updateStudentShare = bindLessonStudentShare(run, presenting);
+  const showTimer = presenting ? makeLessonTimer(run, lesson) : null;
   let progress = selectedClass.progress;
   let saveFailed = false;
   let recoveryMessage = "";
@@ -1181,6 +1347,9 @@ function makeLessonRun(lesson, classes, selectedClass, { order, completion, pres
     const index = steps.indexOf(progress?.stepKey);
     const started = index >= 0;
     const completed = Boolean(progress?.completedAt);
+    preparation?.refresh(selectedClass);
+    sessionHistory?.refresh(classes);
+    showTimer?.(selectedClass.id, started ? steps[index] : steps[0], completed);
     const hasNext = !completed && started && index + 1 < steps.length;
     const canFinish = started && !hasNext && !completed;
     start.hidden = started && !completed;
@@ -1203,7 +1372,7 @@ function makeLessonRun(lesson, classes, selectedClass, { order, completion, pres
     const position = completed ? `수업 완료 · ${lessonStepCount(steps)}` : `${stage} · ${lessonStepTitle(current)}`;
     const failure = completed ? "완료 상태를 저장하지 못했어요." : "진행 단계를 저장하지 못했어요.";
     status.textContent = saveFailed ? `${position} · ${failure}` : position;
-    recoveryStatus.textContent = presenting && saveFailed ? failure : recoveryMessage;
+    recoveryStatus.textContent = recoveryMessage || (presenting && saveFailed ? failure : "");
     if (completion) {
       completion.textContent = selectedClass.id ? `${selectedClass.name} 수업 완료` : "수업 완료";
       completion.hidden = !completed;
@@ -1299,17 +1468,34 @@ function makeLessonRun(lesson, classes, selectedClass, { order, completion, pres
   });
 
   function saveProgress(value) {
-    progress = value;
+    const stored = readLessonProgress(lesson, selectedClass.id);
+    const old = progress;
+    if (value.completedAt && stored?.completedAt) value = stored;
+    const completed = [completedLessonSession(selectedClass, stored), completedLessonSession(selectedClass, old),
+      completedLessonSession(selectedClass, value)].filter(Boolean);
+    const key = lessonProgressKey(lesson.id, selectedClass.id);
     try {
-      const record = lessonProgressRecord(lesson, progress);
-      localStorage.setItem(lessonProgressKey(lesson.id, selectedClass.id), JSON.stringify(record));
-      selectedClass.progress = progress;
+      const record = JSON.stringify(lessonProgressRecord(lesson, value));
+      if (completed.length) {
+        const sessions = mergeCompletedLessonSessions(readCompletedLessonSessions(lesson, classes), completed);
+        writeLessonStorageGroup(new Map([[lessonSessionHistoryPrefix + lesson.id, JSON.stringify(sessions)], [key, record]]));
+      } else localStorage.setItem(key, record);
+      if (value.completedAt || old?.completedAt || (old?.stepKey && value.stepKey !== old.stepKey)) {
+        clearLessonTimer(lesson.id, selectedClass.id);
+      }
+      progress = selectedClass.progress = value;
       saveFailed = false;
       renderRecentLesson();
     } catch {
       saveFailed = true;
+      if (completed.length) {
+        recoveryMessage = "브라우저 저장 공간을 사용할 수 없어 완료한 차시를 보관하지 못했어요.";
+        return false;
+      }
+      progress = value;
     }
     if (history.state?.lessonReturn?.lessonId === lesson.id) rememberReturn();
+    return true;
   }
 
   function rememberReturn() {
@@ -1322,7 +1508,11 @@ function makeLessonRun(lesson, classes, selectedClass, { order, completion, pres
     if (!stepKey || event.defaultPrevented) return;
     recoveryMessage = "";
     if (trigger === start || (!progress?.completedAt && (stepKey !== progress?.stepKey || saveFailed))) {
-      saveProgress({ stepKey, updatedAt: Date.now() });
+      if (!saveProgress({ stepKey, updatedAt: Date.now() })) {
+        event.preventDefault();
+        renderProgress();
+        return;
+      }
     }
     if (trigger.target === "_self" && event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
       rememberReturn();
@@ -1340,17 +1530,19 @@ function makeLessonRun(lesson, classes, selectedClass, { order, completion, pres
     link.addEventListener("click", recordProgress);
   }
   finish?.addEventListener("click", () => {
+    if (progress?.completedAt) return;
     const completedAt = Date.now();
     recoveryMessage = "";
-    saveProgress({ stepKey: steps.at(-1), updatedAt: completedAt, completedAt });
+    const saved = saveProgress({ stepKey: steps.at(-1), updatedAt: completedAt, completedAt });
     renderProgress();
-    start.focus({ preventScroll: true });
+    if (saved) start.focus({ preventScroll: true });
   });
   undo.addEventListener("click", () => {
     const index = steps.indexOf(progress?.stepKey);
     if (index < 0 || progress?.completedAt) return;
-    saveProgress({ stepKey: index > 0 ? steps[index - 1] : null, updatedAt: Date.now() });
-    recoveryMessage = saveFailed ? "" : index > 0 ? `${index}단계로 되돌렸습니다.` : "시작 전으로 되돌렸습니다.";
+    if (saveProgress({ stepKey: index > 0 ? steps[index - 1] : null, updatedAt: Date.now() })) {
+      recoveryMessage = saveFailed ? "" : index > 0 ? `${index}단계로 되돌렸습니다.` : "시작 전으로 되돌렸습니다.";
+    }
     renderProgress();
     if (undo.hidden) start.focus({ preventScroll: true });
   });
@@ -1496,10 +1688,10 @@ function renderLessonList(openId = lessonList.querySelector(".lesson-bundle[open
     }
     const planSummary = makeLessonPlanSummary(lesson.steps, lesson.plan);
     if (planSummary) body.append(planSummary);
+    const sessionHistory = makeLessonSessionHistory(lesson);
     if (lesson.steps.length) {
-      if (lessonPreparationTemplate && lessonPreparationItemTemplate) {
-        body.append(makeLessonPreparation(new Set(lesson.steps.map(key => resolveLessonStep(key).app.id))));
-      }
+      const preparation = makeLessonPreparation(lesson);
+      body.append(preparation.element);
       if (lesson.archived) {
         const records = document.createElement("ul");
         records.className = "lesson-archived-classes";
@@ -1510,9 +1702,11 @@ function renderLessonList(openId = lessonList.querySelector(".lesson-bundle[open
           return record;
         }));
         body.append(records);
-      } else if (lessonRunTemplate) body.append(makeLessonRun(lesson, classes, selectedClass, { order, completion }));
+        sessionHistory.refresh(classes);
+      } else if (lessonRunTemplate) body.append(makeLessonRun(lesson, classes, selectedClass, { order, completion, preparation, sessionHistory }));
       body.append(order);
-    }
+    } else sessionHistory.refresh(classes);
+    body.append(sessionHistory.element);
     const edit = document.createElement("button");
     edit.type = "button";
     edit.className = "secondary";
@@ -1871,6 +2065,7 @@ lessonExitDialog?.addEventListener("submit", event => {
 });
 lessonImport.addEventListener("click", () => lessonFile.click());
 lessonBackupImport.addEventListener("click", () => lessonBackupFile.click());
+lessonLibraryBackup.addEventListener("click", exportLessonLibraryBackup);
 document.querySelector("#lesson-backup-close").addEventListener("click", () => closeCatalogDialog(lessonBackupDialog));
 lessonBackupDialog.addEventListener("close", () => {
   if (!lessonBackupDialog.open) pendingLessonBackup = null;
@@ -1882,17 +2077,29 @@ lessonBackupFile.addEventListener("change", async () => {
   lessonBackupImport.disabled = true;
   lessonListStatus.textContent = "";
   try {
-    if (file.size > 256 * 1024) throw new Error("파일이 너무 커요. 수업 묶음의 진행 기록 백업 파일을 선택하세요.");
+    if (file.size > 12 * 1024 * 1024) throw new Error("파일이 너무 커요. 엽떡스쿨에서 저장한 백업 파일을 선택하세요.");
     const backup = parseLessonBackup(await file.text());
     if (!lessonDialog.open || !lessonEditor.hidden) return;
     pendingLessonBackup = backup;
-    document.querySelector("#lesson-backup-name").textContent = backup.lesson.name;
-    document.querySelector("#lesson-backup-classes").replaceChildren(...backup.classes.map(entry => {
+    const [bundle] = backup.bundles;
+    const sessions = backup.bundles.reduce((count, item) => count + item.sessions.length, 0);
+    const archived = backup.bundles.filter(item => item.archived).length;
+    document.querySelector("#lesson-backup-name").textContent = backup.library
+      ? `수업 묶음 ${backup.bundles.length}개 · 보관함 ${archived}개 · 완료한 차시 ${sessions}개` : bundle.lesson.name;
+    const labels = backup.library
+      ? backup.bundles.map(item => `${item.lesson.name} · ${item.archived ? "보관함" : "사용 중"} · 완료한 차시 ${item.sessions.length}개`)
+      : bundle.classes.map(entry => `${entry.name} · ${lessonClassStage(bundle.lesson, entry.progress)}`);
+    document.querySelector("#lesson-backup-classes").replaceChildren(...labels.map(label => {
       const row = document.createElement("li");
-      row.textContent = `${entry.name} · ${lessonClassStage(backup.lesson, entry.progress)}`;
+      row.textContent = label;
       return row;
     }));
-    lessonBackupStatus.textContent = `같은 반은 최신 기록을 사용합니다. ${unavailableLessonItems(backup.lesson)}`.trimEnd();
+    const unavailable = backup.bundles.reduce((count, item) => count + item.lesson.unavailable, 0);
+    const note = backup.library
+      ? (unavailable ? `현재 목록에 없는 단계 ${unavailable}개는 복원에서 제외합니다.` : "")
+      : unavailableLessonItems(bundle.lesson);
+    lessonBackupStatus.textContent = `같은 반은 최신 기록을 사용합니다. ${note}`.trimEnd();
+    lessonBackupRestore.textContent = backup.library ? "전체 복원하기" : "이 기록 복원하기";
     lessonBackupRestore.disabled = false;
     showCatalogDialog(lessonBackupDialog);
   } catch (error) {
@@ -1905,9 +2112,12 @@ lessonBackupRestore.addEventListener("click", () => {
   if (!pendingLessonBackup) return;
   try {
     const id = restoreLessonBackup(pendingLessonBackup);
+    const count = pendingLessonBackup.library ? pendingLessonBackup.bundles.length : 0;
     lessonBackupRestore.disabled = true;
     closeCatalogDialog(lessonBackupDialog, () => {
-      if (lessonDialog.open && lessonEditor.hidden) showLessonList(id, "수업 묶음과 반별 진행 기록을 복원했습니다.");
+      if (lessonDialog.open && lessonEditor.hidden) {
+        showLessonList(id, count ? `수업 묶음 ${count}개와 반별 기록을 복원했습니다.` : "수업 묶음과 반별 진행 기록을 복원했습니다.");
+      }
     });
   } catch (error) {
     lessonBackupStatus.textContent = error.message;
@@ -3277,12 +3487,29 @@ window.addEventListener("popstate", syncCatalogHistory);
 window.addEventListener("storage", event => {
   const { key } = event;
   if (key?.startsWith(lessonPrefix)) {
+    prepareSavedLessonQRCodes();
     renderRecentLesson();
     if (lessonDialog.open && lessonEditor.hidden) renderLessonList();
     if (lessonPresentationDialog.open && key === lessonPrefix + presentedLesson?.id) {
       const lesson = readLessonBundle(key);
       if (lesson?.steps.length && !lesson.archived) openLessonPresentation(lesson.id, false);
       else closeCatalogDialog(lessonPresentationDialog);
+    }
+    return;
+  }
+  if (key?.startsWith(lessonTimerPrefix)) {
+    if (presentedLesson && (key === lessonTimerPrefix + presentedLesson.id || key.startsWith(lessonTimerPrefix + presentedLesson.id + ":"))) {
+      presentedLesson.refresh();
+    }
+    return;
+  }
+  if (key?.startsWith(lessonSessionHistoryPrefix) || key?.startsWith(lessonChecklistPrefix)) {
+    if (lessonDialog.open && lessonEditor.hidden) {
+      for (const [id, refresh] of lessonRunRefreshers) {
+        if (key === lessonChecklistPrefix + id || key.startsWith(lessonChecklistPrefix + id + ":")
+          || key === lessonSessionHistoryPrefix + id) refresh();
+      }
+      if (showingArchivedLessons && key.startsWith(lessonSessionHistoryPrefix)) renderLessonList();
     }
     return;
   }
@@ -3317,6 +3544,8 @@ window.addEventListener("storage", event => {
 renderQuickApps();
 renderRecentLesson();
 update();
+prepareSavedLessonQRCodes();
+window.addEventListener("online", () => prepareSavedLessonQRCodes());
 loadPublishedCatalogStatus();
 syncCatalogHistory();
 restoreLessonReturn();

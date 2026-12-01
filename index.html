@@ -17,11 +17,12 @@
 <link rel="icon" href="./icons/favicon-32.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="엽떡스쿨">
-<link rel="stylesheet" href="./assets/styles.css?v=47">
+<link rel="stylesheet" href="./assets/styles.css?v=48">
 <script defer src="./ys-install.js?v=2"></script>
 <script defer src="./ys-qr.js?v=2"></script>
 <script defer src="./assets/catalog-data.js?v=16"></script>
-<script defer src="./assets/catalog.js?v=42"></script>
+<script defer src="./assets/lesson-session.js?v=1"></script>
+<script defer src="./assets/catalog.js?v=43"></script>
 </head>
 <body>
 <a class="skip" href="#catalog">앱 검색으로 건너뛰기</a>
@@ -178,6 +179,7 @@
         <input id="lesson-file" type="file" accept=".json,application/json" hidden>
         <button class="secondary" id="lesson-backup-import" type="button" aria-controls="lesson-backup-dialog">진행 기록 복원</button>
         <input id="lesson-backup-file" type="file" accept=".json,application/json" hidden>
+        <button class="secondary" id="lesson-library-backup" type="button">전체 백업</button>
       </div>
       <div class="lesson-library-tools">
         <label class="lesson-field">
@@ -306,6 +308,15 @@
 <template id="lesson-preparation-template">
   <details class="lesson-preparation">
     <summary>학생 입장 준비</summary>
+    <div class="lesson-preparation-tools">
+      <p class="lesson-qr-cache-status" role="status" hidden></p>
+      <button type="button" class="secondary lesson-qr-cache-retry" hidden>QR 다시 저장</button>
+    </div>
+    <div class="lesson-preparation-checks" hidden>
+      <p class="lesson-preparation-count" role="status"></p>
+      <ul aria-label="수업 준비 체크리스트"></ul>
+      <button type="button" class="secondary lesson-preparation-reset">준비 체크 초기화</button>
+    </div>
     <ol class="lesson-preparation-list" aria-label="앱별 학생 입장 준비"></ol>
   </details>
 </template>
@@ -346,6 +357,16 @@
       <p class="lesson-presentation-next"></p>
     </div>
     <p class="lesson-progress" role="status"></p>
+    <div class="lesson-timer" role="group" aria-label="활동 타이머" hidden>
+      <p class="lesson-timer-label">활동 타이머</p>
+      <output class="lesson-timer-time" aria-label="남은 시간">00:00</output>
+      <div class="detail-actions">
+        <button type="button" class="secondary lesson-timer-toggle">타이머 시작</button>
+        <button type="button" class="secondary lesson-timer-add">1분 추가</button>
+        <button type="button" class="secondary lesson-timer-reset">타이머 초기화</button>
+      </div>
+      <p class="lesson-timer-status copy-state" role="status"></p>
+    </div>
     <div class="detail-actions lesson-run-actions">
       <a class="primary" data-lesson-run="next" hidden>다음 앱</a>
       <a class="secondary" data-lesson-run="resume" hidden>이어서</a>

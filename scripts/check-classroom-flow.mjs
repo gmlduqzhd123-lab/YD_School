@@ -93,26 +93,80 @@ try {
   assert.deepEqual(await entry.locator(".lesson-order a").evaluateAll(items => items.map(item => item.dataset.stepKey)), [step]);
   const lessonId = await entry.getAttribute("data-id");
   await addClass(entry, classOne);
+  const preparation = entry.locator(".lesson-preparation");
+  await preparation.locator("summary").click();
+  await preparation.locator(".lesson-qr-cache-status").filter({ hasText: /^오프라인 QR 저장 완료 · 1\/1개$/ }).waitFor();
+  const deviceCheck = preparation.getByRole("checkbox", { name: "수업 기기 준비 확인", exact: true });
+  await deviceCheck.check();
   const [activity] = await Promise.all([context.waitForEvent("page"), entry.locator('[data-lesson-run="start"]').click()]);
   await activity.waitForURL(original);
   await activity.getByRole("heading", { name: mission }).waitFor();
   await activity.close();
   await selectedClass(entry).filter({ hasText: classOne + " · 1/1단계" }).waitFor({ state: "attached" });
+  const firstClassId = await entry.locator(".lesson-class-select").inputValue();
   await addClass(entry, classTwo);
+  const secondClassId = await entry.locator(".lesson-class-select").inputValue();
+  assert.equal(await deviceCheck.isChecked(), false);
+  await entry.locator(".lesson-class-select").selectOption(firstClassId);
+  assert.equal(await deviceCheck.isChecked(), true);
+  await entry.locator(".lesson-class-select").selectOption(secondClassId);
 
   const home = await openPage(context);
+  await home.waitForFunction(async () => navigator.serviceWorker.controller &&
+    (await caches.open("yd-school-lesson-qr")).match(new URL("./assets/qr-reading-forest.png", location.href)));
+  const network = await context.newCDPSession(home);
+  await network.send("Network.enable");
+  await network.send("Network.setCacheDisabled", { cacheDisabled: true });
+  await context.setOffline(true);
+  await home.reload({ waitUntil: "domcontentloaded" });
+  assert.equal(await home.evaluate(async () => {
+    const probe = new URL("./assets/qr-reading-forest.png", location.href);
+    probe.searchParams.set("offline-check", String(Date.now()));
+    return fetch(probe, { cache: "no-store" }).then(() => true, () => false);
+  }), false, "An uncached request must fail while offline");
   await home.locator("#recent-lesson-stage").filter({ hasText: classOne + " · 1/1단계 · " + mission }).waitFor();
   await home.getByRole("button", { name: "최근 수업 이어서", exact: true }).click();
   const projector = presentation(home);
   await projector.locator(".lesson-presentation-current").filter({ hasText: mission }).waitFor();
   await selectedClass(projector).filter({ hasText: classOne + " · 1/1단계" }).waitFor({ state: "attached" });
+  const qr = projector.locator(".lesson-presentation-qr img");
+  await qr.waitFor();
+  assert.ok(await qr.evaluate(async image => { await image.decode(); return image.naturalWidth > 0; }));
+  await context.setOffline(false);
+
+  const time = projector.locator(".lesson-timer-time");
+  assert.equal(await time.innerText(), "15:00");
+  await projector.getByRole("button", { name: "1분 추가", exact: true }).click();
+  assert.equal(await time.innerText(), "16:00");
+  await projector.getByRole("button", { name: "타이머 시작", exact: true }).click();
+  await home.waitForFunction(() => document.querySelector("#lesson-presentation-dialog .lesson-timer-time").value !== "16:00");
+  await projector.getByRole("button", { name: "타이머 일시정지", exact: true }).click();
+  const paused = await time.innerText();
+  assert.ok(paused < "16:00");
   await home.reload({ waitUntil: "domcontentloaded" });
   await selectedClass(projector).filter({ hasText: classOne + " · 1/1단계" }).waitFor({ state: "attached" });
+  assert.equal(await time.innerText(), paused);
+  await projector.locator(".lesson-class-select").selectOption(secondClassId);
+  assert.equal(await time.innerText(), "15:00");
+  await projector.locator(".lesson-class-select").selectOption(firstClassId);
+  assert.equal(await time.innerText(), paused);
+  await projector.getByRole("button", { name: "타이머 초기화", exact: true }).click();
+  assert.equal(await time.innerText(), "15:00");
   await projector.getByRole("button", { name: "묶음으로 돌아가기", exact: true }).click();
   await projector.waitFor({ state: "hidden" });
   const library = lessonDialog(home);
   await library.waitFor();
   const teacherLesson = home.locator(`#lesson-list .lesson-bundle[data-id="${lessonId}"]`);
+  await teacherLesson.getByRole("button", { name: "수업 마치기", exact: true }).click();
+  const history = teacherLesson.locator(".lesson-session-history");
+  await history.getByText("완료한 차시 1개", { exact: true }).click();
+  await history.getByRole("listitem").filter({ hasText: `${classOne} · ${mission}` }).waitFor();
+  assert.ok(await history.locator("time").getAttribute("datetime"));
+  const [restarted] = await Promise.all([context.waitForEvent("page"), teacherLesson.getByRole("link", { name: /처음부터 다시 시작/ }).click()]);
+  await restarted.waitForURL(original);
+  await restarted.close();
+  await selectedClass(teacherLesson).filter({ hasText: classOne + " · 1/1단계" }).waitFor({ state: "attached" });
+  assert.equal(await history.getByRole("listitem").count(), 1);
   const [download] = await Promise.all([home.waitForEvent("download"),
     teacherLesson.getByRole("button", { name: lessonName + " 진행 기록 백업", exact: true }).click()]);
   const backupPath = await download.path();
@@ -133,6 +187,14 @@ try {
   if (!await teacherLesson.evaluate(element => element.open)) await teacherLesson.locator("summary").first().click();
   await teacherLesson.getByRole("button", { name: lessonName + " 보관", exact: true }).click();
   assert.equal(await teacherLesson.count(), 0);
+  const [wholeDownload] = await Promise.all([home.waitForEvent("download"), library.getByRole("button", { name: "전체 백업", exact: true }).click()]);
+  const wholeBackupPath = await wholeDownload.path();
+  const wholeBackup = JSON.parse(await readFile(wholeBackupPath, "utf8"));
+  assert.equal(wholeBackup.bundles.length, 2);
+  const archivedBundle = wholeBackup.bundles.find(item => item.sourceId === lessonId);
+  assert.equal(archivedBundle.archived, true);
+  assert.equal(archivedBundle.sessions.length, 1);
+  assert.ok(archivedBundle.classes.find(item => item.name === classOne).checklist.checked.includes("devices"));
   const noRecent = await openPage(context);
   assert.equal(await noRecent.locator("#recent-lesson").isVisible(), false);
   await noRecent.close();
@@ -165,8 +227,33 @@ try {
   await templates.getByRole("button", { name: "초등 3~4학년 수학 마블 복습 내 묶음으로 복사", exact: true }).click();
   assert.equal(await other.locator('[data-lesson-plan="assignedMinutes"]').inputValue(), "10");
   await other.locator("#lesson-plan-time").filter({ hasText: /예상 15분/ }).waitFor();
+
+  const wholeContext = await newContext();
+  const imported = await openPage(wholeContext);
+  await imported.locator("#lesson-bundles-open").click();
+  const importedLibrary = lessonDialog(imported);
+  const wholeRestore = imported.locator("#lesson-backup-dialog");
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const [wholeChooser] = await Promise.all([imported.waitForEvent("filechooser"),
+      importedLibrary.getByRole("button", { name: "진행 기록 복원", exact: true }).click()]);
+    await wholeChooser.setFiles(wholeBackupPath);
+    await wholeRestore.getByText("수업 묶음 2개 · 보관함 1개 · 완료한 차시 1개", { exact: true }).waitFor();
+    await wholeRestore.getByRole("button", { name: "전체 복원하기", exact: true }).click();
+    await wholeRestore.waitFor({ state: "hidden" });
+    await importedLibrary.locator(".lesson-bundle summary").filter({ hasText: lessonName + " 복사본" }).first().waitFor();
+    assert.equal(await importedLibrary.locator(".lesson-bundle").count(), 1);
+  }
+  await importedLibrary.getByRole("button", { name: "보관함", exact: true }).click();
+  assert.equal(await importedLibrary.locator(".lesson-bundle").count(), 1);
+  const importedBundle = importedLibrary.locator(`.lesson-bundle[data-id="${lessonId}"]`);
+  if (!await importedBundle.evaluate(element => element.open)) await importedBundle.locator("summary").first().click();
+  await importedBundle.getByText("완료한 차시 1개", { exact: true }).click();
+  await importedBundle.getByRole("list", { name: "완료한 차시 기록" }).getByText(`${classOne} · ${mission}`, { exact: false }).waitFor();
+  await importedBundle.getByRole("button", { name: lessonName + " 다시 사용", exact: true }).click();
+  await importedBundle.locator(".lesson-preparation summary").click();
+  assert.equal(await importedBundle.getByRole("checkbox", { name: "수업 기기 준비 확인", exact: true }).isChecked(), true);
   assert.deepEqual(errors, []);
-  console.log(`${local ? "Local" : "Published"} PC Chrome: activity search with matching grade and time, add, recent class resume and reload, copy/archive, backup restore, live audit status and templates passed.`);
+  console.log(`${local ? "Local" : "Published"} PC Chrome: activity search and add, first offline QR, class checklists, timer persistence, session history after restart, single and library backup restore, live audit status and templates passed.`);
 } finally {
   await browser.close();
   if (local) await new Promise(resolve => server.close(resolve));

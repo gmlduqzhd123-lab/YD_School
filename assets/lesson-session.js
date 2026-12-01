@@ -1,0 +1,234 @@
+const lessonChecklistPrefix = "yeoptteok-school-lesson-checklist:";
+const lessonSessionHistoryPrefix = "yeoptteok-school-lesson-sessions:";
+const lessonTimerPrefix = "yeoptteok-school-lesson-timer:";
+const lessonQRCacheName = "yd-school-lesson-qr";
+const lessonQRRequests = new Map();
+const refreshedLessonQRs = new Set();
+
+function lessonClassDataKey(prefix, lessonId, classId) {
+  return prefix + lessonId + (classId ? ":" + classId : "");
+}
+
+function readLessonLocalValue(key) {
+  try {
+    return JSON.parse(localStorage.getItem(key));
+  } catch {
+    return null;
+  }
+}
+
+function writeLessonStorageGroup(writes) {
+  const applied = [];
+  try {
+    for (const [key, value] of writes) {
+      const before = localStorage.getItem(key);
+      localStorage.setItem(key, value);
+      applied.push({ key, before, value });
+    }
+  } catch (error) {
+    for (const { key, before, value } of applied.reverse()) {
+      try {
+        if (localStorage.getItem(key) !== value) continue;
+        if (before === null) localStorage.removeItem(key);
+        else localStorage.setItem(key, before);
+      } catch {
+        // Preserve changes written by another tab and continue restoring the other keys.
+      }
+    }
+    throw error;
+  }
+}
+
+function normalizeLessonChecklist(data) {
+  if (!Number.isSafeInteger(data?.updatedAt) || data.updatedAt < 0 || !Array.isArray(data.checked)) return null;
+  const checked = [...new Set(data.checked.filter(key => typeof key === "string" && key.length <= 420))];
+  return { updatedAt: data.updatedAt, checked };
+}
+
+function readLessonChecklist(lessonId, classId) {
+  return normalizeLessonChecklist(readLessonLocalValue(lessonClassDataKey(lessonChecklistPrefix, lessonId, classId)));
+}
+
+function normalizeCompletedLessonSession(data) {
+  const className = typeof data?.className === "string" ? cleanLessonClassName(data.className) : null;
+  const lastActivity = typeof data?.lastActivity === "string" ? data.lastActivity.trim() : "";
+  if ((data?.className !== null && (!className || className.length > 32)) || !lastActivity
+    || !Number.isSafeInteger(data?.completedAt) || data.completedAt <= 0 || !Number.isFinite(new Date(data.completedAt).getTime())) {
+    return null;
+  }
+  return { className, completedAt: data.completedAt, lastActivity: lastActivity.slice(0, 160) };
+}
+
+function mergeCompletedLessonSessions(...groups) {
+  const sessions = new Map();
+  for (const group of groups) {
+    for (const item of group) {
+      const session = normalizeCompletedLessonSession(item);
+      if (!session) continue;
+      const key = JSON.stringify([session.className ? lessonClassId(session.className) : "", session.completedAt]);
+      if (!sessions.has(key)) sessions.set(key, session);
+    }
+  }
+  return [...sessions.values()].sort((a, b) => b.completedAt - a.completedAt);
+}
+
+function completedLessonSession(entry, progress) {
+  if (!progress?.completedAt) return null;
+  const step = resolveLessonStep(progress.stepKey);
+  if (!step) return null;
+  return {
+    className: entry.id ? entry.name : null,
+    completedAt: progress.completedAt,
+    lastActivity: step.activity?.name ?? step.app.title
+  };
+}
+
+function readCompletedLessonSessions(lesson, classes = readLessonClasses(lesson)) {
+  const saved = readLessonLocalValue(lessonSessionHistoryPrefix + lesson.id);
+  return mergeCompletedLessonSessions(Array.isArray(saved) ? saved : [], classes.map(entry => completedLessonSession(entry, entry.progress)));
+}
+
+function lessonQRCodeSources(lesson) {
+  const sources = lesson.steps.map(key => {
+    const app = resolveLessonStep(key)?.app;
+    return app && studentURL(app) && studentQRs[app.id];
+  });
+  return [...new Set(sources.filter(Boolean))];
+}
+
+async function cacheLessonQR(cache, source, refresh) {
+  const url = new URL(source, location.href);
+  const saved = await cache.match(url.href);
+  if (!navigator.onLine || (saved && refreshedLessonQRs.has(source) && !refresh)) return Boolean(saved);
+  if (!lessonQRRequests.has(source)) {
+    const request = (async () => {
+      const abort = new AbortController();
+      const timeout = setTimeout(() => abort.abort(), 8000);
+      try {
+        const response = await fetch(url, { cache: "no-cache", signal: abort.signal });
+        if (!response.ok || !response.headers.get("content-type")?.startsWith("image/")) return Boolean(saved);
+        await cache.put(url.href, response);
+        refreshedLessonQRs.add(source);
+        return true;
+      } catch {
+        return Boolean(saved);
+      } finally {
+        clearTimeout(timeout);
+        lessonQRRequests.delete(source);
+      }
+    })();
+    lessonQRRequests.set(source, request);
+  }
+  return lessonQRRequests.get(source);
+}
+
+async function prepareLessonQRCodes(sources, refresh = false) {
+  if (!sources.length) return { saved: 0, total: 0 };
+  try {
+    const cache = await caches.open(lessonQRCacheName);
+    const ready = await Promise.all(sources.map(source => cacheLessonQR(cache, source, refresh)));
+    return { saved: ready.filter(Boolean).length, total: sources.length };
+  } catch {
+    return { saved: 0, total: sources.length };
+  }
+}
+
+function prepareSavedLessonQRCodes() {
+  const sources = new Set(readLessonBundles().flatMap(lessonQRCodeSources));
+  return prepareLessonQRCodes([...sources]);
+}
+
+function plannedLessonTimerSeconds(lesson, stepKey) {
+  const stepMinutes = resolveLessonStep(stepKey)?.activity?.maxMinutes;
+  if (Number.isFinite(stepMinutes)) return Math.round(stepMinutes * 60);
+  const unlisted = lesson.steps.filter(key => !Number.isFinite(resolveLessonStep(key)?.activity?.maxMinutes));
+  const assigned = (lesson.plan?.assignedMinutes ?? 0) * 60;
+  if (!unlisted.length || !Number.isSafeInteger(assigned)) return 0;
+  return Math.floor(assigned / unlisted.length) + Number(unlisted.indexOf(stepKey) < assigned % unlisted.length);
+}
+
+function clearLessonTimer(lessonId, classId) {
+  try {
+    localStorage.removeItem(lessonClassDataKey(lessonTimerPrefix, lessonId, classId));
+  } catch {
+    // Progress can still be saved if an earlier timer could not be removed.
+  }
+}
+
+function makeLessonTimer(run, lesson) {
+  const timer = run.querySelector(".lesson-timer");
+  const output = timer.querySelector("output");
+  const toggle = timer.querySelector(".lesson-timer-toggle");
+  const add = timer.querySelector(".lesson-timer-add");
+  const reset = timer.querySelector(".lesson-timer-reset");
+  const status = timer.querySelector(".lesson-timer-status");
+  output.setAttribute("aria-live", "off");
+  let key = "";
+  let stepKey = "";
+  let planned = 0;
+  let state;
+  let notice = "";
+
+  function timeLeft() {
+    return state.endsAt ? Math.max(0, state.endsAt - Date.now()) : state.remainingMs;
+  }
+
+  function draw() {
+    if (!state || timer.hidden) return;
+    const seconds = Math.ceil(timeLeft() / 1000);
+    const label = [Math.floor(seconds / 60), seconds % 60].map(value => String(value).padStart(2, "0")).join(":");
+    if (output.value !== label) output.value = label;
+    const running = state.endsAt && seconds > 0;
+    toggle.textContent = running ? "타이머 일시정지" : "타이머 시작";
+    toggle.disabled = !seconds;
+    const message = notice || (seconds === 0 ? (state.started ? "활동 시간이 끝났어요." : "1분 추가로 시간을 설정하세요.") : "");
+    if (status.textContent !== message) status.textContent = message;
+  }
+
+  function save(remainingMs, running, started = true) {
+    state = { stepKey, planned, remainingMs, endsAt: running ? Date.now() + remainingMs : 0, started };
+    notice = "";
+    try {
+      localStorage.setItem(key, JSON.stringify(state));
+    } catch {
+      notice = "타이머가 현재 화면에서만 유지돼요.";
+    }
+    draw();
+  }
+
+  toggle.addEventListener("click", () => {
+    if (timeLeft()) save(timeLeft(), !state.endsAt);
+  });
+  add.addEventListener("click", () => {
+    const left = timeLeft();
+    save(left + 60000, Boolean(state.endsAt && left));
+  });
+  reset.addEventListener("click", () => save(planned * 1000, false, false));
+  const ticker = setInterval(() => {
+    if (!run.isConnected) clearInterval(ticker);
+    else draw();
+  }, 250);
+
+  return (classId, nextStepKey, completed) => {
+    timer.hidden = completed;
+    if (completed) {
+      notice = "";
+      state = null;
+      return;
+    }
+    const nextKey = lessonClassDataKey(lessonTimerPrefix, lesson.id, classId);
+    if (key !== nextKey || stepKey !== nextStepKey) notice = "";
+    key = nextKey;
+    stepKey = nextStepKey;
+    planned = plannedLessonTimerSeconds(lesson, stepKey);
+    const saved = readLessonLocalValue(key);
+    if (notice && state?.stepKey === stepKey) {
+      draw();
+      return;
+    }
+    state = saved?.stepKey === stepKey && saved.planned === planned && Number.isFinite(saved.remainingMs) && saved.remainingMs >= 0
+      && Number.isFinite(saved.endsAt) && saved.endsAt >= 0 ? saved
+      : { stepKey, planned, endsAt: 0, remainingMs: planned * 1000, started: false };
+    draw();
+  };
+}

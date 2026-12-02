@@ -114,15 +114,32 @@ export async function checkActivityStudent({ site, newContext, openPage }) {
     assert.match(await run.locator(".lesson-classroom-note").innerText(), /아이디와 비밀번호/);
     await copyClassroom(run).click();
     await classroomGuideHas();
+    await page.setViewportSize({ width: 1024, height: 576 });
     await run.getByRole("button", { name: "QR만 크게", exact: true }).click();
     const projected = page.locator("#lesson-qr-focus-dialog");
+    const image = projected.locator("img");
     await projected.getByRole("button", { name: "활동 읽기", exact: true }).click();
+    await image.evaluate(img => img.decode());
+    const readingBounds = await image.boundingBox();
     await copyReading(projected).click();
     await readingGuideHas(base + missions.at(-1), classroom);
+    await projected.getByText("읽기·제출 안내를 복사했습니다.", { exact: true }).waitFor();
+    assert.deepEqual(await image.boundingBox(), readingBounds);
     await projected.getByRole("button", { name: "학급 입장", exact: true }).click();
+    await image.evaluate(img => img.decode());
+    const classroomBounds = await image.boundingBox();
     await copyClassroom(projected).click();
     await classroomGuideHas();
     await projected.getByText("학급 입장 안내를 복사했습니다.", { exact: true }).waitFor();
+    assert.deepEqual(await image.boundingBox(), classroomBounds);
+    await page.evaluate(() => {
+      navigator.clipboard.writeText = async () => { throw new Error("Clipboard permission denied"); };
+    });
+    await copyClassroom(projected).click();
+    const fallback = projected.getByRole("textbox", { name: "복사할 학생용 안내", exact: true });
+    await fallback.waitFor();
+    assert.ok((await fallback.inputValue()).includes(classroom));
+    assert.deepEqual(await image.boundingBox(), classroomBounds);
     assert.ok(await projected.evaluate(dialog => dialog.open));
   } finally {
     await context.close();

@@ -1568,6 +1568,23 @@ const studentActivityFirstScreens = {
   "vibe-for-u": "학생 체험 화면"
 };
 
+const studentQRInstructions = {
+  "sweat-expedition": "안내받은 모둠 비밀번호를 입력하세요.",
+  "fire-safety": "기기를 가로로 돌리고 ‘훈련 시작’을 누르세요.",
+  "math-survival": "안내받은 학년과 지역을 선택하세요.",
+  "tidy-up": "‘활동 시작’을 누르고 공간을 고르세요.",
+  "escape-class": "모둠당 한 대로 새 게임을 시작하세요.",
+  history: "새 탐험을 시작하거나 이어하기 코드를 입력하세요.",
+  "vibe-for-u": "‘학생으로 시작’을 누르세요.",
+  "code-cart": "레이서를 선택하세요."
+};
+
+const studentActivityQRInstructions = {
+  cooking: "레시피에서 재료와 만드는 순서를 확인하세요.",
+  "escape-class": "모둠과 방탈출을 준비하세요.",
+  "vibe-for-u": "학생 체험 화면의 안내를 따라 하세요."
+};
+
 const classroomSituations = [
   {
     label: "수업 도입",

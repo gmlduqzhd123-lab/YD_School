@@ -215,10 +215,28 @@ function remainingLessonTime(state) {
   return state.endsAt ? Math.max(0, state.endsAt - Date.now()) : state.remainingMs;
 }
 
-function hasRunningLessonTimer(lesson, classId) {
+function formatLessonTimer(seconds) {
+  return [Math.floor(seconds / 60), seconds % 60].map(value => String(value).padStart(2, "0")).join(":");
+}
+
+function lessonTimerStatus(state, seconds = state && Math.ceil(remainingLessonTime(state) / 1000)) {
+  if (!seconds) return "";
+  if (state.endsAt) return "타이머 진행 중";
+  return state.started ? "일시정지 · " + formatLessonTimer(seconds) : "";
+}
+
+function readLessonClassTimer(lesson, classId, progress) {
+  if (progress?.completedAt) return null;
   const key = lessonClassDataKey(lessonTimerPrefix, lesson.id, classId);
-  const now = Date.now();
-  return [...readLessonTimers(key).values()].some(timer => timer.endsAt > now);
+  const timers = readLessonTimers(key);
+  const stepKey = progress?.stepKey ?? lesson.steps[0];
+  const closing = stepKey === lesson.steps.at(-1) && timers.get("closing:" + stepKey);
+  const { closingQuestion, closingMinutes } = lesson.plan ?? {};
+  if (closing?.showClosing && (closingQuestion || closingMinutes)) {
+    return closing.planned === closingMinutes * 60 ? closing : null;
+  }
+  const activity = timers.get(stepKey);
+  return activity?.planned === plannedLessonTimerSeconds(lesson, stepKey) ? activity : null;
 }
 
 function pausedLessonTimers(lesson, classId, now) {
@@ -255,7 +273,7 @@ function stageLessonTimers(writes, lesson, classId, previous, next) {
   }
 }
 
-function makeLessonTimer(run, lesson, onClosingChange, onRunningChange) {
+function makeLessonTimer(run, lesson, onClosingChange, onTimerStatusChange) {
   const timer = run.querySelector(".lesson-timer");
   const output = timer.querySelector("output");
   const toggle = timer.querySelector(".lesson-timer-toggle");
@@ -280,17 +298,18 @@ function makeLessonTimer(run, lesson, onClosingChange, onRunningChange) {
   let state;
   let notice = "";
   let unsavedTimers = null;
-  let wasRunning = false;
+  let previousStatus = "";
 
   function draw() {
     if (!state || timer.hidden) return;
     const seconds = Math.ceil(remainingLessonTime(state) / 1000);
-    const label = [Math.floor(seconds / 60), seconds % 60].map(value => String(value).padStart(2, "0")).join(":");
+    const label = formatLessonTimer(seconds);
     if (output.value !== label) output.value = label;
     const running = Boolean(state.endsAt && seconds > 0);
-    if (running !== wasRunning) {
-      wasRunning = running;
-      onRunningChange();
+    const timerStatus = lessonTimerStatus(state, seconds);
+    if (timerStatus !== previousStatus) {
+      previousStatus = timerStatus;
+      onTimerStatusChange();
     }
     toggle.textContent = running ? "타이머 일시정지" : showingClosing ? "정리 타이머 시작" : "타이머 시작";
     toggle.disabled = !seconds;
@@ -325,7 +344,7 @@ function makeLessonTimer(run, lesson, onClosingChange, onRunningChange) {
   });
   add.addEventListener("click", () => {
     const left = remainingLessonTime(state);
-    save(left + 60000, Boolean(state.endsAt && left));
+    save(left + 60000, Boolean(state.endsAt && left), state.started);
   });
   reset.addEventListener("click", () => save(planned * 1000, false, false));
   function showClock(timers, closing) {

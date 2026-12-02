@@ -377,7 +377,9 @@ body:has(dialog[open]) { overflow: hidden; }
 .lesson-class-form { display: grid; gap: .45rem; margin-top: .55rem; }
 .lesson-progress { margin: 0 0 .4rem; font-size: .9rem; font-weight: 750; overflow-wrap: anywhere; }
 .lesson-recovery { display: flex; gap: .35rem; align-items: center; flex-wrap: wrap; margin-top: .45rem; }
-.lesson-recovery .copy-state:not(:empty) { flex-basis: 100%; margin: 0; }
+.lesson-connection { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem .65rem; flex-basis: 100%; }
+.lesson-connection .copy-state { margin: 0; overflow-wrap: anywhere; }
+.lesson-connection .copy-state:empty { display: none; }
 .lesson-student { margin-top: .5rem; padding-top: .5rem; border-top: 1px solid var(--line); }
 .lesson-student-actions .secondary { padding-inline: .45rem; }
 .lesson-student-unavailable { margin: 0; color: var(--muted); font-size: .85rem; }
@@ -388,7 +390,7 @@ body:has(dialog[open]) { overflow: hidden; }
 #lesson-presentation-frame:not(.is-expanded) :is(.lesson-projector-class, .lesson-projector-pause) { display: none; }
 .lesson-presentation-controls .lesson-projector-class { display: flex; align-items: center; gap: .5rem; margin: 0; }
 .lesson-projector-class span { flex: none; }
-.lesson-projector-class select { max-width: min(22rem, 62vw); }
+.lesson-presentation-controls .lesson-projector-class select { width: auto; max-width: min(26rem, 62vw); }
 .lesson-pause-class-switch { display: flex; align-items: center; gap: .4rem; width: fit-content; min-height: 36px; font-size: .88rem; font-weight: 750; }
 .lesson-pause-class-switch input { width: 1.1rem; height: 1.1rem; accent-color: var(--brick); }
 #lesson-presentation-dialog:has(#lesson-presentation-frame.is-expanded) {
@@ -398,9 +400,15 @@ body:has(dialog[open]) { overflow: hidden; }
 #lesson-presentation-frame.is-expanded { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100dvh; overflow: hidden; }
 #lesson-presentation-frame.is-expanded :is(.lesson-presentation-controls .lesson-open-mode, #lesson-presentation-close, .lesson-classes) { display: none; }
 #lesson-presentation-frame.is-expanded #lesson-presentation-body { width: min(100%, 116rem); margin-inline: auto; overflow: auto; }
-#lesson-presentation-action-dock { padding: .55rem clamp(.9rem, 3vw, 2.25rem); border-top: 1px solid var(--line); background: var(--paper); }
+#lesson-presentation-action-dock {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem;
+  padding: .55rem clamp(.9rem, 3vw, 2.25rem); border-top: 1px solid var(--line); background: var(--paper);
+}
 #lesson-presentation-action-dock:empty { display: none; }
-.lesson-tab-note { flex-basis: 100%; margin: 0; color: var(--muted); font-size: .85rem; }
+#lesson-presentation-action-dock .lesson-connection { flex-basis: auto; }
+.lesson-tab-help { display: flex; flex-wrap: wrap; flex-basis: 100%; align-items: center; gap: .25rem .65rem; }
+.lesson-tab-note { margin: 0; color: var(--muted); font-size: .85rem; }
+.lesson-tab-help .secondary { min-height: 32px; padding: .15rem .45rem; font-size: .85rem; }
 #lesson-presentation-body { padding: clamp(.9rem, 3vw, 2.25rem); }
 #lesson-presentation-body .lesson-run {
   display: grid; gap: clamp(.65rem, 1.6vw, 1.25rem); padding: 0; border-radius: 0; background: none;
@@ -438,6 +446,8 @@ body:has(dialog[open]) { overflow: hidden; }
 }
 .lesson-presentation-qr { display: grid; gap: .65rem; justify-items: center; margin: 0; }
 .lesson-presentation-qr figcaption { font-size: clamp(1.2rem, 2vw, 1.55rem); font-weight: 800; }
+.lesson-qr-instruction { margin: 0; color: var(--ink); font-size: .875rem; font-weight: 700; }
+.lesson-presentation-qr .lesson-qr-instruction { text-align: center; }
 .lesson-presentation-qr img { width: min(100%, 360px); height: auto; image-rendering: pixelated; }
 .lesson-qr-target { justify-self: center; }
 .is-expanded .lesson-presentation-current, .is-expanded .lesson-closing-question { font-size: clamp(2rem, 4.1vw, 5rem); }
@@ -445,13 +455,14 @@ body:has(dialog[open]) { overflow: hidden; }
 .is-expanded .lesson-presentation-qr img { width: min(100%, 48dvh, 32rem); }
 @media (max-height: 650px) {
   #lesson-presentation-frame.is-expanded > .dialog-header { padding-block: .5rem; }
-  #lesson-presentation-frame.is-expanded #lesson-presentation-body { padding-block: .65rem; }
+  #lesson-presentation-frame.is-expanded #lesson-presentation-body { padding-block: .65rem; container-type: size; }
   #lesson-presentation-frame.is-expanded .lesson-run { gap: .65rem; }
   .is-expanded .lesson-presentation-stage { padding: .9rem; }
   .is-expanded .lesson-presentation-current, .is-expanded .lesson-closing-question { font-size: clamp(1.7rem, 3.75vw, 3rem); }
   #lesson-presentation-frame.is-expanded .lesson-student { gap: .45rem; padding: .65rem; }
   .is-expanded .lesson-presentation-qr { gap: .45rem; }
   .is-expanded .lesson-presentation-qr img { width: min(100%, 40dvh, 32rem); }
+  .is-expanded .lesson-presentation-qr img { width: min(100%, 40dvh, max(8rem, calc(100cqh - 9.25rem)), 32rem); }
   .is-expanded .lesson-student-actions { gap: .3rem; }
   .is-expanded .lesson-student-actions .secondary { font-size: .82rem; }
   .is-expanded #lesson-presentation-action-dock .lesson-run-actions > :is(a,button) { min-height: 44px; }
@@ -462,21 +473,25 @@ body:has(dialog[open]) { overflow: hidden; }
 }
 #lesson-qr-focus-dialog[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
 .lesson-qr-focus-header {
-  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+  position: relative; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
   gap: .4rem 1rem; padding: clamp(.7rem, 2vw, 1.4rem); border-bottom: 1px solid var(--line);
 }
 .lesson-qr-focus-header h2 { margin: 0; font-size: clamp(1.35rem, 3vw, 2.5rem); }
-.lesson-qr-focus-header :is(.copy-state, .copy-value) { flex-basis: 100%; margin: 0; }
-.lesson-qr-focus-header .copy-state:empty { display: none; }
+.lesson-qr-focus-header .copy-state { flex-basis: 100%; min-height: 1.25rem; margin: 0; line-height: 1.25rem; }
+.lesson-qr-focus-header .copy-value {
+  position: absolute; z-index: 1; inset-block-start: 100%; inset-inline-end: clamp(.7rem, 2vw, 1.4rem);
+  width: min(18rem, calc(100% - 2rem)); margin: 0;
+}
 #lesson-qr-focus-dialog figure {
   display: grid; align-content: safe center; justify-items: center; gap: .5rem;
   margin: 0; padding: .5rem 1rem 1rem; overflow: auto; text-align: center;
 }
 #lesson-qr-focus-dialog img { display: block; width: min(100%, 62dvh, 36rem); height: auto; image-rendering: pixelated; }
-#lesson-qr-focus-note { font-size: clamp(1rem, 2.05vw, 1.6rem); font-weight: 750; }
+#lesson-qr-focus-note { margin-top: .2rem; font-size: clamp(1rem, 1.8vw, 1.3rem); }
 #lesson-presentation-body .lesson-student-unavailable { font-size: 1.05rem; }
 #lesson-presentation-body .lesson-student .copy-state { margin: 0; }
 @media (min-width: 760px) {
+  .lesson-presentation-controls .lesson-projector-class select { min-width: min(23rem, 62vw); }
   #lesson-presentation-body .lesson-run { grid-template-columns: minmax(0, 1fr) minmax(16rem, 36%); align-items: start; }
   #lesson-presentation-body .lesson-run > :not(.lesson-student) { grid-column: 1; }
   #lesson-presentation-body .lesson-student { grid-column: 2; grid-row: 1 / span 4; }

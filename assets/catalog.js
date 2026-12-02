@@ -242,7 +242,7 @@ let closeLessonAfterConfirmation = false;
 const activeLessonClasses = new Map();
 const lessonActivityTabs = new Map();
 const lessonTabActivityPrefix = "yeoptteok-school-last-activity-tab:";
-const lessonActivityOpenedHere = new Set();
+const lessonTabNoticeResolvedHere = new Set();
 const lessonRunRefreshers = new Map();
 let presentedLesson = null;
 let pendingLessonBackup = null;
@@ -901,7 +901,7 @@ function availableLessonActivityTabs(key) {
 
 function rememberLessonActivityTab(lessonId, classId, stepKey) {
   const key = lessonClassDataKey(lessonTabActivityPrefix, lessonId, classId);
-  lessonActivityOpenedHere.add(key);
+  lessonTabNoticeResolvedHere.add(key);
   try {
     sessionStorage.setItem(key, stepKey);
   } catch {
@@ -911,7 +911,7 @@ function rememberLessonActivityTab(lessonId, classId, stepKey) {
 
 function previouslyOpenedLessonActivity(lessonId, classId) {
   const key = lessonClassDataKey(lessonTabActivityPrefix, lessonId, classId);
-  if (lessonActivityOpenedHere.has(key)) return null;
+  if (lessonTabNoticeResolvedHere.has(key)) return null;
   try {
     return resolveLessonStep(sessionStorage.getItem(key));
   } catch {
@@ -1388,6 +1388,7 @@ function bindLessonStudentShare(run, lesson, presenting) {
   const status = share.querySelector(".copy-state");
   const fallback = share.querySelector(".copy-value");
   const projectedQR = share.querySelector(".lesson-presentation-qr");
+  const projectedInstruction = projectedQR.querySelector(".lesson-qr-instruction");
   const projectedImage = projectedQR.querySelector("img");
   const target = share.querySelector(".lesson-qr-target");
   const targetButtons = [...target.querySelectorAll("button")];
@@ -1425,17 +1426,19 @@ function bindLessonStudentShare(run, lesson, presenting) {
     return "";
   }
 
+  function qrInstruction(mode, isActivity) {
+    if (mode === "학급 입장") return "학생 아이디와 비밀번호로 로그인하세요.";
+    if (mode === "읽기·제출") return "질문을 읽고, 제출은 내 교실에서 하세요.";
+    const instructions = isActivity ? studentActivityQRInstructions : studentQRInstructions;
+    return instructions[step.app.id] ?? "QR을 찍고 학생 화면을 여세요.";
+  }
+
   function renderFocusedQR(selected) {
     lessonQRFocusTarget.hidden = !classroom;
     lessonQRFocusCopy.textContent = copyGuide.textContent;
     lessonQRFocusCopy.title = copyGuide.title;
-    let note = step.app.studentNote;
-    if (selected.activity) {
-      note = step.app.id === "reading-forest"
-        ? "QR을 찍고 미션 질문을 읽으세요." : `QR을 찍고 ‘${selected.activity.name}’ 활동을 여세요.`;
-    }
     lessonQRFocusTitle.textContent = projectedQR.querySelector("figcaption").textContent;
-    lessonQRFocusNote.textContent = note || "QR을 찍고 학생 화면을 여세요.";
+    lessonQRFocusNote.textContent = projectedInstruction.textContent;
     lessonQRFocusImage.alt = projectedImage.alt;
     lessonQRFocusImage.src = selected.qr;
   }
@@ -1463,6 +1466,7 @@ function bindLessonStudentShare(run, lesson, presenting) {
     enlarge.hidden = projectedQR.hidden;
     projectedQR.querySelector("figcaption").textContent = mode === "학급 입장" ? "학급 입장 QR"
       : isActivity ? (classroom ? "활동 읽기 QR" : "현재 활동 QR") : "학생 입장 QR";
+    projectedInstruction.textContent = qrInstruction(mode, isActivity);
     projectedImage.alt = mode === "학급 입장" ? "학급 입장 링크 QR 코드"
       : isActivity ? `${selected.activity.name} 학생용 QR 코드` : "학생용 링크 QR 코드";
     if (selected?.qr) projectedImage.src = selected.qr;
@@ -1716,10 +1720,15 @@ function makeLessonSessionHistory(lesson) {
       disclosure.open = opened.has(sessionKey);
       const heading = document.createElement("summary");
       const completed = session.steps.filter(step => step.result === "completed").length;
-      const skipped = session.steps.filter(step => step.result === "skipped").length;
+      const skippedSteps = session.steps.filter(step => step.result === "skipped");
+      const skipped = skippedSteps.length;
+      const supplemented = skippedSteps.filter(step => step.supplement?.done).length;
       const unknown = session.steps.length - completed - skipped;
       const status = document.createElement("small");
-      status.textContent = `완료 ${completed}개 · 건너뜀 ${skipped}개` + (unknown ? ` · 기록 없음 ${unknown}개` : "");
+      const counts = [`완료 ${completed}개`, `건너뜀 ${skipped}개`];
+      if (unknown) counts.push(`기록 없음 ${unknown}개`);
+      if (skipped) counts.push(`보충 완료 ${supplemented}개`, `보충 남음 ${skipped - supplemented}개`);
+      status.textContent = counts.join(" · ");
       heading.append(time, title, status);
       const steps = document.createElement("ol");
       const labels = { completed: "완료", skipped: "건너뜀", unrecorded: "기록 없음" };
@@ -1857,9 +1866,12 @@ function makeLessonRun(lesson, classes, selectedClass, { order, completion, prep
   const readiness = run.querySelector(".lesson-start-readiness");
   const resume = run.querySelector('[data-lesson-run="resume"]');
   const focusTab = run.querySelector(".lesson-open-activity-tab");
-  const tabNote = run.querySelector(".lesson-tab-note");
+  const tabHelp = run.querySelector(".lesson-tab-help");
+  const tabNote = tabHelp.querySelector(".lesson-tab-note");
   const next = run.querySelector('[data-lesson-run="next"]');
   const retry = run.querySelector('[data-lesson-run="retry"]');
+  const recovery = run.querySelector(".lesson-recovery");
+  const connection = recovery.querySelector(".lesson-connection");
   const finish = run.querySelector("[data-lesson-finish]");
   const undo = run.querySelector("[data-lesson-undo]");
   const undoFinish = run.querySelector("[data-lesson-undo-finish]");
@@ -1874,7 +1886,7 @@ function makeLessonRun(lesson, classes, selectedClass, { order, completion, prep
   const student = run.querySelector(".lesson-student");
   if (presenting) {
     preparation = makeLessonPreparation(lesson, true);
-    runActions.after(preparation.element);
+    tabHelp.after(preparation.element);
   }
   preparation.bindStartStatus(readiness);
   const { steps } = lesson;
@@ -1894,14 +1906,18 @@ function makeLessonRun(lesson, classes, selectedClass, { order, completion, prep
   classResume.addEventListener("click", () => openLessonResumePicker(lesson.id));
 
   function renderClassTimerStates() {
-    const running = new Set(classes.filter(entry => hasRunningLessonTimer(lesson, entry.id)).map(entry => entry.id));
+    const timers = new Map(classes.map(entry => {
+      const record = entry.id === selectedClass.id ? progress : entry.progress;
+      return [entry.id, readLessonClassTimer(lesson, entry.id, record)];
+    }));
     for (const select of classSelects) {
       for (const option of select.options) {
-        const label = option.dataset.classLabel + (running.has(option.value) ? " · 타이머 진행 중" : "");
+        const timerStatus = lessonTimerStatus(timers.get(option.value));
+        const label = option.dataset.classLabel + (timerStatus ? " · " + timerStatus : "");
         if (option.textContent !== label) option.textContent = label;
       }
     }
-    const selectable = classes.length > 1 && running.has(selectedClass.id);
+    const selectable = classes.length > 1 && timers.get(selectedClass.id)?.endsAt > Date.now();
     for (const control of pauseSwitches) {
       control.closest("label").hidden = !selectable;
       if (!selectable) control.checked = false;
@@ -1935,16 +1951,19 @@ function makeLessonRun(lesson, classes, selectedClass, { order, completion, prep
     const pending = pendingRetry();
     const online = navigator.onLine;
     retry.hidden = !pending || !online;
+    let message;
     if (pending) {
       const step = resolveLessonStep(pending.stepKey);
       const title = step.activity?.name ?? step.app.title;
-      recoveryStatus.textContent = online ? recoveryMessage || `인터넷이 연결됐어요. ‘${title}’ 활동을 다시 열 수 있어요.`
+      message = online ? recoveryMessage || `인터넷이 연결됐어요. ‘${title}’ 활동을 다시 열 수 있어요.`
         : `오프라인이라 ‘${title}’ 활동을 열 수 없어요. 인터넷에 연결하면 다시 열 수 있어요.`;
       if (online) configureLessonLink(retry, pending.stepKey);
     } else {
-      recoveryStatus.textContent = recoveryMessage || (presenting && saveFailed ? status.textContent
+      message = recoveryMessage || (presenting && saveFailed ? status.textContent
         : !online ? "PC가 오프라인이에요. 외부 활동을 열려면 인터넷에 연결하세요." : "");
     }
+    connection.hidden = retry.hidden && !message;
+    recoveryStatus.textContent = message;
   }
 
   run.addEventListener("lessonconnectionchange", renderConnection);
@@ -1958,12 +1977,23 @@ function makeLessonRun(lesson, classes, selectedClass, { order, completion, prep
   function renderActivityTab() {
     focusTab.hidden = !activityTab();
     const previous = !resume.hidden && focusTab.hidden && previouslyOpenedLessonActivity(lesson.id, selectedClass.id);
-    tabNote.hidden = !previous;
+    tabHelp.hidden = !previous;
     tabNote.textContent = previous
-      ? `최근에 연 활동 · ${previous.activity?.name ?? previous.app.title} · 열어 둔 탭은 브라우저 탭 목록에서 찾을 수 있어요.` : "";
+      ? `최근에 연 활동 · ${previous.activity?.name ?? previous.app.title} · 기존 탭이 열려 있다면 브라우저 탭 목록에서 찾을 수 있어요.` : "";
   }
 
   run.addEventListener("lessonactivitytabschange", renderActivityTab);
+  tabHelp.querySelector(".lesson-dismiss-tab-note").addEventListener("click", () => {
+    const key = lessonClassDataKey(lessonTabActivityPrefix, lesson.id, selectedClass.id);
+    lessonTabNoticeResolvedHere.add(key);
+    try {
+      sessionStorage.removeItem(key);
+    } catch {
+      // The notice stays hidden on this page.
+    }
+    renderActivityTab();
+    resume.focus({ preventScroll: true });
+  });
   focusTab.addEventListener("click", () => {
     const tab = activityTab();
     if (tab) {
@@ -2310,8 +2340,12 @@ function makeLessonRun(lesson, classes, selectedClass, { order, completion, prep
     renderProgress();
   };
   function placeActions(expanded) {
-    if (expanded && runActions.parentElement !== lessonPresentationActionDock) lessonPresentationActionDock.replaceChildren(runActions);
-    else if (!expanded && runActions.parentElement !== run) preparation.element.before(runActions);
+    if (expanded && runActions.parentElement !== lessonPresentationActionDock) {
+      lessonPresentationActionDock.replaceChildren(runActions, connection, tabHelp);
+    } else if (!expanded && runActions.parentElement !== run) {
+      preparation.element.before(runActions, tabHelp);
+      recovery.prepend(connection);
+    }
   }
 
   if (presenting) presentedLesson = { id: lesson.id, refresh, placeActions };

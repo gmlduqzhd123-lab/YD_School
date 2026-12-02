@@ -16,10 +16,12 @@ export async function checkLessonRecovery({ newContext, openPage }) {
     const retry = presentation.locator('[data-lesson-run="retry"]');
     const next = presentation.locator('[data-lesson-run="next"]');
     const start = presentation.locator('[data-lesson-run="start"]');
+    const dock = presentation.locator("#lesson-presentation-action-dock");
     async function openActivity(link, url) {
       const [tab] = await Promise.all([context.waitForEvent("page"), link.click()]);
       await tab.waitForURL(url);
       await tab.close();
+      await page.bringToFront();
     }
     async function setOffline(offline) {
       await context.setOffline(offline);
@@ -37,15 +39,43 @@ export async function checkLessonRecovery({ newContext, openPage }) {
     }, lessonId);
     await rows.getByRole("button", { name: "수업 진행 화면", exact: true }).click();
     assert.equal(await clock.innerText(), "11:00");
+    const viewport = page.viewportSize();
+    await page.setViewportSize({ width: 1024, height: 576 });
+    await presentation.getByRole("button", { name: "전자칠판 전체 화면", exact: true }).click();
+    const exit = presentation.getByRole("button", { name: "전체 화면 나가기", exact: true });
+    await exit.waitFor();
+    const connection = dock.locator(".lesson-connection");
     await setOffline(true);
     await start.click();
-    await presentation.locator(".lesson-recovery-status").filter({ hasText: /오프라인.*그때 어떤 마음/ }).waitFor();
+    await connection.locator(".lesson-recovery-status").filter({ hasText: /오프라인.*그때 어떤 마음/ }).waitFor();
+    assert.equal(await retry.isVisible(), false);
     assert.match(await selected.textContent(), /시작 전/);
     assert.equal(context.pages().length, 1);
     assert.equal(await clock.innerText(), "11:00");
     await setOffline(false);
+    await dock.locator('[data-lesson-run="retry"]').waitFor();
+    const reconnectLayout = await dock.evaluate(element => {
+      const dock = element.getBoundingClientRect();
+      const retry = element.querySelector('[data-lesson-run="retry"]').getBoundingClientRect();
+      const status = element.querySelector(".lesson-recovery-status").getBoundingClientRect();
+      const body = document.querySelector("#lesson-presentation-body");
+      const qr = body.querySelector(".lesson-presentation-qr img").getBoundingClientRect();
+      body.scrollTop = body.scrollHeight;
+      const afterScroll = element.getBoundingClientRect().top;
+      body.scrollTop = 0;
+      return { top: dock.top, bottom: dock.bottom, height: innerHeight, afterScroll,
+        retryTop: retry.top, retryBottom: retry.bottom, statusTop: status.top, statusBottom: status.bottom, qrBottom: qr.bottom };
+    });
+    assert.ok(Math.abs(reconnectLayout.bottom - reconnectLayout.height) <= 1);
+    assert.ok(reconnectLayout.retryTop >= reconnectLayout.top && reconnectLayout.retryBottom <= reconnectLayout.bottom);
+    assert.ok(reconnectLayout.statusTop >= reconnectLayout.top && reconnectLayout.statusBottom <= reconnectLayout.bottom);
+    assert.ok(reconnectLayout.qrBottom <= reconnectLayout.top);
+    assert.equal(reconnectLayout.afterScroll, reconnectLayout.top);
     await openActivity(retry, first);
     await selected.filter({ hasText: /1\/2단계/ }).waitFor({ state: "attached" });
+    await connection.waitFor({ state: "hidden" });
+    await exit.click();
+    await page.setViewportSize(viewport);
     await presentation.getByRole("button", { name: "타이머 시작", exact: true }).click();
     await page.waitForFunction(() => document.querySelector("#lesson-presentation-dialog .lesson-timer-time").value !== "11:00");
     await setOffline(true);

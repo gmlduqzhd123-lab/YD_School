@@ -17,12 +17,12 @@
 <link rel="icon" href="./icons/favicon-32.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="엽떡스쿨">
-<link rel="stylesheet" href="./assets/styles.css?v=55">
+<link rel="stylesheet" href="./assets/styles.css?v=56">
 <script defer src="./ys-install.js?v=2"></script>
 <script defer src="./ys-qr.js?v=2"></script>
-<script defer src="./assets/catalog-data.js?v=18"></script>
-<script defer src="./assets/lesson-session.js?v=7"></script>
-<script defer src="./assets/catalog.js?v=50"></script>
+<script defer src="./assets/catalog-data.js?v=19"></script>
+<script defer src="./assets/lesson-session.js?v=8"></script>
+<script defer src="./assets/catalog.js?v=51"></script>
 </head>
 <body>
 <a class="skip" href="#catalog">앱 검색으로 건너뛰기</a>
@@ -279,7 +279,7 @@
           <select id="lesson-projector-class-select" aria-labelledby="lesson-projector-class-label"></select>
         </label>
         <label class="lesson-pause-class-switch lesson-projector-pause" hidden>
-          <input id="lesson-projector-pause-switch" type="checkbox" autocomplete="off"> 일시정지하고 전환
+          <input id="lesson-projector-pause-switch" type="checkbox" autocomplete="off"> 다른 반을 고르면 현재 타이머 일시정지
         </label>
         <button class="secondary" type="button" id="lesson-presentation-fullscreen" aria-pressed="false">전자칠판 전체 화면</button>
         <button class="secondary" type="button" id="lesson-presentation-close" autofocus>묶음으로 돌아가기</button>
@@ -289,7 +289,10 @@
     <div id="lesson-presentation-action-dock" role="group" aria-label="수업 조작"></div>
     <dialog id="lesson-qr-focus-dialog" aria-labelledby="lesson-qr-focus-title" aria-describedby="lesson-qr-focus-note">
       <header class="lesson-qr-focus-header">
-        <h2 id="lesson-qr-focus-title" aria-live="polite"></h2>
+        <div>
+          <h2 id="lesson-qr-focus-title" aria-live="polite"></h2>
+          <p id="lesson-qr-focus-note" class="lesson-qr-instruction"></p>
+        </div>
         <div class="detail-actions">
           <div id="lesson-qr-focus-target" class="segmented-control" role="group" aria-label="확대해서 보여 줄 학생 QR" hidden>
             <button class="secondary" type="button" data-qr-target="activity" aria-pressed="true">활동 읽기</button>
@@ -303,7 +306,6 @@
       </header>
       <figure>
         <img width="480" height="480" alt="">
-        <figcaption id="lesson-qr-focus-note"></figcaption>
       </figure>
     </dialog>
   </div>
@@ -404,7 +406,7 @@
         <button class="secondary lesson-class-resume" type="button" aria-haspopup="dialog" aria-controls="lesson-resume-dialog" hidden>진행 중인 반 선택</button>
       </div>
       <label class="lesson-pause-class-switch" hidden>
-        <input class="lesson-pause-class-input" type="checkbox" autocomplete="off"> 일시정지하고 전환
+        <input class="lesson-pause-class-input" type="checkbox" autocomplete="off"> 다른 반을 고르면 현재 타이머 일시정지
       </label>
       <form class="lesson-class-form" hidden>
         <label class="lesson-field">반 이름
@@ -447,14 +449,19 @@
       <a class="primary" data-lesson-run="start">수업 시작</a>
       <button class="secondary lesson-start-readiness" type="button" hidden></button>
       <button class="primary" type="button" data-lesson-finish hidden>수업 마치기</button>
-      <p class="lesson-tab-note" hidden></p>
+    </div>
+    <div class="lesson-tab-help" hidden>
+      <p class="lesson-tab-note"></p>
+      <button class="secondary lesson-dismiss-tab-note" type="button">탭 안내 닫기</button>
     </div>
     <div class="lesson-recovery">
-      <a class="primary" data-lesson-run="retry" hidden>이 활동 다시 열기</a>
+      <div class="lesson-connection" hidden>
+        <p class="copy-state lesson-recovery-status" role="status"></p>
+        <a class="primary" data-lesson-run="retry" hidden>이 활동 다시 열기</a>
+      </div>
       <button class="secondary" type="button" data-lesson-undo hidden>이전 단계로 되돌리기</button>
       <button class="secondary" type="button" data-lesson-undo-finish hidden>방금 완료 취소</button>
       <button class="secondary lesson-presentation-open" type="button" aria-haspopup="dialog" aria-controls="lesson-presentation-dialog">수업 진행 화면</button>
-      <p class="copy-state lesson-recovery-status" role="status"></p>
     </div>
     <div class="lesson-student">
       <div class="lesson-qr-target segmented-control" role="group" aria-label="보여 줄 학생 QR" hidden>
@@ -463,6 +470,7 @@
       </div>
       <figure class="lesson-presentation-qr" hidden>
         <figcaption>학생 입장 QR</figcaption>
+        <p class="lesson-qr-instruction"></p>
         <img alt="학생용 링크 QR 코드" width="360" height="360">
       </figure>
       <div class="detail-actions lesson-student-actions" hidden>

@@ -17,12 +17,12 @@
 <link rel="icon" href="./icons/favicon-32.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="엽떡스쿨">
-<link rel="stylesheet" href="./assets/styles.css?v=51">
+<link rel="stylesheet" href="./assets/styles.css?v=52">
 <script defer src="./ys-install.js?v=2"></script>
 <script defer src="./ys-qr.js?v=2"></script>
 <script defer src="./assets/catalog-data.js?v=17"></script>
 <script defer src="./assets/lesson-session.js?v=4"></script>
-<script defer src="./assets/catalog.js?v=46"></script>
+<script defer src="./assets/catalog.js?v=47"></script>
 </head>
 <body>
 <a class="skip" href="#catalog">앱 검색으로 건너뛰기</a>
@@ -242,6 +242,10 @@
       <div class="lesson-editor-footer">
         <div id="lesson-selection-bar" class="detail-actions lesson-selection-bar" hidden>
           <p id="lesson-selection-count" class="sr-only" role="status"></p>
+          <details id="lesson-selection-preview" hidden>
+            <summary>선택한 활동 보기</summary>
+            <ul aria-label="담기 전에 확인할 활동"></ul>
+          </details>
           <button class="primary" id="lesson-add-selection" type="button" disabled>선택한 활동 담기</button>
           <button class="secondary" id="lesson-clear-selection" type="button" disabled>선택 지우기</button>
         </div>

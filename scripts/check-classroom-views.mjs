@@ -17,6 +17,11 @@ export async function checkClassroomViews({ newContext, openPage }) {
     assert.equal(await listView.getAttribute("aria-pressed"), "true");
     assert.equal(await preview.isVisible(), false);
     assert.match(await card.locator(".card-list-meta").innerText(), /5학년.*10분/);
+    await page.locator("#search").fill("요리 대백과");
+    assert.equal(await card.locator(".card-list-meta").innerText(), "초등 5학년 · 조건에 맞는 활동 3개 · 5~15분");
+    await card.getByText("조건에 맞는 활동 3개 보기", { exact: true }).click();
+    assert.deepEqual(await card.locator(".card-activity-results strong").allInnerTexts(), ["바나나 셰이크", "과일 꼬치", "타마고 샌드위치"]);
+    await page.locator("#search").fill("과일 꼬치");
     await card.getByRole("button", { name: /활용 보기/ }).click();
     await page.locator("#detail").waitFor();
     await page.keyboard.press("Escape");
@@ -41,6 +46,14 @@ export async function checkClassroomViews({ newContext, openPage }) {
       await search.fill(title);
       await page.locator(`#lesson-choices input[data-step-key="reading-forest:${questions[index]}"]`).check();
     }
+    await search.fill("다른 인물의 하루 일기");
+    await page.locator('#lesson-choices input[data-step-key="reading-forest:empathy-34-writing"]').check();
+    await search.fill("수학 마블");
+    await page.getByText("선택한 활동 3개 보기", { exact: true }).click();
+    const selectedActivities = page.getByRole("list", { name: "담기 전에 확인할 활동" });
+    assert.equal(await selectedActivities.getByRole("listitem").count(), 3);
+    await selectedActivities.getByRole("button", { name: /다른 인물의 하루 일기.*선택에서 빼기/ }).click();
+    assert.equal(await selectedActivities.getByRole("listitem").count(), 2);
     const add = library.getByRole("button", { name: "선택한 활동 2개 담기", exact: true });
     await add.waitFor();
     await page.reload({ waitUntil: "domcontentloaded" });
@@ -53,13 +66,27 @@ export async function checkClassroomViews({ newContext, openPage }) {
     await library.getByRole("button", { name: "수업 진행 화면", exact: true }).click();
 
     const presentation = page.locator("#lesson-presentation-dialog");
-    async function launchStep(action, id) {
-      const [tab] = await Promise.all([context.waitForEvent("page"), presentation.locator(`[data-lesson-run="${action}"]`).click()]);
+    async function launchStep(link, id) {
+      const [tab] = await Promise.all([context.waitForEvent("page"), link.click()]);
       await tab.waitForURL(missionBase + id);
       await tab.close();
     }
-    await launchStep("start", questions[0]);
-    await launchStep("next", questions[1]);
+    async function addClass(name) {
+      await presentation.getByRole("button", { name: "반 추가", exact: true }).click();
+      await presentation.getByRole("textbox", { name: "반 이름", exact: true }).fill(name);
+      await presentation.getByRole("button", { name: "반 저장", exact: true }).click();
+    }
+    const classroomQr = presentation.getByRole("button", { name: "학급 입장", exact: true });
+    const caption = presentation.locator(".lesson-presentation-qr figcaption");
+    await addClass("3학년 1반");
+    await launchStep(presentation.locator('[data-lesson-run="start"]'), questions[0]);
+    await classroomQr.click();
+    await launchStep(presentation.locator('[data-lesson-run="next"]'), questions[1]);
+    assert.equal(await caption.innerText(), "학급 입장 QR");
+    await page.reload({ waitUntil: "domcontentloaded" });
+    assert.equal(await classroomQr.getAttribute("aria-pressed"), "true");
+    assert.equal(await caption.innerText(), "학급 입장 QR");
+    assert.equal(await presentation.locator(".lesson-presentation-qr img").getAttribute("src"), "./assets/qr-reading-forest.png");
     const fullscreen = presentation.getByRole("button", { name: "전자칠판 전체 화면", exact: true });
     await fullscreen.click();
     const exit = presentation.getByRole("button", { name: "전체 화면 나가기", exact: true });
@@ -75,8 +102,9 @@ export async function checkClassroomViews({ newContext, openPage }) {
     await presentation.getByRole("button", { name: "마무리 질문 보기", exact: true }).click();
     assert.match(await stages.locator('[aria-current="step"]').innerText(), /수업 정리/);
     assert.equal(await presentation.locator(".lesson-timer-time").innerText(), "02:00");
-    await presentation.getByRole("button", { name: "학급 입장", exact: true }).click();
-    assert.equal(await presentation.locator(".lesson-presentation-qr figcaption").innerText(), "학급 입장 QR");
+    await presentation.getByRole("button", { name: "활동 읽기", exact: true }).click();
+    assert.equal(await caption.innerText(), "활동 읽기 QR");
+    await classroomQr.click();
     await exit.click();
     await fullscreen.waitFor();
     assert.ok(await presentation.isVisible());
@@ -86,6 +114,39 @@ export async function checkClassroomViews({ newContext, openPage }) {
     await page.keyboard.press("Escape");
     await fullscreen.waitFor();
     assert.ok(await presentation.isVisible());
+    await addClass("3학년 2반");
+    assert.equal(await caption.innerText(), "활동 읽기 QR");
+    await presentation.getByRole("button", { name: "묶음으로 돌아가기", exact: true }).click();
+    const active = library.locator("#lesson-list .lesson-bundle[open]");
+    const selectedBundle = library.locator('#lesson-library-nav button[aria-current="true"]');
+    assert.match(await selectedBundle.innerText(), /3학년 2반 · 시작 전/);
+    assert.equal(await selectedBundle.locator(".lesson-library-running").innerText(), "진행 중인 반 1개");
+    await launchStep(active.locator(".lesson-order a").last(), questions[1]);
+    await active.getByRole("button", { name: "수업 진행 화면", exact: true }).click();
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await fullscreen.click();
+    await exit.waitFor();
+    assert.match(await stages.locator('[data-stage="skipped"]').innerText(), /그때 어떤 마음.*건너뜀/s);
+    await presentation.getByRole("button", { name: "수업 마치기", exact: true }).click();
+    assert.match(await stages.locator('[data-stage="past"]').innerText(), /응원 편지.*완료/s);
+    assert.equal(await stages.locator('[data-stage="skipped"]').count(), 1);
+    await presentation.getByRole("button", { name: "방금 완료 취소", exact: true }).click();
+    assert.match(await stages.locator('[aria-current="step"]').innerText(), /응원 편지.*진행 중/s);
+    assert.equal(await stages.locator('[data-stage="skipped"]').count(), 1);
+    await exit.click();
+    await presentation.getByRole("button", { name: "묶음으로 돌아가기", exact: true }).click();
+
+    const fruit = "초등 5학년 실과 과일 간식";
+    await library.getByRole("button", { name: "수업안 템플릿", exact: true }).click();
+    await page.getByRole("button", { name: fruit + " 내 묶음으로 복사", exact: true }).click();
+    await library.getByRole("button", { name: "묶음 저장", exact: true }).click();
+    const nav = library.getByRole("navigation", { name: "수업 묶음 목록" });
+    await nav.getByRole("button", { name: /독서 전자칠판 점검/ }).click();
+    await nav.getByRole("button", { name: new RegExp(fruit) }).click();
+    await page.reload({ waitUntil: "domcontentloaded" });
+    assert.equal(await active.locator(".lesson-bundle-heading").innerText(), fruit);
+    assert.match(await selectedBundle.innerText(), new RegExp(fruit));
+    console.log("PC Chrome: QR choice by class, skipped steps across reload and completion undo, filtered list timing, selection review and split-view state verified.");
   } finally {
     await context.close();
   }

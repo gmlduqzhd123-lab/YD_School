@@ -81,7 +81,16 @@ export async function checkActivityStudent({ site, newContext, openPage }) {
     await lesson.getByRole("button", { name: "수업 진행 화면", exact: true }).click();
     const run = page.locator("#lesson-presentation-dialog");
     const classroom = "https://reading-blush-zeta.vercel.app/hub?tab=today";
-    const copyGuide = run.getByRole("button", { name: "안내와 링크 복사", exact: true });
+    const copyReading = scope => scope.getByRole("button", { name: "읽기·제출 안내 복사", exact: true });
+    const copyClassroom = scope => scope.getByRole("button", { name: "학급 입장 안내 복사", exact: true });
+    const readingGuideHas = async (activity, classURL) => page.waitForFunction(async ([activity, classURL]) => {
+      const message = await navigator.clipboard.readText();
+      return message.includes("글 작성·제출용 학급 로그인") && message.includes(activity) && message.includes(classURL);
+    }, [activity, classURL]);
+    const classroomGuideHas = async () => page.waitForFunction(async url => {
+      const message = await navigator.clipboard.readText();
+      return message.includes("아이디와 비밀번호") && message.includes(url) && !message.includes("/missions/");
+    }, classroom);
     for (const [index, mission] of missions.entries()) {
       const [activity] = await Promise.all([context.waitForEvent("page"),
         run.locator(index ? '[data-lesson-run="next"]' : '[data-lesson-run="start"]').click()]);
@@ -93,22 +102,28 @@ export async function checkActivityStudent({ site, newContext, openPage }) {
       assert.ok(await qr.evaluate(async image => { await image.decode(); return image.naturalWidth; }));
       await run.getByRole("button", { name: "현재 활동 링크 복사", exact: true }).click();
       await page.waitForFunction(async url => (await navigator.clipboard.readText()) === url, base + mission);
-      await copyGuide.click();
-      await page.waitForFunction(async ([activity, classURL]) => {
-        const message = await navigator.clipboard.readText();
-        return message.includes("글 작성·제출용 학급 로그인") && message.includes(activity) && message.includes(classURL);
-      }, [base + mission, classroom]);
+      assert.match(await run.locator(".lesson-classroom-note").innerText(), /질문은 바로 읽을/);
+      await copyReading(run).click();
+      await readingGuideHas(base + mission, classroom);
     }
     await run.getByRole("button", { name: "학급 입장", exact: true }).click();
     assert.equal(await run.locator(".lesson-presentation-qr img").getAttribute("src"), "./assets/qr-reading-forest.png");
     assert.equal(await run.locator(".lesson-presentation-qr figcaption").innerText(), "학급 입장 QR");
     await run.getByRole("button", { name: "학급 입장 링크 복사", exact: true }).click();
     await page.waitForFunction(async url => (await navigator.clipboard.readText()) === url, classroom);
-    await copyGuide.click();
-    await page.waitForFunction(async url => {
-      const message = await navigator.clipboard.readText();
-      return message.includes("아이디와 비밀번호") && message.includes(url) && !message.includes("/missions/");
-    }, classroom);
+    assert.match(await run.locator(".lesson-classroom-note").innerText(), /아이디와 비밀번호/);
+    await copyClassroom(run).click();
+    await classroomGuideHas();
+    await run.getByRole("button", { name: "QR만 크게", exact: true }).click();
+    const projected = page.locator("#lesson-qr-focus-dialog");
+    await projected.getByRole("button", { name: "활동 읽기", exact: true }).click();
+    await copyReading(projected).click();
+    await readingGuideHas(base + missions.at(-1), classroom);
+    await projected.getByRole("button", { name: "학급 입장", exact: true }).click();
+    await copyClassroom(projected).click();
+    await classroomGuideHas();
+    await projected.getByText("학급 입장 안내를 복사했습니다.", { exact: true }).waitFor();
+    assert.ok(await projected.evaluate(dialog => dialog.open));
   } finally {
     await context.close();
   }

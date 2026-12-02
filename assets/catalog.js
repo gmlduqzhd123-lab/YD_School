@@ -157,9 +157,14 @@ const lessonQRFocusImage = lessonQRFocusDialog.querySelector("img");
 const lessonQRFocusTitle = document.querySelector("#lesson-qr-focus-title");
 const lessonQRFocusNote = document.querySelector("#lesson-qr-focus-note");
 const lessonQRFocusTarget = document.querySelector("#lesson-qr-focus-target");
+const lessonQRFocusCopy = document.querySelector("#lesson-qr-focus-copy");
+const lessonQRFocusCopyStatus = document.querySelector("#lesson-qr-focus-copy-status");
+const lessonQRFocusCopyValue = document.querySelector("#lesson-qr-focus-copy-value");
 const lessonFullscreenButton = document.querySelector("#lesson-presentation-fullscreen");
 const lessonProjectorClassSelect = document.querySelector("#lesson-projector-class-select");
+const lessonProjectorPauseSwitch = document.querySelector("#lesson-projector-pause-switch");
 const lessonPresentationBody = document.querySelector("#lesson-presentation-body");
+const lessonPresentationActionDock = document.querySelector("#lesson-presentation-action-dock");
 const lessonPresentationName = document.querySelector("#lesson-presentation-name");
 const lessonPresentationOpenHere = document.querySelector("#lesson-presentation-open-here");
 const lessonBackupDialog = document.querySelector("#lesson-backup-dialog");
@@ -236,6 +241,8 @@ let activeLessonDraft = null;
 let closeLessonAfterConfirmation = false;
 const activeLessonClasses = new Map();
 const lessonActivityTabs = new Map();
+const lessonTabActivityPrefix = "yeoptteok-school-last-activity-tab:";
+const lessonActivityOpenedHere = new Set();
 const lessonRunRefreshers = new Map();
 let presentedLesson = null;
 let pendingLessonBackup = null;
@@ -892,6 +899,26 @@ function availableLessonActivityTabs(key) {
   return tabs;
 }
 
+function rememberLessonActivityTab(lessonId, classId, stepKey) {
+  const key = lessonClassDataKey(lessonTabActivityPrefix, lessonId, classId);
+  lessonActivityOpenedHere.add(key);
+  try {
+    sessionStorage.setItem(key, stepKey);
+  } catch {
+    // The tab is still tracked for this page.
+  }
+}
+
+function previouslyOpenedLessonActivity(lessonId, classId) {
+  const key = lessonClassDataKey(lessonTabActivityPrefix, lessonId, classId);
+  if (lessonActivityOpenedHere.has(key)) return null;
+  try {
+    return resolveLessonStep(sessionStorage.getItem(key));
+  } catch {
+    return null;
+  }
+}
+
 function openLessonActivityTab(link, lessonId, classId) {
   const tab = window.open("about:blank", "_blank");
   if (!tab) return false;
@@ -906,6 +933,7 @@ function openLessonActivityTab(link, lessonId, classId) {
     navigation.click();
     const key = lessonActivityTabKey(lessonId, classId, link.dataset.stepKey);
     lessonActivityTabs.set(key, [...availableLessonActivityTabs(key), tab]);
+    rememberLessonActivityTab(lessonId, classId, link.dataset.stepKey);
     return true;
   } catch {
     tab.close();
@@ -1340,6 +1368,12 @@ function readLessonQrChoice(key) {
   }
 }
 
+function clearLessonQRFocusFeedback() {
+  lessonQRFocusCopyStatus.textContent = "";
+  lessonQRFocusCopyValue.hidden = true;
+  lessonQRFocusCopyValue.value = "";
+}
+
 function bindLessonStudentShare(run, lesson, presenting) {
   const share = run.querySelector(".lesson-student");
   if (!share) return;
@@ -1372,18 +1406,29 @@ function bindLessonStudentShare(run, lesson, presenting) {
     status.textContent = "";
     fallback.hidden = true;
     fallback.value = "";
+    if (presenting) clearLessonQRFocusFeedback();
   }
 
-  function copyStudentContent(value, message) {
+  function copyStudentContent(value, message, focused = false) {
     clearFeedback();
     const currentRequest = request;
-    copyTextWithFeedback(value, message, status, fallback, () =>
-      currentRequest === request && run.isConnected && (presenting ? lessonPresentationDialog.open
+    const feedback = focused ? lessonQRFocusCopyStatus : status;
+    const textField = focused ? lessonQRFocusCopyValue : fallback;
+    copyTextWithFeedback(value, message, feedback, textField, () =>
+      currentRequest === request && run.isConnected && (!focused || lessonQRFocusDialog.open) && (presenting ? lessonPresentationDialog.open
         : lessonDialog.open && !lessonListView.hidden && run.closest(".lesson-bundle")?.open));
+  }
+
+  function guideMode(selected) {
+    if (selected?.activity && classroom) return "읽기·제출";
+    if (selected && !selected.activity && planningByApp[step.app.id]?.studentClassroomNote) return "학급 입장";
+    return "";
   }
 
   function renderFocusedQR(selected) {
     lessonQRFocusTarget.hidden = !classroom;
+    lessonQRFocusCopy.textContent = copyGuide.textContent;
+    lessonQRFocusCopy.title = copyGuide.title;
     let note = step.app.studentNote;
     if (selected.activity) {
       note = step.app.id === "reading-forest"
@@ -1399,11 +1444,16 @@ function bindLessonStudentShare(run, lesson, presenting) {
     clearFeedback();
     const selected = classroomSelected ? classroom : entry;
     const isActivity = Boolean(selected?.activity);
+    const mode = guideMode(selected);
+    const note = mode === "학급 입장" ? step.app.studentNote : mode === "읽기·제출" ? planningByApp[step.app.id].studentClassroomNote : "";
+    classroomNote.textContent = note;
+    classroomNote.hidden = !note;
     actions.hidden = !selected;
     unavailable.hidden = Boolean(selected);
-    copy.textContent = classroomSelected ? "학급 입장 링크 복사" : isActivity ? "현재 활동 링크 복사" : "학생용 링크 복사";
+    copy.textContent = mode === "학급 입장" ? "학급 입장 링크 복사" : isActivity ? "현재 활동 링크 복사" : "학생용 링크 복사";
     copyGuide.hidden = !presenting;
-    copyGuide.title = isActivity && classroom ? "활동 읽기와 학급 로그인 링크가 함께 복사됩니다." : "";
+    copyGuide.textContent = mode ? `${mode} 안내 복사` : "안내와 링크 복사";
+    copyGuide.title = mode === "읽기·제출" ? "활동 읽기와 학급 로그인 링크가 함께 복사됩니다." : "";
     if (!presenting) return;
     target.hidden = !classroom;
     for (const button of qrTargetButtons) {
@@ -1411,9 +1461,9 @@ function bindLessonStudentShare(run, lesson, presenting) {
     }
     projectedQR.hidden = !selected?.qr;
     enlarge.hidden = projectedQR.hidden;
-    projectedQR.querySelector("figcaption").textContent = classroomSelected ? "학급 입장 QR"
+    projectedQR.querySelector("figcaption").textContent = mode === "학급 입장" ? "학급 입장 QR"
       : isActivity ? (classroom ? "활동 읽기 QR" : "현재 활동 QR") : "학생 입장 QR";
-    projectedImage.alt = classroomSelected ? "학급 입장 링크 QR 코드"
+    projectedImage.alt = mode === "학급 입장" ? "학급 입장 링크 QR 코드"
       : isActivity ? `${selected.activity.name} 학생용 QR 코드` : "학생용 링크 QR 코드";
     if (selected?.qr) projectedImage.src = selected.qr;
     else projectedImage.removeAttribute("src");
@@ -1422,21 +1472,26 @@ function bindLessonStudentShare(run, lesson, presenting) {
 
   copy.addEventListener("click", () => {
     const selected = classroomSelected ? classroom : entry;
-    const label = classroomSelected ? "학급 입장" : selected?.activity ? "현재 활동" : "학생용";
+    const label = guideMode(selected) === "학급 입장" ? "학급 입장" : selected?.activity ? "현재 활동" : "학생용";
     if (selected) copyStudentContent(selected.url, `${label} 링크를 복사했습니다.`);
   });
-  copyGuide.addEventListener("click", () => {
+  function copySelectedGuide(focused) {
     const selected = classroomSelected ? classroom : entry;
     if (!selected) return;
     const shareStep = { app: step.app, activity: selected.activity };
     const guide = studentGuideText(shareStep, selected.url, selected.activity && classroom);
-    copyStudentContent(guide, "학생용 안내와 링크를 복사했습니다.");
-  });
+    const mode = guideMode(selected);
+    copyStudentContent(guide, mode ? `${mode} 안내를 복사했습니다.` : "학생용 안내와 링크를 복사했습니다.", focused);
+  }
+
+  copyGuide.addEventListener("click", () => copySelectedGuide(false));
+  if (presenting) lessonQRFocusCopy.onclick = () => copySelectedGuide(true);
   copyClassroom.addEventListener("click", () => copyStudentContent(studentURL(step.app), "학급 입장 링크를 복사했습니다."));
   qr.addEventListener("click", () => showStudentQR(step, qr));
   enlarge.addEventListener("click", () => {
     const selected = classroomSelected ? classroom : entry;
     if (!presenting || share.hidden || !selected?.qr) return;
+    clearFeedback();
     renderFocusedQR(selected);
     showCatalogDialog(lessonQRFocusDialog);
   });
@@ -1464,10 +1519,7 @@ function bindLessonStudentShare(run, lesson, presenting) {
     choiceKey = presenting && classroom ? "yeoptteok-school-lesson-qr-choice:" + JSON.stringify([lesson.id, classId, step.app.id]) : null;
     classroomSelected = Boolean(choiceKey && readLessonQrChoice(choiceKey));
     const isActivity = Boolean(entry?.activity);
-    const note = isActivity && planningByApp[step.app.id]?.studentClassroomNote;
-    classroomNote.hidden = !note;
-    classroomNote.textContent = note || "";
-    copyClassroom.hidden = presenting || !note;
+    copyClassroom.hidden = presenting || !classroom;
     qr.textContent = isActivity ? "현재 활동 QR" : "QR 띄우기";
     qr.hidden = presenting || !studentQRDialog || !entry?.qr;
     displayEntry();
@@ -1617,12 +1669,35 @@ function makeLessonSessionHistory(lesson) {
   const details = document.createElement("details");
   details.className = "lesson-session-history";
   const summary = document.createElement("summary");
+  const feedback = document.createElement("p");
+  feedback.className = "lesson-history-status copy-state";
+  feedback.setAttribute("role", "status");
   const list = document.createElement("ul");
   list.setAttribute("aria-label", "완료한 차시 기록");
-  details.append(summary, list);
+  details.append(summary, feedback, list);
   const date = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Seoul" });
-  return { element: details, refresh(classes) {
+  const supplementDate = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium", timeZone: "Asia/Seoul" });
+
+  async function updateSupplement(button, sessionKey, index, record) {
+    const done = !record.supplement?.done;
+    button.disabled = true;
+    try {
+      const saved = await saveLessonSupplement(lesson, sessionKey, index, record, done);
+      refresh();
+      const updated = [...list.querySelectorAll("details")].find(entry => entry.dataset.sessionKey === sessionKey);
+      updated?.querySelector(`[data-lesson-supplement="${index}"]`)?.focus({ preventScroll: true });
+      feedback.textContent = saved ? (done ? "보충 완료를 기록했습니다." : "보충 완료 표시를 취소했습니다.")
+        : "차시 기록이 바뀌었어요. 다시 확인해 주세요.";
+    } catch {
+      feedback.textContent = "보충 기록을 저장하지 못했어요. 다시 시도해 주세요.";
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  function refresh(classes) {
     const sessions = readCompletedLessonSessions(lesson, classes);
+    const opened = new Set([...list.querySelectorAll("details[open]")].map(entry => entry.dataset.sessionKey));
     details.hidden = !sessions.length;
     summary.textContent = `완료한 차시 ${sessions.length}개`;
     list.replaceChildren(...sessions.map(session => {
@@ -1636,6 +1711,9 @@ function makeLessonSessionHistory(lesson) {
         return item;
       }
       const disclosure = document.createElement("details");
+      const sessionKey = completedLessonSessionKey(session);
+      disclosure.dataset.sessionKey = sessionKey;
+      disclosure.open = opened.has(sessionKey);
       const heading = document.createElement("summary");
       const completed = session.steps.filter(step => step.result === "completed").length;
       const skipped = session.steps.filter(step => step.result === "skipped").length;
@@ -1646,21 +1724,41 @@ function makeLessonSessionHistory(lesson) {
       const steps = document.createElement("ol");
       const labels = { completed: "완료", skipped: "건너뜀", unrecorded: "기록 없음" };
       steps.setAttribute("aria-label", "차시 활동 기록");
-      steps.append(...session.steps.map(record => {
+      steps.append(...session.steps.map((record, index) => {
         const row = document.createElement("li");
         const label = `${record.title} · ${labels[record.result]}`;
-        const source = record.result === "skipped" ? resolveRecordedLessonStep(record) : null;
-        if (!source) {
+        if (record.result !== "skipped") {
           row.textContent = label;
           return row;
         }
         const body = document.createElement("div");
         body.className = "lesson-recorded-activity";
-        const link = document.createElement("a");
-        link.className = "secondary";
-        const destination = source.activity ? { title: lessonStepTitle(source), url: source.activity.url } : source.app;
-        configureLink(link, destination, destination.install ? "Windows 설치 안내" : "보충으로 열기");
-        body.append(label, link);
+        body.append(label);
+        const source = resolveRecordedLessonStep(record);
+        if (source) {
+          const link = document.createElement("a");
+          link.className = "secondary";
+          const destination = source.activity ? { title: lessonStepTitle(source), url: source.activity.url } : source.app;
+          configureLink(link, destination, destination.install ? "Windows 설치 안내" : "보충으로 열기");
+          body.append(link);
+        }
+        if (record.supplement?.done) {
+          const mark = document.createElement("span");
+          mark.className = "lesson-supplement-mark";
+          const recorded = document.createElement("time");
+          recorded.dateTime = new Date(record.supplement.updatedAt).toISOString();
+          recorded.textContent = supplementDate.format(new Date(record.supplement.updatedAt));
+          mark.append("보충 완료 · ", recorded);
+          body.append(mark);
+        }
+        const toggle = document.createElement("button");
+        toggle.className = "secondary";
+        toggle.type = "button";
+        toggle.textContent = record.supplement?.done ? "보충 완료 취소" : "보충 완료";
+        toggle.setAttribute("aria-label", `${record.title} ${toggle.textContent}`);
+        toggle.dataset.lessonSupplement = String(index);
+        toggle.addEventListener("click", () => updateSupplement(toggle, sessionKey, index, record));
+        body.append(toggle);
         row.append(body);
         return row;
       }));
@@ -1668,7 +1766,8 @@ function makeLessonSessionHistory(lesson) {
       item.append(disclosure);
       return item;
     }));
-  } };
+  }
+  return { element: details, refresh };
 }
 
 const lessonRetryStorageKey = "yeoptteok-school-lesson-retry";
@@ -1746,15 +1845,19 @@ function makeLessonRun(lesson, classes, selectedClass, { order, completion, prep
   const status = run.querySelector(".lesson-progress");
   const classSelect = run.querySelector(".lesson-class-select");
   const classSelects = presenting ? [classSelect, lessonProjectorClassSelect] : [classSelect];
+  const pauseSwitch = run.querySelector(".lesson-pause-class-input");
+  const pauseSwitches = presenting ? [pauseSwitch, lessonProjectorPauseSwitch] : [pauseSwitch];
   const classAdd = run.querySelector(".lesson-class-add");
   const classResume = run.querySelector(".lesson-class-resume");
   const classForm = run.querySelector(".lesson-class-form");
   const className = run.querySelector(".lesson-class-name");
   const classStatus = run.querySelector(".lesson-class-status");
+  const runActions = run.querySelector(".lesson-run-actions");
   const start = run.querySelector('[data-lesson-run="start"]');
   const readiness = run.querySelector(".lesson-start-readiness");
   const resume = run.querySelector('[data-lesson-run="resume"]');
   const focusTab = run.querySelector(".lesson-open-activity-tab");
+  const tabNote = run.querySelector(".lesson-tab-note");
   const next = run.querySelector('[data-lesson-run="next"]');
   const retry = run.querySelector('[data-lesson-run="retry"]');
   const finish = run.querySelector("[data-lesson-finish]");
@@ -1771,7 +1874,7 @@ function makeLessonRun(lesson, classes, selectedClass, { order, completion, prep
   const student = run.querySelector(".lesson-student");
   if (presenting) {
     preparation = makeLessonPreparation(lesson, true);
-    run.querySelector(".lesson-run-actions").after(preparation.element);
+    runActions.after(preparation.element);
   }
   preparation.bindStartStatus(readiness);
   const { steps } = lesson;
@@ -1779,7 +1882,7 @@ function makeLessonRun(lesson, classes, selectedClass, { order, completion, prep
   const updateStudentShare = bindLessonStudentShare(run, lesson, presenting);
   let progress = selectedClass.progress;
   const showStages = presenting ? makeLessonStageIndicator(run, lesson) : null;
-  const showTimer = presenting ? makeLessonTimer(run, lesson, closing => showStages(progress, closing)) : null;
+  const showTimer = presenting ? makeLessonTimer(run, lesson, closing => showStages(progress, closing), renderClassTimerStates) : null;
   let saveFailed = false;
   let recoveryMessage = "";
   classForm.id = `${presenting ? "presentation" : "lesson"}-class-form-${lesson.id}`;
@@ -1789,16 +1892,36 @@ function makeLessonRun(lesson, classes, selectedClass, { order, completion, prep
   presentationOpen.hidden = presenting;
   presentationOpen.addEventListener("click", () => openLessonPresentation(lesson.id));
   classResume.addEventListener("click", () => openLessonResumePicker(lesson.id));
+
+  function renderClassTimerStates() {
+    const running = new Set(classes.filter(entry => hasRunningLessonTimer(lesson, entry.id)).map(entry => entry.id));
+    for (const select of classSelects) {
+      for (const option of select.options) {
+        const label = option.dataset.classLabel + (running.has(option.value) ? " · 타이머 진행 중" : "");
+        if (option.textContent !== label) option.textContent = label;
+      }
+    }
+    const selectable = classes.length > 1 && running.has(selectedClass.id);
+    for (const control of pauseSwitches) {
+      control.closest("label").hidden = !selectable;
+      if (!selectable) control.checked = false;
+    }
+  }
+
   function renderClassOptions() {
     for (const select of classSelects) {
       select.replaceChildren(...classes.map(entry => {
         const record = entry.id === selectedClass.id ? progress : entry.progress;
-        return new Option(`${entry.name} · ${lessonClassStage(lesson, record)}`, entry.id);
+        const label = `${entry.name} · ${lessonClassStage(lesson, record)}`;
+        const option = new Option(label, entry.id);
+        option.dataset.classLabel = label;
+        return option;
       }));
       select.value = selectedClass.id;
     }
     if (presenting) lessonProjectorClassSelect.closest("label").hidden = classes.length < 2;
     classResume.hidden = presenting || !classes.some(entry => entry.id !== selectedClass.id && lessonIsInProgress(entry.progress));
+    renderClassTimerStates();
   }
 
   function pendingRetry() {
@@ -1834,6 +1957,10 @@ function makeLessonRun(lesson, classes, selectedClass, { order, completion, prep
 
   function renderActivityTab() {
     focusTab.hidden = !activityTab();
+    const previous = !resume.hidden && focusTab.hidden && previouslyOpenedLessonActivity(lesson.id, selectedClass.id);
+    tabNote.hidden = !previous;
+    tabNote.textContent = previous
+      ? `최근에 연 활동 · ${previous.activity?.name ?? previous.app.title} · 열어 둔 탭은 브라우저 탭 목록에서 찾을 수 있어요.` : "";
   }
 
   run.addEventListener("lessonactivitytabschange", renderActivityTab);
@@ -1937,9 +2064,31 @@ function makeLessonRun(lesson, classes, selectedClass, { order, completion, prep
   }
 
   for (const select of classSelects) {
+    select.onfocus = renderClassTimerStates;
+    select.onpointerdown = renderClassTimerStates;
     select.onchange = () => {
+      const id = select.value;
+      if (id === selectedClass.id) return;
+      if (pauseSwitch.checked) {
+        try {
+          const key = lessonClassDataKey(lessonTimerPrefix, lesson.id, selectedClass.id);
+          const timers = pausedLessonTimers(lesson, selectedClass.id, Date.now());
+          localStorage.setItem(key, JSON.stringify(timers));
+        } catch {
+          renderClassOptions();
+          recoveryMessage = "타이머를 일시정지하지 못했어요. 다시 시도해 주세요.";
+          renderConnection();
+          return;
+        }
+      }
+      for (const control of pauseSwitches) control.checked = false;
       showClassForm(false);
-      selectClass(select.value);
+      selectClass(id);
+    };
+  }
+  for (const control of pauseSwitches) {
+    control.onchange = () => {
+      for (const other of pauseSwitches) other.checked = control.checked;
     };
   }
   classAdd.addEventListener("click", () => showClassForm(classForm.hidden));
@@ -2067,9 +2216,9 @@ function makeLessonRun(lesson, classes, selectedClass, { order, completion, prep
       renderProgress();
       if (restart && presenting) {
         lessonPresentationDialog.scrollTop = 0;
-        lessonPresentationFrame.scrollTop = 0;
+        lessonPresentationBody.scrollTop = 0;
       }
-      if (wasFocused && trigger.hidden) run.querySelector(".lesson-run-actions .primary:not([hidden])")?.focus({ preventScroll: true });
+      if (wasFocused && trigger.hidden) runActions.querySelector(".primary:not([hidden])")?.focus({ preventScroll: true });
     }, 0);
   }
 
@@ -2160,7 +2309,12 @@ function makeLessonRun(lesson, classes, selectedClass, { order, completion, prep
     recoveryMessage = "";
     renderProgress();
   };
-  if (presenting) presentedLesson = { id: lesson.id, refresh };
+  function placeActions(expanded) {
+    if (expanded && runActions.parentElement !== lessonPresentationActionDock) lessonPresentationActionDock.replaceChildren(runActions);
+    else if (!expanded && runActions.parentElement !== run) preparation.element.before(runActions);
+  }
+
+  if (presenting) presentedLesson = { id: lesson.id, refresh, placeActions };
   else lessonRunRefreshers.set(lesson.id, refresh);
   renderProgress();
   return run;
@@ -2851,6 +3005,7 @@ function openLessonPresentation(id, track = true) {
   const selected = selectedLessonClass(id, classes);
   lessonPresentationName.textContent = lesson.name;
   lessonPresentationBody.replaceChildren(makeLessonRun(lesson, classes, selected, { presenting: true }));
+  presentedLesson.placeActions(lessonPresentationFrame.classList.contains("is-expanded"));
   if (track) showCatalogDialog(lessonPresentationDialog, { lessonId: id, classId: selected.id });
   else if (!lessonPresentationDialog.open) lessonPresentationDialog.showModal();
 }
@@ -2906,7 +3061,7 @@ for (const checkbox of [lessonOpenHere, lessonPresentationOpenHere]) {
     } catch {
       // The switch still works for the current document.
     }
-    for (const link of document.querySelectorAll(":is(#lesson-list, #lesson-presentation-body) a[data-step-key]")) {
+    for (const link of document.querySelectorAll(":is(#lesson-list, #lesson-presentation-frame) a[data-step-key]")) {
       configureLessonLink(link, link.dataset.stepKey);
     }
   });
@@ -2914,11 +3069,15 @@ for (const checkbox of [lessonOpenHere, lessonPresentationOpenHere]) {
 document.querySelector("#lesson-presentation-close").addEventListener("click", () => closeCatalogDialog(lessonPresentationDialog));
 document.querySelector("#lesson-qr-focus-close").addEventListener("click", () => closeCatalogDialog(lessonQRFocusDialog));
 lessonQRFocusDialog.addEventListener("close", () => {
-  if (!lessonQRFocusDialog.open) lessonQRFocusImage.removeAttribute("src");
+  if (!lessonQRFocusDialog.open) {
+    lessonQRFocusImage.removeAttribute("src");
+    clearLessonQRFocusFeedback();
+  }
 });
 
 function setLessonFullscreen(active) {
   lessonPresentationFrame.classList.toggle("is-expanded", active);
+  presentedLesson?.placeActions(active);
   lessonFullscreenButton.setAttribute("aria-pressed", String(active));
   lessonFullscreenButton.textContent = active ? "전체 화면 나가기" : "전자칠판 전체 화면";
 }
@@ -2958,7 +3117,11 @@ lessonPresentationDialog.addEventListener("close", () => {
   if (lessonPresentationDialog.open) return;
   if (lessonQRFocusDialog.open) lessonQRFocusDialog.close();
   for (const button of lessonQRFocusTarget.querySelectorAll("button")) button.onclick = null;
+  lessonQRFocusCopy.onclick = null;
   lessonProjectorClassSelect.onchange = null;
+  lessonProjectorClassSelect.onfocus = null;
+  lessonProjectorClassSelect.onpointerdown = null;
+  lessonProjectorPauseSwitch.onchange = null;
   exitLessonFullscreen();
   if (!presentedLesson) return;
   const { id } = presentedLesson;
@@ -4732,9 +4895,9 @@ window.addEventListener("storage", event => {
     return;
   }
   if (key?.startsWith(lessonTimerPrefix)) {
-    if (presentedLesson && (key === lessonTimerPrefix + presentedLesson.id || key.startsWith(lessonTimerPrefix + presentedLesson.id + ":"))) {
-      presentedLesson.refresh();
-    }
+    const belongsTo = id => key === lessonTimerPrefix + id || key.startsWith(lessonTimerPrefix + id + ":");
+    for (const [id, refresh] of lessonRunRefreshers) if (belongsTo(id)) refresh();
+    if (presentedLesson && belongsTo(presentedLesson.id)) presentedLesson.refresh();
     return;
   }
   if (key?.startsWith(lessonSessionHistoryPrefix) || key?.startsWith(lessonChecklistPrefix)) {

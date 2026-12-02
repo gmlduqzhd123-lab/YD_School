@@ -118,18 +118,44 @@ export async function checkClassroomViews({ newContext, openPage }) {
     assert.equal(await missingOriginal, null, "An earlier open activity tab remains available");
     assert.equal(firstActivity.url(), missionBase + questions[1]);
     await firstActivity.close();
+    const fullscreen = presentation.getByRole("button", { name: "전자칠판 전체 화면", exact: true });
+    const exit = presentation.getByRole("button", { name: "전체 화면 나가기", exact: true });
+    const frame = presentation.locator("#lesson-presentation-frame");
+    const viewport = page.viewportSize();
+    await page.setViewportSize({ width: 1024, height: 576 });
+    await fullscreen.click();
+    await exit.waitFor();
+    const compactLayout = await frame.evaluate(element => {
+      const dock = element.querySelector("#lesson-presentation-action-dock");
+      const next = dock.querySelector('[data-lesson-run="next"]').getBoundingClientRect();
+      const original = dock.querySelector('[data-lesson-run="resume"]').getBoundingClientRect();
+      const qr = element.querySelector(".lesson-presentation-qr img").getBoundingClientRect();
+      const before = dock.getBoundingClientRect();
+      const body = element.querySelector("#lesson-presentation-body");
+      body.scrollTop = body.scrollHeight;
+      const after = dock.getBoundingClientRect();
+      return { next: next.bottom, original: original.bottom, qr: qr.bottom, bottom: before.bottom,
+        top: before.top, afterScroll: after.top, height: innerHeight };
+    });
+    assert.ok(compactLayout.next <= compactLayout.height && compactLayout.original <= compactLayout.height);
+    assert.ok(compactLayout.qr <= compactLayout.top && Math.abs(compactLayout.bottom - compactLayout.height) <= 1);
+    assert.equal(compactLayout.afterScroll, compactLayout.top);
+    await exit.click();
+    await fullscreen.waitFor();
+    await page.setViewportSize(viewport);
     await classroomQr.click();
-    await launchStep(presentation.locator('[data-lesson-run="next"]'), questions[1]);
+    const nextActivity = await launchStep(presentation.locator('[data-lesson-run="next"]'), questions[1], true);
     assert.equal(await caption.innerText(), "학급 입장 QR");
     await page.reload({ waitUntil: "domcontentloaded" });
+    await presentation.locator(".lesson-tab-note").filter({ hasText: /최근에 연 활동.*응원 편지.*브라우저 탭 목록/ }).waitFor();
+    assert.ok(!nextActivity.isClosed());
+    assert.equal(await existingTab.isVisible(), false);
+    await nextActivity.close();
     assert.equal(await classroomQr.getAttribute("aria-pressed"), "true");
     assert.equal(await caption.innerText(), "학급 입장 QR");
     assert.equal(await presentation.locator(".lesson-presentation-qr img").getAttribute("src"), "./assets/qr-reading-forest.png");
-    const fullscreen = presentation.getByRole("button", { name: "전자칠판 전체 화면", exact: true });
     await fullscreen.click();
-    const exit = presentation.getByRole("button", { name: "전체 화면 나가기", exact: true });
     await exit.waitFor();
-    const frame = presentation.locator("#lesson-presentation-frame");
     assert.ok(await frame.evaluate(element => {
       const bounds = element.getBoundingClientRect();
       return bounds.width >= innerWidth - 2 && bounds.height >= innerHeight - 2;
@@ -143,6 +169,19 @@ export async function checkClassroomViews({ newContext, openPage }) {
     assert.equal(await boardClass.locator("option:checked").innerText(), "3학년 1반 · 2/2단계");
     assert.equal(await caption.innerText(), "학급 입장 QR");
     assert.equal(await frame.evaluate(element => document.fullscreenElement === element), nativeFullscreen);
+    const running = boardClass.locator("option").filter({ hasText: /3학년 1반.*타이머 진행 중/ });
+    await presentation.getByRole("button", { name: "타이머 시작", exact: true }).click();
+    await running.waitFor({ state: "attached" });
+    await boardClass.selectOption(secondClass);
+    assert.equal(await running.count(), 1);
+    await boardClass.selectOption(firstClass);
+    const pause = presentation.getByRole("checkbox", { name: "일시정지하고 전환", exact: true });
+    await pause.check();
+    await boardClass.selectOption(secondClass);
+    assert.equal(await running.count(), 0);
+    await boardClass.selectOption(firstClass);
+    await presentation.getByRole("button", { name: "타이머 시작", exact: true }).waitFor();
+    assert.equal(await pause.isVisible(), false);
     const enlarged = page.locator("#lesson-qr-focus-dialog");
     const baseQr = presentation.locator(".lesson-presentation-qr img");
     const baseWidth = (await baseQr.boundingBox()).width;
@@ -240,6 +279,19 @@ export async function checkClassroomViews({ newContext, openPage }) {
     await active.getByText("완료한 차시 1개", { exact: true }).click();
     await active.getByText("완료 1개 · 건너뜀 1개", { exact: true }).click();
     assert.equal(await supplement.getAttribute("href"), missionBase + questions[0]);
+    const supplementDone = recorded.getByRole("button", { name: /그때 어떤 마음.*보충 완료$/ });
+    const supplementUndo = recorded.getByRole("button", { name: /그때 어떤 마음.*보충 완료 취소$/ });
+    await supplementDone.click();
+    await supplementUndo.waitFor();
+    const supplementalDate = recorded.locator(".lesson-supplement-mark time");
+    assert.match(await supplementalDate.getAttribute("datetime"), /^\d{4}-\d{2}-\d{2}T/);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await active.getByText("완료한 차시 1개", { exact: true }).click();
+    await active.getByText("완료 1개 · 건너뜀 1개", { exact: true }).click();
+    await supplementalDate.waitFor();
+    await supplementUndo.click();
+    await supplementDone.waitFor();
+    assert.equal(await supplementalDate.count(), 0);
     await active.getByRole("button", { name: "수업 진행 화면", exact: true }).click();
     await presentation.getByRole("button", { name: "방금 완료 취소", exact: true }).click();
     assert.match(await stages.locator('[aria-current="step"]').innerText(), /응원 편지.*진행 중/s);
@@ -258,7 +310,7 @@ export async function checkClassroomViews({ newContext, openPage }) {
     await page.reload({ waitUntil: "domcontentloaded" });
     assert.equal(await active.locator(".lesson-bundle-heading").innerText(), fruit);
     assert.match(await selectedBundle.innerText(), new RegExp(fruit));
-    console.log("PC Chrome: original activity and existing tab actions, preparation collapse, fullscreen class and QR switching, and history launch verified.");
+    console.log("PC Chrome: 1024x576 action dock, tab notice, pause before switching classes, and dated follow-up records verified.");
   } finally {
     await context.close();
   }

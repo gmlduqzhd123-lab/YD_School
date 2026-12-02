@@ -49,6 +49,12 @@ function readLessonChecklist(lessonId, classId) {
   return normalizeLessonChecklist(readLessonLocalValue(lessonClassDataKey(lessonChecklistPrefix, lessonId, classId)));
 }
 
+function normalizeLessonSupplement(data) {
+  if (typeof data?.done !== "boolean" || !Number.isSafeInteger(data.updatedAt)
+    || data.updatedAt <= 0 || !Number.isFinite(new Date(data.updatedAt).getTime())) return null;
+  return { done: data.done, updatedAt: data.updatedAt };
+}
+
 function normalizeCompletedLessonSession(data) {
   const className = typeof data?.className === "string" ? cleanLessonClassName(data.className) : null;
   const lastActivity = typeof data?.lastActivity === "string" ? data.lastActivity.trim() : "";
@@ -59,10 +65,20 @@ function normalizeCompletedLessonSession(data) {
   const steps = Array.isArray(data.steps) ? data.steps.flatMap(step => {
     const title = typeof step?.title === "string" ? step.title.trim().slice(0, 160) : "";
     const key = typeof step?.key === "string" && step.key.length <= 160 ? step.key : "";
+    const supplement = step?.result === "skipped" && normalizeLessonSupplement(step.supplement);
     return title && ["completed", "skipped", "unrecorded"].includes(step.result)
-      ? [{ title, result: step.result, ...(key && { key }) }] : [];
+      ? [{ title, result: step.result, ...(key && { key }), ...(supplement && { supplement }) }] : [];
   }) : [];
   return { className, completedAt: data.completedAt, lastActivity: lastActivity.slice(0, 160), ...(steps.length && { steps }) };
+}
+
+function completedLessonSessionKey(session) {
+  return JSON.stringify([session.className ? lessonClassId(session.className) : "", session.completedAt]);
+}
+
+function sameRecordedLessonStep(first, second) {
+  return first && second && first.result === second.result
+    && (first.key && second.key ? first.key === second.key : first.title === second.title);
 }
 
 function mergeCompletedLessonSessions(...groups) {
@@ -71,9 +87,20 @@ function mergeCompletedLessonSessions(...groups) {
     for (const item of group) {
       const session = normalizeCompletedLessonSession(item);
       if (!session) continue;
-      const key = JSON.stringify([session.className ? lessonClassId(session.className) : "", session.completedAt]);
+      const key = completedLessonSessionKey(session);
       const existing = sessions.get(key);
-      if (!existing || (!existing.steps && session.steps)) sessions.set(key, session);
+      if (!existing || (!existing.steps && session.steps)) {
+        sessions.set(key, session);
+        continue;
+      }
+      if (!session.steps || !existing.steps) continue;
+      for (const [index, step] of existing.steps.entries()) {
+        const incoming = session.steps[index];
+        if (incoming?.supplement && sameRecordedLessonStep(step, incoming)
+          && incoming.supplement.updatedAt > (step.supplement?.updatedAt ?? 0)) {
+          step.supplement = incoming.supplement;
+        }
+      }
     }
   }
   return [...sessions.values()].sort((a, b) => b.completedAt - a.completedAt);
@@ -99,6 +126,21 @@ function readCompletedLessonSessions(lesson, classes = readLessonClasses(lesson)
   const saved = readLessonLocalValue(lessonSessionHistoryPrefix + lesson.id);
   return mergeCompletedLessonSessions(Array.isArray(saved) ? saved : [],
     classes.map(entry => completedLessonSession(lesson, entry, entry.progress)));
+}
+
+function saveLessonSupplement(lesson, sessionKey, index, expected, done) {
+  function save() {
+    const sessions = readCompletedLessonSessions(lesson);
+    const session = sessions.find(item => completedLessonSessionKey(item) === sessionKey);
+    const step = session?.steps?.[index];
+    if (step?.result !== "skipped" || !sameRecordedLessonStep(step, expected)) return false;
+    if (Boolean(step.supplement?.done) !== done) {
+      step.supplement = { done, updatedAt: Math.max(Date.now(), (step.supplement?.updatedAt ?? 0) + 1) };
+      localStorage.setItem(lessonSessionHistoryPrefix + lesson.id, JSON.stringify(sessions));
+    }
+    return true;
+  }
+  return navigator.locks ? navigator.locks.request(lessonPrefix + lesson.id, save) : save();
 }
 
 function lessonQRCodeSources(lesson) {
@@ -173,6 +215,12 @@ function remainingLessonTime(state) {
   return state.endsAt ? Math.max(0, state.endsAt - Date.now()) : state.remainingMs;
 }
 
+function hasRunningLessonTimer(lesson, classId) {
+  const key = lessonClassDataKey(lessonTimerPrefix, lesson.id, classId);
+  const now = Date.now();
+  return [...readLessonTimers(key).values()].some(timer => timer.endsAt > now);
+}
+
 function pausedLessonTimers(lesson, classId, now) {
   const key = lessonClassDataKey(lessonTimerPrefix, lesson.id, classId);
   return [...readLessonTimers(key).values()].map(timer => ({
@@ -207,7 +255,7 @@ function stageLessonTimers(writes, lesson, classId, previous, next) {
   }
 }
 
-function makeLessonTimer(run, lesson, onClosingChange) {
+function makeLessonTimer(run, lesson, onClosingChange, onRunningChange) {
   const timer = run.querySelector(".lesson-timer");
   const output = timer.querySelector("output");
   const toggle = timer.querySelector(".lesson-timer-toggle");
@@ -232,13 +280,18 @@ function makeLessonTimer(run, lesson, onClosingChange) {
   let state;
   let notice = "";
   let unsavedTimers = null;
+  let wasRunning = false;
 
   function draw() {
     if (!state || timer.hidden) return;
     const seconds = Math.ceil(remainingLessonTime(state) / 1000);
     const label = [Math.floor(seconds / 60), seconds % 60].map(value => String(value).padStart(2, "0")).join(":");
     if (output.value !== label) output.value = label;
-    const running = state.endsAt && seconds > 0;
+    const running = Boolean(state.endsAt && seconds > 0);
+    if (running !== wasRunning) {
+      wasRunning = running;
+      onRunningChange();
+    }
     toggle.textContent = running ? "타이머 일시정지" : showingClosing ? "정리 타이머 시작" : "타이머 시작";
     toggle.disabled = !seconds;
     const ended = showingClosing ? "정리 시간이 끝났어요." : "활동 시간이 끝났어요.";

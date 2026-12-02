@@ -74,7 +74,9 @@ export async function checkLessonRecovery({ newContext, openPage }) {
     await openActivity(retry, first);
     await selected.filter({ hasText: /1\/2단계/ }).waitFor({ state: "attached" });
     await connection.waitFor({ state: "hidden" });
-    await exit.click();
+    // Opening the activity can already exit native fullscreen.
+    if (await exit.isVisible()) await exit.click();
+    await presentation.getByRole("button", { name: "전자칠판 전체 화면", exact: true }).waitFor();
     await page.setViewportSize(viewport);
     await presentation.getByRole("button", { name: "타이머 시작", exact: true }).click();
     await page.waitForFunction(() => document.querySelector("#lesson-presentation-dialog .lesson-timer-time").value !== "11:00");

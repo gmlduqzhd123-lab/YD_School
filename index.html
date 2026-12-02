@@ -17,12 +17,12 @@
 <link rel="icon" href="./icons/favicon-32.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="엽떡스쿨">
-<link rel="stylesheet" href="./assets/styles.css?v=50">
+<link rel="stylesheet" href="./assets/styles.css?v=51">
 <script defer src="./ys-install.js?v=2"></script>
 <script defer src="./ys-qr.js?v=2"></script>
 <script defer src="./assets/catalog-data.js?v=17"></script>
-<script defer src="./assets/lesson-session.js?v=3"></script>
-<script defer src="./assets/catalog.js?v=45"></script>
+<script defer src="./assets/lesson-session.js?v=4"></script>
+<script defer src="./assets/catalog.js?v=46"></script>
 </head>
 <body>
 <a class="skip" href="#catalog">앱 검색으로 건너뛰기</a>
@@ -116,6 +116,10 @@
       <div class="selection">
         <p id="results" role="status" tabindex="-1"></p>
         <div class="selection-actions">
+          <div id="catalog-view-options" class="segmented-control" role="group" aria-label="앱 보기 방식">
+            <button type="button" data-catalog-view="card" aria-controls="cards" aria-pressed="true">카드형</button>
+            <button type="button" data-catalog-view="list" aria-controls="cards" aria-pressed="false">간단 목록형</button>
+          </div>
           <button type="button" class="reset-link" id="reset" hidden>필터 초기화</button>
           <button type="button" class="filter" id="results-filter-toggle" aria-expanded="false" aria-controls="filter-fields">필터 열기</button>
         </div>
@@ -193,7 +197,10 @@
         <input id="lesson-open-here" type="checkbox" autocomplete="off"> 현재 탭에서 열기
       </label>
       <p class="copy-state" id="lesson-list-status" role="status"></p>
-      <div id="lesson-list" class="lesson-list"></div>
+      <div id="lesson-library-layout" hidden>
+        <nav id="lesson-library-nav" aria-label="수업 묶음 목록"></nav>
+        <div id="lesson-list" class="lesson-list"></div>
+      </div>
     </div>
     <form id="lesson-editor" hidden>
       <section id="lesson-editor-drafts" class="lesson-drafts" aria-label="임시저장한 초안" hidden></section>
@@ -220,9 +227,12 @@
           </div>
         </details>
         <div class="lesson-picker">
-          <label class="lesson-field" for="lesson-search">추가할 앱·활동 검색
-            <input id="lesson-search" type="search" maxlength="80" placeholder="앱 이름·활동 이름·수업 상황" autocomplete="off" enterkeyhint="search">
-          </label>
+          <div class="lesson-picker-controls">
+            <label class="lesson-field" for="lesson-search">추가할 앱·활동 검색
+              <input id="lesson-search" type="search" maxlength="80" placeholder="앱 이름·활동 이름·수업 상황" autocomplete="off" enterkeyhint="search">
+            </label>
+            <button class="secondary" id="lesson-select-multiple" type="button" aria-controls="lesson-choices" aria-pressed="false">여러 개 선택</button>
+          </div>
           <p id="lesson-search-status" class="lesson-search-status" role="status"></p>
           <ul id="lesson-choices" class="lesson-choices" aria-label="추가할 수 있는 앱과 활동"></ul>
         </div>
@@ -230,6 +240,11 @@
         <ol class="lesson-order" id="lesson-order" aria-label="실행 순서"></ol>
       </div>
       <div class="lesson-editor-footer">
+        <div id="lesson-selection-bar" class="detail-actions lesson-selection-bar" hidden>
+          <p id="lesson-selection-count" class="sr-only" role="status"></p>
+          <button class="primary" id="lesson-add-selection" type="button" disabled>선택한 활동 담기</button>
+          <button class="secondary" id="lesson-clear-selection" type="button" disabled>선택 지우기</button>
+        </div>
         <p class="copy-state" id="lesson-editor-status" role="status"></p>
         <div class="detail-actions lesson-editor-actions">
           <button class="primary" type="submit">묶음 저장</button>
@@ -240,14 +255,17 @@
   </div>
 </dialog>
 <dialog id="lesson-presentation-dialog" class="app-dialog" aria-labelledby="lesson-presentation-title">
-  <div class="dialog-header">
-    <div><h2 id="lesson-presentation-title">수업 진행 화면</h2><p id="lesson-presentation-name"></p></div>
-    <div class="detail-actions lesson-presentation-controls">
-      <label class="lesson-open-mode"><input id="lesson-presentation-open-here" type="checkbox" autocomplete="off"> 현재 탭에서 열기</label>
-      <button class="secondary" type="button" id="lesson-presentation-close" autofocus>묶음으로 돌아가기</button>
+  <div id="lesson-presentation-frame">
+    <div class="dialog-header">
+      <div><h2 id="lesson-presentation-title">수업 진행 화면</h2><p id="lesson-presentation-name"></p></div>
+      <div class="detail-actions lesson-presentation-controls">
+        <label class="lesson-open-mode"><input id="lesson-presentation-open-here" type="checkbox" autocomplete="off"> 현재 탭에서 열기</label>
+        <button class="secondary" type="button" id="lesson-presentation-fullscreen" aria-pressed="false">전자칠판 전체 화면</button>
+        <button class="secondary" type="button" id="lesson-presentation-close" autofocus>묶음으로 돌아가기</button>
+      </div>
     </div>
+    <div id="lesson-presentation-body" class="dialog-body"></div>
   </div>
-  <div id="lesson-presentation-body" class="dialog-body"></div>
 </dialog>
 <dialog id="lesson-backup-dialog" class="app-dialog" aria-labelledby="lesson-backup-title">
   <div class="dialog-header">
@@ -354,12 +372,16 @@
       </form>
       <p class="copy-state lesson-class-status" role="status"></p>
     </div>
-    <div class="lesson-presentation-stage" hidden aria-live="polite" aria-atomic="true">
-      <p class="lesson-presentation-position"></p>
-      <p class="lesson-presentation-app" hidden></p>
-      <h3 class="lesson-presentation-current"></h3>
-      <p class="lesson-presentation-next"></p>
-      <h3 class="lesson-closing-question" hidden></h3>
+    <div class="lesson-presentation-stage" hidden>
+      <p class="lesson-presentation-class"></p>
+      <ol class="lesson-presentation-steps" aria-label="수업 단계"></ol>
+      <div aria-live="polite" aria-atomic="true">
+        <p class="lesson-presentation-position"></p>
+        <p class="lesson-presentation-app" hidden></p>
+        <h3 class="lesson-presentation-current"></h3>
+        <p class="lesson-presentation-next"></p>
+        <h3 class="lesson-closing-question" hidden></h3>
+      </div>
       <button class="secondary lesson-closing-toggle" type="button" aria-expanded="false" hidden>마무리 질문 보기</button>
     </div>
     <p class="lesson-progress" role="status"></p>
@@ -387,6 +409,10 @@
       <p class="copy-state lesson-recovery-status" role="status"></p>
     </div>
     <div class="lesson-student">
+      <div class="lesson-qr-target segmented-control" role="group" aria-label="보여 줄 학생 QR" hidden>
+        <button class="secondary" type="button" data-qr-target="activity" aria-pressed="true">활동 읽기</button>
+        <button class="secondary" type="button" data-qr-target="classroom" aria-pressed="false">학급 입장</button>
+      </div>
       <figure class="lesson-presentation-qr" hidden>
         <figcaption>학생 입장 QR</figcaption>
         <img alt="학생용 링크 QR 코드" width="360" height="360">
@@ -547,6 +573,7 @@
       <button class="secondary star card-favorite" type="button" aria-pressed="false"></button>
     </div>
     <p class="desc"></p>
+    <p class="card-list-meta" hidden></p>
     <p class="card-planning-gap" hidden></p>
     <div class="activity-matches" hidden></div>
     <button class="secondary card-preview" type="button" aria-haspopup="dialog">

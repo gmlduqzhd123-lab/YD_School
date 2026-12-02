@@ -89,9 +89,9 @@ function readCompletedLessonSessions(lesson, classes = readLessonClasses(lesson)
 }
 
 function lessonQRCodeSources(lesson) {
-  const sources = lesson.steps.map(key => {
+  const sources = lesson.steps.flatMap(key => {
     const step = resolveLessonStep(key);
-    return step && lessonStudentEntry(step)?.qr;
+    return step ? [lessonStudentEntry(step)?.qr, lessonClassroomEntry(step)?.qr] : [];
   });
   return [...new Set(sources.filter(Boolean))];
 }
@@ -194,7 +194,7 @@ function stageLessonTimers(writes, lesson, classId, previous, next) {
   }
 }
 
-function makeLessonTimer(run, lesson) {
+function makeLessonTimer(run, lesson, onClosingChange) {
   const timer = run.querySelector(".lesson-timer");
   const output = timer.querySelector("output");
   const toggle = timer.querySelector(".lesson-timer-toggle");
@@ -269,6 +269,7 @@ function makeLessonTimer(run, lesson) {
     closingToggle.setAttribute("aria-expanded", String(closing));
     closingToggle.textContent = closing ? "활동으로 돌아가기" : question ? "마무리 질문 보기" : "정리 시간 보기";
     closingQuestion.hidden = !closing;
+    onClosingChange(closing);
     timer.hidden = closing && !closingMinutes;
     const title = closing ? "정리 타이머" : "활동 타이머";
     label.textContent = title;
@@ -302,6 +303,7 @@ function makeLessonTimer(run, lesson) {
       timer.hidden = true;
       closingQuestion.hidden = true;
       closingToggle.setAttribute("aria-expanded", "false");
+      onClosingChange(false);
       notice = "";
       unsavedTimers = null;
       state = null;

@@ -80,6 +80,9 @@ export async function checkActivityStudent({ site, newContext, openPage }) {
       await run.getByRole("button", { name: "현재 활동 링크 복사", exact: true }).click();
       await page.waitForFunction(async url => (await navigator.clipboard.readText()) === url, base + mission);
     }
+    await run.getByRole("button", { name: "학급 입장", exact: true }).click();
+    assert.equal(await run.locator(".lesson-presentation-qr img").getAttribute("src"), "./assets/qr-reading-forest.png");
+    assert.equal(await run.locator(".lesson-presentation-qr figcaption").innerText(), "학급 입장 QR");
     await run.getByRole("button", { name: "학급 입장 링크 복사", exact: true }).click();
     await page.waitForFunction(async () => (await navigator.clipboard.readText()) === "https://reading-blush-zeta.vercel.app/hub?tab=today");
   } finally {

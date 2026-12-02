@@ -55,7 +55,7 @@ export async function checkLessonEditing({ newContext, openPage }) {
       await restore.getByLabel("사본으로 추가").check();
       await apply();
       assert.equal(await library.locator(".lesson-bundle").count(), 2);
-      await library.locator("summary").filter({ hasText: "독서 수업 (복원 사본)" }).first().waitFor();
+      await library.locator(".lesson-bundle-heading").filter({ hasText: "독서 수업 (복원 사본)" }).waitFor();
     }
     changed.lesson.steps = [steps[1]];
     await preview(changed);
@@ -107,7 +107,7 @@ export async function checkLessonEditing({ newContext, openPage }) {
     const entry = tab => tab.locator(`.lesson-bundle[data-id="${editId}"]`);
     async function edit(tab) {
       const row = entry(tab);
-      if (!await row.evaluate(element => element.open)) await row.locator("summary").first().click();
+      if (!await row.evaluate(element => element.open)) await tab.locator(`#lesson-library-nav button[data-lesson-id="${editId}"]`).click();
       await row.getByRole("button", { name: / 편집$/ }).click();
     }
     const save = tab => tab.getByRole("button", { name: "묶음 저장", exact: true }).click();
@@ -121,7 +121,7 @@ export async function checkLessonEditing({ newContext, openPage }) {
       await save(page);
       await page.locator("#lesson-editor").waitFor({ state: "hidden" });
       if (action.startsWith("편집본")) {
-        await library.locator(".lesson-bundle[open] > summary").filter({ hasText: "편집 사본" }).waitFor();
+        await library.locator(".lesson-bundle[open] .lesson-bundle-heading").filter({ hasText: "편집 사본" }).waitFor();
         assert.match(await entry(page).locator(".lesson-class-select option:checked").textContent(), /1반 · 1\/2단계/);
       }
     }

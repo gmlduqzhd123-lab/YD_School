@@ -8,6 +8,7 @@ import { checkActivityStudent } from "./check-activity-student.mjs";
 import { checkLessonEditing } from "./check-lesson-editing.mjs";
 import { checkLessonRecovery } from "./check-lesson-recovery.mjs";
 import { checkLessonClosing } from "./check-lesson-closing.mjs";
+import { checkClassroomViews } from "./check-classroom-views.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const prefix = "/YD_School/";
@@ -116,7 +117,7 @@ try {
   await addClass(entry, classOne);
   const preparation = entry.locator(".lesson-preparation");
   await preparation.locator("summary").click();
-  await preparation.locator(".lesson-qr-cache-status").filter({ hasText: /^오프라인 QR 저장 완료 · 1\/1개$/ }).waitFor();
+  await preparation.locator(".lesson-qr-cache-status").filter({ hasText: /^오프라인 QR 저장 완료 · 2\/2개$/ }).waitFor();
   const deviceCheck = preparation.getByRole("checkbox", { name: "수업 기기 준비 확인", exact: true });
   await deviceCheck.check();
   const [activity] = await Promise.all([context.waitForEvent("page"), entry.locator('[data-lesson-run="start"]').click()]);
@@ -153,6 +154,11 @@ try {
   const qr = projector.locator(".lesson-presentation-qr img");
   await qr.waitFor();
   assert.ok(await qr.evaluate(async image => { await image.decode(); return image.naturalWidth > 0; }));
+  await projector.getByRole("button", { name: "학급 입장", exact: true }).click();
+  assert.equal(await qr.getAttribute("src"), "./assets/qr-reading-forest.png");
+  assert.ok(await qr.evaluate(async image => { await image.decode(); return image.naturalWidth > 0; }));
+  await projector.getByRole("button", { name: "활동 읽기", exact: true }).click();
+  assert.match(await qr.getAttribute("src"), /empathy-34-writing/);
   await context.setOffline(false);
 
   const time = projector.locator(".lesson-timer-time");
@@ -205,7 +211,14 @@ try {
   assert.deepEqual(await copy.locator(".lesson-class-select option").allTextContents(), ["기본 진행 · 시작 전"]);
   assert.deepEqual(await copy.locator(".lesson-order a").evaluateAll(items => items.map(item => item.dataset.stepKey)), [step]);
   await library.getByRole("searchbox", { name: "묶음 이름 검색", exact: true }).fill("");
-  if (!await teacherLesson.evaluate(element => element.open)) await teacherLesson.locator("summary").first().click();
+  const navigation = library.getByRole("navigation", { name: "수업 묶음 목록" });
+  const oldRail = navigation.locator(`button[data-lesson-id="${lessonId}"]`);
+  assert.equal(await navigation.getByRole("button").count(), 2);
+  assert.ok((await navigation.boundingBox()).x < (await copy.boundingBox()).x);
+  await oldRail.click();
+  assert.equal(await oldRail.getAttribute("aria-current"), "true");
+  assert.equal(await activeLesson(home).locator(".lesson-bundle-heading").innerText(), lessonName);
+  assert.match(await oldRail.innerText(), /점검용 1반 · 1\/1단계/);
   await teacherLesson.getByRole("button", { name: lessonName + " 보관", exact: true }).click();
   assert.equal(await teacherLesson.count(), 0);
   const [wholeDownload] = await Promise.all([home.waitForEvent("download"), library.getByRole("button", { name: "전체 백업", exact: true }).click()]);
@@ -261,13 +274,13 @@ try {
     await wholeRestore.getByText("수업 묶음 2개 · 보관함 1개 · 완료한 차시 1개", { exact: true }).waitFor();
     await wholeRestore.getByRole("button", { name: "전체 복원하기", exact: true }).click();
     await wholeRestore.waitFor({ state: "hidden" });
-    await importedLibrary.locator(".lesson-bundle summary").filter({ hasText: lessonName + " 복사본" }).first().waitFor();
+    await importedLibrary.locator(".lesson-bundle-heading").filter({ hasText: lessonName + " 복사본" }).waitFor();
     assert.equal(await importedLibrary.locator(".lesson-bundle").count(), 1);
   }
   await importedLibrary.getByRole("button", { name: "보관함", exact: true }).click();
   assert.equal(await importedLibrary.locator(".lesson-bundle").count(), 1);
   const importedBundle = importedLibrary.locator(`.lesson-bundle[data-id="${lessonId}"]`);
-  if (!await importedBundle.evaluate(element => element.open)) await importedBundle.locator("summary").first().click();
+  if (!await importedBundle.evaluate(element => element.open)) await importedLibrary.locator(`#lesson-library-nav button[data-lesson-id="${lessonId}"]`).click();
   await importedBundle.getByText("완료한 차시 1개", { exact: true }).click();
   await importedBundle.getByRole("list", { name: "완료한 차시 기록" }).getByText(`${classOne} · ${mission}`, { exact: false }).waitFor();
   await importedBundle.getByRole("button", { name: lessonName + " 다시 사용", exact: true }).click();
@@ -278,6 +291,7 @@ try {
   await checkLessonEditing(fixture);
   await checkLessonRecovery(fixture);
   await checkLessonClosing(fixture);
+  await checkClassroomViews(fixture);
   assert.deepEqual(errors, []);
   console.log(`${local ? "Local" : "Published"} PC Chrome: search focus, activity links and QR, offline recovery, timers, class progress, backups and lesson templates passed.`);
 } finally {

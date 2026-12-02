@@ -1550,6 +1550,23 @@ const studentQRs = {
   "vibe-for-u": "./assets/qr-vibe-for-u.png",
   "code-cart": "./assets/qr-code-cart.png"
 };
+const studentFirstScreens = {
+  "sweat-expedition": "모둠 비밀번호 입력",
+  "reading-forest": "학급 로그인",
+  "fire-safety": "훈련 시작",
+  "math-survival": "학년과 지역 선택",
+  "tidy-up": "활동 시작",
+  "escape-class": "새 게임 시작 화면",
+  history: "새 탐험 또는 이어하기",
+  "vibe-for-u": "학생으로 시작",
+  "code-cart": "레이서 선택"
+};
+const studentActivityFirstScreens = {
+  "reading-forest": "활동 읽기",
+  cooking: "레시피 보기",
+  "escape-class": "방탈출 준비 화면",
+  "vibe-for-u": "학생 체험 화면"
+};
 
 const classroomSituations = [
   {

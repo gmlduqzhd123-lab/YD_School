@@ -56,7 +56,11 @@ function normalizeCompletedLessonSession(data) {
     || !Number.isSafeInteger(data?.completedAt) || data.completedAt <= 0 || !Number.isFinite(new Date(data.completedAt).getTime())) {
     return null;
   }
-  return { className, completedAt: data.completedAt, lastActivity: lastActivity.slice(0, 160) };
+  const steps = Array.isArray(data.steps) ? data.steps.flatMap(step => {
+    const title = typeof step?.title === "string" ? step.title.trim().slice(0, 160) : "";
+    return title && ["completed", "skipped", "unrecorded"].includes(step.result) ? [{ title, result: step.result }] : [];
+  }) : [];
+  return { className, completedAt: data.completedAt, lastActivity: lastActivity.slice(0, 160), ...(steps.length && { steps }) };
 }
 
 function mergeCompletedLessonSessions(...groups) {
@@ -66,26 +70,32 @@ function mergeCompletedLessonSessions(...groups) {
       const session = normalizeCompletedLessonSession(item);
       if (!session) continue;
       const key = JSON.stringify([session.className ? lessonClassId(session.className) : "", session.completedAt]);
-      if (!sessions.has(key)) sessions.set(key, session);
+      const existing = sessions.get(key);
+      if (!existing || (!existing.steps && session.steps)) sessions.set(key, session);
     }
   }
   return [...sessions.values()].sort((a, b) => b.completedAt - a.completedAt);
 }
 
-function completedLessonSession(entry, progress) {
+function completedLessonSession(lesson, entry, progress) {
   if (!progress?.completedAt) return null;
   const step = resolveLessonStep(progress.stepKey);
   if (!step) return null;
   return {
     className: entry.id ? entry.name : null,
     completedAt: progress.completedAt,
-    lastActivity: step.activity?.name ?? step.app.title
+    lastActivity: step.activity?.name ?? step.app.title,
+    ...(progress.stepResults && { steps: lesson.steps.map(key => ({
+      title: lessonStepTitle(resolveLessonStep(key)),
+      result: progress.stepResults[key] ?? "unrecorded"
+    })) })
   };
 }
 
 function readCompletedLessonSessions(lesson, classes = readLessonClasses(lesson)) {
   const saved = readLessonLocalValue(lessonSessionHistoryPrefix + lesson.id);
-  return mergeCompletedLessonSessions(Array.isArray(saved) ? saved : [], classes.map(entry => completedLessonSession(entry, entry.progress)));
+  return mergeCompletedLessonSessions(Array.isArray(saved) ? saved : [],
+    classes.map(entry => completedLessonSession(lesson, entry, entry.progress)));
 }
 
 function lessonQRCodeSources(lesson) {

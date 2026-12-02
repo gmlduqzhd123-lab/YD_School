@@ -17,12 +17,12 @@
 <link rel="icon" href="./icons/favicon-32.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="엽떡스쿨">
-<link rel="stylesheet" href="./assets/styles.css?v=52">
+<link rel="stylesheet" href="./assets/styles.css?v=53">
 <script defer src="./ys-install.js?v=2"></script>
 <script defer src="./ys-qr.js?v=2"></script>
-<script defer src="./assets/catalog-data.js?v=17"></script>
-<script defer src="./assets/lesson-session.js?v=4"></script>
-<script defer src="./assets/catalog.js?v=47"></script>
+<script defer src="./assets/catalog-data.js?v=18"></script>
+<script defer src="./assets/lesson-session.js?v=5"></script>
+<script defer src="./assets/catalog.js?v=48"></script>
 </head>
 <body>
 <a class="skip" href="#catalog">앱 검색으로 건너뛰기</a>
@@ -258,6 +258,16 @@
     </form>
   </div>
 </dialog>
+<dialog id="lesson-resume-dialog" class="app-dialog" aria-labelledby="lesson-resume-title">
+  <div class="dialog-header">
+    <h2 id="lesson-resume-title">이어갈 반 선택</h2>
+    <button class="close" type="button" id="lesson-resume-close" aria-label="반 선택 닫기" autofocus>×</button>
+  </div>
+  <div class="dialog-body">
+    <ul id="lesson-resume-list" class="lesson-resume-list"></ul>
+    <p id="lesson-resume-empty" hidden>진행 중인 반이 없어요.</p>
+  </div>
+</dialog>
 <dialog id="lesson-presentation-dialog" class="app-dialog" aria-labelledby="lesson-presentation-title">
   <div id="lesson-presentation-frame">
     <div class="dialog-header">
@@ -269,6 +279,16 @@
       </div>
     </div>
     <div id="lesson-presentation-body" class="dialog-body"></div>
+    <dialog id="lesson-qr-focus-dialog" aria-labelledby="lesson-qr-focus-title" aria-describedby="lesson-qr-focus-note">
+      <header class="lesson-qr-focus-header">
+        <h2 id="lesson-qr-focus-title"></h2>
+        <button class="secondary" type="button" id="lesson-qr-focus-close" autofocus>진행 화면으로 돌아가기</button>
+      </header>
+      <figure>
+        <img width="480" height="480" alt="">
+        <figcaption id="lesson-qr-focus-note"></figcaption>
+      </figure>
+    </dialog>
   </div>
 </dialog>
 <dialog id="lesson-backup-dialog" class="app-dialog" aria-labelledby="lesson-backup-title">
@@ -364,6 +384,7 @@
       <div class="lesson-class-controls">
         <label class="lesson-field">진행할 반<select class="lesson-class-select"></select></label>
         <button class="secondary lesson-class-add" type="button" aria-expanded="false">반 추가</button>
+        <button class="secondary lesson-class-resume" type="button" aria-haspopup="dialog" aria-controls="lesson-resume-dialog" hidden>진행 중인 반 선택</button>
       </div>
       <form class="lesson-class-form" hidden>
         <label class="lesson-field">반 이름
@@ -403,6 +424,7 @@
       <a class="primary" data-lesson-run="next" hidden>다음 앱</a>
       <a class="secondary" data-lesson-run="resume" hidden>이어서</a>
       <a class="primary" data-lesson-run="start">수업 시작</a>
+      <button class="secondary lesson-start-readiness" type="button" hidden></button>
       <button class="primary" type="button" data-lesson-finish hidden>수업 마치기</button>
     </div>
     <div class="lesson-recovery">
@@ -424,6 +446,7 @@
       <div class="detail-actions lesson-student-actions" hidden>
         <button class="secondary lesson-copy-student" type="button">학생용 링크 복사</button>
         <button class="secondary lesson-show-qr" type="button" aria-haspopup="dialog" aria-controls="lesson-qr-dialog">QR 띄우기</button>
+        <button class="secondary lesson-qr-focus-open" type="button" aria-haspopup="dialog" aria-controls="lesson-qr-focus-dialog" hidden>QR만 크게</button>
         <button class="secondary lesson-copy-classroom" type="button" hidden>학급 입장 링크 복사</button>
       </div>
       <p class="lesson-classroom-note meta" hidden></p>
@@ -517,7 +540,11 @@
       <label class="lesson-field" id="share-target-field" hidden>공유할 학생 화면
         <select id="share-student-target"></select>
       </label>
-      <p id="student-note"></p>
+      <p id="share-first-screen"></p>
+      <div id="share-student-preview" class="share-student-preview" hidden>
+        <strong>복사할 안내</strong>
+        <p id="share-student-message"></p>
+      </div>
       <div class="detail-actions">
         <a class="student-link" id="open-student" target="_blank" rel="noopener noreferrer">학생용 링크 열기</a>
         <button type="button" class="primary" id="send-student" hidden>학생용 링크 보내기</button>

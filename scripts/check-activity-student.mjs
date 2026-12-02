@@ -30,6 +30,13 @@ export async function checkActivityStudent({ site, newContext, openPage }) {
     await fruit.getByRole("button", { name: /이 활동 공유/ }).click();
     const share = search.locator("#share-dialog");
     assert.equal(await share.locator("#open-student").getAttribute("href"), destination);
+    assert.equal(await share.locator("#share-first-screen").innerText(), "첫 화면 · 레시피 보기");
+    const sharePreview = share.locator("#share-student-message");
+    const guide = await sharePreview.textContent();
+    assert.match(guide, /과일 꼬치/);
+    assert.ok(guide.endsWith("\n" + destination));
+    await share.locator("#copy-student-guide").click();
+    await search.waitForFunction(async preview => (await navigator.clipboard.readText()).replace(/\r\n/g, "\n") === preview, guide);
     await share.locator("#copy-student").click();
     await search.waitForFunction(async url => (await navigator.clipboard.readText()) === url, destination);
     await share.locator("#share-student-qr").click();
@@ -40,6 +47,7 @@ export async function checkActivityStudent({ site, newContext, openPage }) {
     await search.locator("#lesson-qr-dialog").waitFor({ state: "hidden" });
     await share.waitFor();
     await share.locator("#share-student-target").selectOption("cooking:banana-shake");
+    assert.match(await sharePreview.textContent(), /바나나 셰이크/);
     await share.locator("#share-student-qr").click();
     await search.reload({ waitUntil: "domcontentloaded" });
     await qrImage.waitFor();
@@ -50,6 +58,10 @@ export async function checkActivityStudent({ site, newContext, openPage }) {
     await search.goBack();
     await share.waitFor({ state: "hidden" });
     assert.equal(await search.locator("#search").inputValue(), "과일 꼬치");
+    await search.locator("#search").fill("땀방울 원정대");
+    await search.getByRole("button", { name: "땀방울 원정대 공유", exact: true }).click();
+    assert.equal(await share.locator("#share-first-screen").innerText(), "첫 화면 · 모둠 비밀번호 입력");
+    assert.match(await sharePreview.innerText(), /안내한 모둠 비밀번호.*physical-pi\.vercel\.app\/lobby/s);
     await search.close();
     const base = "https://reading-blush-zeta.vercel.app/missions/";
     const missions = ["empathy-34-question", "courage-34-writing"];

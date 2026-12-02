@@ -283,6 +283,8 @@ try {
   if (!await importedBundle.evaluate(element => element.open)) await importedLibrary.locator(`#lesson-library-nav button[data-lesson-id="${lessonId}"]`).click();
   await importedBundle.getByText("완료한 차시 1개", { exact: true }).click();
   await importedBundle.getByRole("list", { name: "완료한 차시 기록" }).getByText(`${classOne} · ${mission}`, { exact: false }).waitFor();
+  await importedBundle.getByText("완료 1개 · 건너뜀 0개", { exact: true }).click();
+  assert.match(await importedBundle.getByRole("list", { name: "차시 활동 기록" }).innerText(), new RegExp(`${mission}.*완료`));
   await importedBundle.getByRole("button", { name: lessonName + " 다시 사용", exact: true }).click();
   await importedBundle.locator(".lesson-preparation summary").click();
   assert.equal(await importedBundle.getByRole("checkbox", { name: "수업 기기 준비 확인", exact: true }).isChecked(), true);

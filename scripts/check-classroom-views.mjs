@@ -66,9 +66,10 @@ export async function checkClassroomViews({ newContext, openPage }) {
     await library.getByRole("button", { name: "수업 진행 화면", exact: true }).click();
 
     const presentation = page.locator("#lesson-presentation-dialog");
-    async function launchStep(link, id) {
+    async function launchStep(link, id, keepOpen = false) {
       const [tab] = await Promise.all([context.waitForEvent("page"), link.click()]);
       await tab.waitForURL(missionBase + id);
+      if (keepOpen) return tab;
       await tab.close();
     }
     async function addClass(name) {
@@ -78,8 +79,26 @@ export async function checkClassroomViews({ newContext, openPage }) {
     }
     const classroomQr = presentation.getByRole("button", { name: "학급 입장", exact: true });
     const caption = presentation.locator(".lesson-presentation-qr figcaption");
+    const start = presentation.locator('[data-lesson-run="start"]');
+    const readiness = presentation.locator(".lesson-start-readiness");
+    const preparation = presentation.locator(".lesson-preparation");
+    const device = preparation.getByRole("checkbox", { name: "수업 기기 준비 확인", exact: true });
     await addClass("3학년 1반");
-    await launchStep(presentation.locator('[data-lesson-run="start"]'), questions[0]);
+    assert.equal(await readiness.innerText(), "준비 0/3");
+    await readiness.click();
+    assert.equal(await device.evaluate(input => input === document.activeElement), true);
+    await device.check();
+    assert.equal(await readiness.innerText(), "준비 1/3");
+    await preparation.locator("summary").click();
+    const firstActivity = await launchStep(start, questions[0], true);
+    assert.ok(await firstActivity.evaluate(() => window.opener === null && document.referrer === ""));
+    const resume = presentation.locator('[data-lesson-run="resume"]');
+    const newPage = context.waitForEvent("page", { timeout: 900 }).catch(() => null);
+    await resume.click();
+    assert.equal(await newPage, null, "The already open activity should be focused");
+    assert.equal(context.pages().length, 2);
+    await firstActivity.close();
+    await launchStep(resume, questions[0]);
     await classroomQr.click();
     await launchStep(presentation.locator('[data-lesson-run="next"]'), questions[1]);
     assert.equal(await caption.innerText(), "학급 입장 QR");
@@ -96,6 +115,20 @@ export async function checkClassroomViews({ newContext, openPage }) {
       const bounds = element.getBoundingClientRect();
       return bounds.width >= innerWidth - 2 && bounds.height >= innerHeight - 2;
     }));
+    const enlarged = page.locator("#lesson-qr-focus-dialog");
+    const baseQr = presentation.locator(".lesson-presentation-qr img");
+    const baseWidth = (await baseQr.boundingBox()).width;
+    await presentation.getByRole("button", { name: "QR만 크게", exact: true }).click();
+    await enlarged.getByRole("heading", { name: "학급 입장 QR", exact: true }).waitFor();
+    assert.match(await enlarged.locator("figcaption").innerText(), /아이디와 비밀번호/);
+    const largeImage = enlarged.locator("img");
+    assert.equal(await largeImage.getAttribute("src"), "./assets/qr-reading-forest.png");
+    assert.ok((await largeImage.boundingBox()).width > baseWidth);
+    assert.ok(await enlarged.evaluate(element => element.matches(":modal") && element.contains(document.activeElement)));
+    await enlarged.getByRole("button", { name: "진행 화면으로 돌아가기", exact: true }).click();
+    await enlarged.waitFor({ state: "hidden" });
+    assert.ok(await exit.isVisible());
+    assert.equal(await caption.innerText(), "학급 입장 QR");
     const stages = presentation.getByRole("list", { name: "수업 단계", exact: true });
     assert.match(await stages.locator('[data-stage="past"]').innerText(), /그때 어떤 마음.*완료/s);
     assert.match(await stages.locator('[aria-current="step"]').innerText(), /응원 편지.*진행 중/s);
@@ -104,6 +137,11 @@ export async function checkClassroomViews({ newContext, openPage }) {
     assert.equal(await presentation.locator(".lesson-timer-time").innerText(), "02:00");
     await presentation.getByRole("button", { name: "활동 읽기", exact: true }).click();
     assert.equal(await caption.innerText(), "활동 읽기 QR");
+    await presentation.getByRole("button", { name: "QR만 크게", exact: true }).click();
+    await enlarged.getByRole("heading", { name: "활동 읽기 QR", exact: true }).waitFor();
+    assert.match(await enlarged.locator("figcaption").innerText(), /미션 질문/);
+    await page.goBack();
+    await enlarged.waitFor({ state: "hidden" });
     await classroomQr.click();
     await exit.click();
     await fullscreen.waitFor();
@@ -116,26 +154,50 @@ export async function checkClassroomViews({ newContext, openPage }) {
     assert.ok(await presentation.isVisible());
     await addClass("3학년 2반");
     assert.equal(await caption.innerText(), "활동 읽기 QR");
+    assert.equal(await readiness.innerText(), "준비 0/3");
     await presentation.getByRole("button", { name: "묶음으로 돌아가기", exact: true }).click();
     await presentation.waitFor({ state: "hidden" });
     const active = library.locator("#lesson-list .lesson-bundle[open]");
     const selectedBundle = library.locator('#lesson-library-nav button[aria-current="true"]');
     await selectedBundle.getByText("3학년 2반 · 시작 전", { exact: true }).waitFor();
     assert.equal(await selectedBundle.locator(".lesson-library-running").innerText(), "진행 중인 반 1개");
+    const picker = page.getByRole("dialog", { name: "이어갈 반 선택", exact: true });
+    await active.getByRole("button", { name: "진행 중인 반 선택", exact: true }).click();
+    await picker.getByRole("button", { name: /3학년 1반 · 2\/2단계.*응원 편지/ }).waitFor();
+    await picker.getByRole("button", { name: "반 선택 닫기", exact: true }).click();
+    await picker.waitFor({ state: "hidden" });
     await launchStep(active.locator(".lesson-order a").last(), questions[1]);
-    await active.getByRole("button", { name: "수업 진행 화면", exact: true }).click();
+    await library.locator("#lesson-bundles-close").click();
+    await library.waitFor({ state: "hidden" });
+    await page.getByRole("link", { name: "엽떡스쿨 홈", exact: true }).click();
+    await page.locator("#recent-lesson-open").click();
+    await picker.getByRole("button", { name: /3학년 1반 · 2\/2단계.*응원 편지/ }).waitFor();
+    await picker.getByRole("button", { name: /3학년 2반 · 2\/2단계.*응원 편지/ }).click();
+    await presentation.waitFor();
     await page.reload({ waitUntil: "domcontentloaded" });
+    await stages.locator('[data-stage="skipped"]').waitFor();
+    assert.match(await stages.locator('[data-stage="skipped"]').innerText(), /그때 어떤 마음.*건너뜀/s);
     await fullscreen.click();
     await exit.waitFor();
     assert.match(await stages.locator('[data-stage="skipped"]').innerText(), /그때 어떤 마음.*건너뜀/s);
     await presentation.getByRole("button", { name: "수업 마치기", exact: true }).click();
     assert.match(await stages.locator('[data-stage="past"]').innerText(), /응원 편지.*완료/s);
     assert.equal(await stages.locator('[data-stage="skipped"]').count(), 1);
+    await exit.click();
+    await fullscreen.waitFor();
+    await presentation.getByRole("button", { name: "묶음으로 돌아가기", exact: true }).click();
+    await presentation.waitFor({ state: "hidden" });
+    await active.getByText("완료한 차시 1개", { exact: true }).click();
+    await active.getByText("완료 1개 · 건너뜀 1개", { exact: true }).click();
+    const recorded = active.getByRole("list", { name: "차시 활동 기록", exact: true });
+    assert.match((await recorded.getByRole("listitem").allInnerTexts()).join("\n"), /그때 어떤 마음.*건너뜀\n.*응원 편지.*완료/);
+    await active.getByRole("button", { name: "수업 진행 화면", exact: true }).click();
     await presentation.getByRole("button", { name: "방금 완료 취소", exact: true }).click();
     assert.match(await stages.locator('[aria-current="step"]').innerText(), /응원 편지.*진행 중/s);
     assert.equal(await stages.locator('[data-stage="skipped"]').count(), 1);
-    await exit.click();
     await presentation.getByRole("button", { name: "묶음으로 돌아가기", exact: true }).click();
+    await presentation.waitFor({ state: "hidden" });
+    await active.locator(".lesson-session-history").waitFor({ state: "hidden" });
 
     const fruit = "초등 5학년 실과 과일 간식";
     await library.getByRole("button", { name: "수업안 템플릿", exact: true }).click();
@@ -147,7 +209,7 @@ export async function checkClassroomViews({ newContext, openPage }) {
     await page.reload({ waitUntil: "domcontentloaded" });
     assert.equal(await active.locator(".lesson-bundle-heading").innerText(), fruit);
     assert.match(await selectedBundle.innerText(), new RegExp(fruit));
-    console.log("PC Chrome: QR choice by class, skipped steps across reload and completion undo, filtered list timing, selection review and split-view state verified.");
+    console.log("PC Chrome: active class picker, per-class readiness, projected QR enlargement, lesson step history and tab reuse verified.");
   } finally {
     await context.close();
   }

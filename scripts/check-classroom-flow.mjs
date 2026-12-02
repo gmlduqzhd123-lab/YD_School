@@ -49,8 +49,8 @@ const presentation = page => page.locator("#lesson-presentation-dialog");
 const activeLesson = page => page.locator("#lesson-list .lesson-bundle[open]");
 const selectedClass = entry => entry.locator(".lesson-class-select option:checked");
 
-async function newContext() {
-  return browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce", acceptDownloads: true });
+async function newContext(viewport = { width: 1280, height: 800 }) {
+  return browser.newContext({ viewport, reducedMotion: "reduce", acceptDownloads: true });
 }
 
 async function openPage(context, params = {}) {

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
 export async function checkLessonRecovery({ newContext, openPage }) {
-  const context = await newContext();
+  const context = await newContext({ width: 1024, height: 576 });
   try {
     const first = "https://reading-blush-zeta.vercel.app/missions/empathy-34-question";
     const second = "https://reading-blush-zeta.vercel.app/missions/courage-34-writing";
@@ -39,8 +39,6 @@ export async function checkLessonRecovery({ newContext, openPage }) {
     }, lessonId);
     await rows.getByRole("button", { name: "수업 진행 화면", exact: true }).click();
     assert.equal(await clock.innerText(), "11:00");
-    const viewport = page.viewportSize();
-    await page.setViewportSize({ width: 1024, height: 576 });
     await presentation.getByRole("button", { name: "전자칠판 전체 화면", exact: true }).click();
     const exit = presentation.getByRole("button", { name: "전체 화면 나가기", exact: true });
     await exit.waitFor();
@@ -63,10 +61,11 @@ export async function checkLessonRecovery({ newContext, openPage }) {
       body.scrollTop = body.scrollHeight;
       const afterScroll = element.getBoundingClientRect().top;
       body.scrollTop = 0;
-      return { top: dock.top, bottom: dock.bottom, height: innerHeight, afterScroll,
+      return { top: dock.top, bottom: dock.bottom, viewport: [innerWidth, innerHeight], afterScroll,
         retryTop: retry.top, retryBottom: retry.bottom, statusTop: status.top, statusBottom: status.bottom, qrBottom: qr.bottom };
     });
-    assert.ok(Math.abs(reconnectLayout.bottom - reconnectLayout.height) <= 1);
+    assert.deepEqual(reconnectLayout.viewport, [1024, 576]);
+    assert.ok(Math.abs(reconnectLayout.bottom - reconnectLayout.viewport[1]) <= 1);
     assert.ok(reconnectLayout.retryTop >= reconnectLayout.top && reconnectLayout.retryBottom <= reconnectLayout.bottom);
     assert.ok(reconnectLayout.statusTop >= reconnectLayout.top && reconnectLayout.statusBottom <= reconnectLayout.bottom);
     assert.ok(reconnectLayout.qrBottom <= reconnectLayout.top);
@@ -77,7 +76,6 @@ export async function checkLessonRecovery({ newContext, openPage }) {
     // Opening the activity can already exit native fullscreen.
     if (await exit.isVisible()) await exit.click();
     await presentation.getByRole("button", { name: "전자칠판 전체 화면", exact: true }).waitFor();
-    await page.setViewportSize(viewport);
     await presentation.getByRole("button", { name: "타이머 시작", exact: true }).click();
     await page.waitForFunction(() => document.querySelector("#lesson-presentation-dialog .lesson-timer-time").value !== "11:00");
     await setOffline(true);

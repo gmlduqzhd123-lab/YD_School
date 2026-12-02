@@ -366,6 +366,7 @@ body:has(dialog[open]) { overflow: hidden; }
 .lesson-session-history time { font-weight: 750; }
 .lesson-session-history summary small { display: block; margin: .2rem 0 0; color: var(--muted); font-weight: 700; }
 .lesson-session-history ol { margin: 0 0 .55rem; padding-inline-start: 1.6rem; font-size: .88rem; }
+.lesson-recorded-activity { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .55rem; }
 .lesson-run { padding: .55rem; border-radius: 8px; background: #f6eee2; }
 .lesson-classes { margin-bottom: .55rem; padding-bottom: .55rem; border-bottom: 1px solid var(--line); }
 .lesson-class-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: .45rem; }
@@ -381,6 +382,10 @@ body:has(dialog[open]) { overflow: hidden; }
 #lesson-presentation-dialog .dialog-header { align-items: center; }
 #lesson-presentation-name { color: var(--muted); font-weight: 750; overflow-wrap: anywhere; }
 .lesson-presentation-controls { justify-content: flex-end; }
+#lesson-presentation-frame:not(.is-expanded) .lesson-projector-class { display: none; }
+.lesson-presentation-controls .lesson-projector-class { display: flex; align-items: center; gap: .5rem; margin: 0; }
+.lesson-projector-class span { flex: none; }
+.lesson-projector-class select { max-width: min(19rem, 62vw); }
 #lesson-presentation-dialog:has(#lesson-presentation-frame.is-expanded) {
   inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; border: 0; border-radius: 0;
 }

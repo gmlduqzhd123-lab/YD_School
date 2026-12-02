@@ -58,7 +58,9 @@ function normalizeCompletedLessonSession(data) {
   }
   const steps = Array.isArray(data.steps) ? data.steps.flatMap(step => {
     const title = typeof step?.title === "string" ? step.title.trim().slice(0, 160) : "";
-    return title && ["completed", "skipped", "unrecorded"].includes(step.result) ? [{ title, result: step.result }] : [];
+    const key = typeof step?.key === "string" && step.key.length <= 160 ? step.key : "";
+    return title && ["completed", "skipped", "unrecorded"].includes(step.result)
+      ? [{ title, result: step.result, ...(key && { key }) }] : [];
   }) : [];
   return { className, completedAt: data.completedAt, lastActivity: lastActivity.slice(0, 160), ...(steps.length && { steps }) };
 }
@@ -86,6 +88,7 @@ function completedLessonSession(lesson, entry, progress) {
     completedAt: progress.completedAt,
     lastActivity: step.activity?.name ?? step.app.title,
     ...(progress.stepResults && { steps: lesson.steps.map(key => ({
+      key,
       title: lessonStepTitle(resolveLessonStep(key)),
       result: progress.stepResults[key] ?? "unrecorded"
     })) })

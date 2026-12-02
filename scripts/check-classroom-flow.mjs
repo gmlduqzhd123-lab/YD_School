@@ -128,6 +128,8 @@ try {
   const firstClassId = await entry.locator(".lesson-class-select").inputValue();
   await addClass(entry, classTwo);
   const secondClassId = await entry.locator(".lesson-class-select").inputValue();
+  assert.equal(await preparation.evaluate(details => details.open), false);
+  await preparation.locator("summary").click();
   assert.equal(await deviceCheck.isChecked(), false);
   await entry.locator(".lesson-class-select").selectOption(firstClassId);
   assert.equal(await deviceCheck.isChecked(), true);

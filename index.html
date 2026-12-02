@@ -17,12 +17,12 @@
 <link rel="icon" href="./icons/favicon-32.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="엽떡스쿨">
-<link rel="stylesheet" href="./assets/styles.css?v=53">
+<link rel="stylesheet" href="./assets/styles.css?v=54">
 <script defer src="./ys-install.js?v=2"></script>
 <script defer src="./ys-qr.js?v=2"></script>
 <script defer src="./assets/catalog-data.js?v=18"></script>
-<script defer src="./assets/lesson-session.js?v=5"></script>
-<script defer src="./assets/catalog.js?v=48"></script>
+<script defer src="./assets/lesson-session.js?v=6"></script>
+<script defer src="./assets/catalog.js?v=49"></script>
 </head>
 <body>
 <a class="skip" href="#catalog">앱 검색으로 건너뛰기</a>
@@ -274,6 +274,10 @@
       <div><h2 id="lesson-presentation-title">수업 진행 화면</h2><p id="lesson-presentation-name"></p></div>
       <div class="detail-actions lesson-presentation-controls">
         <label class="lesson-open-mode"><input id="lesson-presentation-open-here" type="checkbox" autocomplete="off"> 현재 탭에서 열기</label>
+        <label class="lesson-field lesson-projector-class" hidden>
+          <span id="lesson-projector-class-label">반 전환</span>
+          <select id="lesson-projector-class-select" aria-labelledby="lesson-projector-class-label"></select>
+        </label>
         <button class="secondary" type="button" id="lesson-presentation-fullscreen" aria-pressed="false">전자칠판 전체 화면</button>
         <button class="secondary" type="button" id="lesson-presentation-close" autofocus>묶음으로 돌아가기</button>
       </div>
@@ -281,8 +285,14 @@
     <div id="lesson-presentation-body" class="dialog-body"></div>
     <dialog id="lesson-qr-focus-dialog" aria-labelledby="lesson-qr-focus-title" aria-describedby="lesson-qr-focus-note">
       <header class="lesson-qr-focus-header">
-        <h2 id="lesson-qr-focus-title"></h2>
-        <button class="secondary" type="button" id="lesson-qr-focus-close" autofocus>진행 화면으로 돌아가기</button>
+        <h2 id="lesson-qr-focus-title" aria-live="polite"></h2>
+        <div class="detail-actions">
+          <div id="lesson-qr-focus-target" class="segmented-control" role="group" aria-label="확대해서 보여 줄 학생 QR" hidden>
+            <button class="secondary" type="button" data-qr-target="activity" aria-pressed="true">활동 읽기</button>
+            <button class="secondary" type="button" data-qr-target="classroom" aria-pressed="false">학급 입장</button>
+          </div>
+          <button class="secondary" type="button" id="lesson-qr-focus-close" autofocus>진행 화면으로 돌아가기</button>
+        </div>
       </header>
       <figure>
         <img width="480" height="480" alt="">
@@ -422,7 +432,8 @@
     </div>
     <div class="detail-actions lesson-run-actions">
       <a class="primary" data-lesson-run="next" hidden>다음 앱</a>
-      <a class="secondary" data-lesson-run="resume" hidden>이어서</a>
+      <a class="secondary" data-lesson-run="resume" hidden>현재 활동 원본 열기</a>
+      <button class="secondary lesson-open-activity-tab" type="button" hidden>열어 둔 탭으로 이동</button>
       <a class="primary" data-lesson-run="start">수업 시작</a>
       <button class="secondary lesson-start-readiness" type="button" hidden></button>
       <button class="primary" type="button" data-lesson-finish hidden>수업 마치기</button>
@@ -445,6 +456,7 @@
       </figure>
       <div class="detail-actions lesson-student-actions" hidden>
         <button class="secondary lesson-copy-student" type="button">학생용 링크 복사</button>
+        <button class="secondary lesson-copy-guide" type="button" hidden>안내와 링크 복사</button>
         <button class="secondary lesson-show-qr" type="button" aria-haspopup="dialog" aria-controls="lesson-qr-dialog">QR 띄우기</button>
         <button class="secondary lesson-qr-focus-open" type="button" aria-haspopup="dialog" aria-controls="lesson-qr-focus-dialog" hidden>QR만 크게</button>
         <button class="secondary lesson-copy-classroom" type="button" hidden>학급 입장 링크 복사</button>
@@ -452,7 +464,7 @@
       <p class="lesson-classroom-note meta" hidden></p>
       <p class="lesson-student-unavailable" hidden>학생용 링크 미등록</p>
       <p class="copy-state" role="status"></p>
-      <textarea class="copy-value" aria-label="복사할 학생용 링크" rows="2" readonly hidden></textarea>
+      <textarea class="copy-value" aria-label="복사할 학생용 내용" rows="2" readonly hidden></textarea>
     </div>
   </div>
 </template>

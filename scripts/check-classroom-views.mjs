@@ -117,9 +117,10 @@ export async function checkClassroomViews({ newContext, openPage }) {
     await addClass("3학년 2반");
     assert.equal(await caption.innerText(), "활동 읽기 QR");
     await presentation.getByRole("button", { name: "묶음으로 돌아가기", exact: true }).click();
+    await presentation.waitFor({ state: "hidden" });
     const active = library.locator("#lesson-list .lesson-bundle[open]");
     const selectedBundle = library.locator('#lesson-library-nav button[aria-current="true"]');
-    assert.match(await selectedBundle.innerText(), /3학년 2반 · 시작 전/);
+    await selectedBundle.getByText("3학년 2반 · 시작 전", { exact: true }).waitFor();
     assert.equal(await selectedBundle.locator(".lesson-library-running").innerText(), "진행 중인 반 1개");
     await launchStep(active.locator(".lesson-order a").last(), questions[1]);
     await active.getByRole("button", { name: "수업 진행 화면", exact: true }).click();

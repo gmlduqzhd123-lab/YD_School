@@ -128,6 +128,14 @@ function readCompletedLessonSessions(lesson, classes = readLessonClasses(lesson)
     classes.map(entry => completedLessonSession(lesson, entry, entry.progress)));
 }
 
+function needsLessonSupplement(step) {
+  return step.result === "skipped" && !step.supplement?.done;
+}
+
+function lessonSupplementCount(session) {
+  return session?.steps?.filter(needsLessonSupplement).length ?? 0;
+}
+
 function saveLessonSupplement(lesson, sessionKey, index, expected, done) {
   function save() {
     const sessions = readCompletedLessonSessions(lesson);

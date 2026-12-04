@@ -5,8 +5,13 @@ export async function checkLessonRecovery({ newContext, openPage }) {
   try {
     const first = "https://reading-blush-zeta.vercel.app/missions/empathy-34-question";
     const second = "https://reading-blush-zeta.vercel.app/missions/courage-34-writing";
+    let secondUnavailable = false;
     for (const url of [first, second]) {
-      await context.route(url, route => route.fulfill({ contentType: "text/html", body: "<title>Activity</title>" }));
+      await context.route(url, route => {
+        const unavailable = url === second && secondUnavailable;
+        return route.fulfill({ status: unavailable ? 503 : 200, contentType: "text/html",
+          body: unavailable ? "<title>Unavailable activity</title>" : "<title>Activity</title>" });
+      });
     }
     const page = await openPage(context);
     const presentation = page.locator("#lesson-presentation-dialog");
@@ -17,9 +22,10 @@ export async function checkLessonRecovery({ newContext, openPage }) {
     const next = presentation.locator('[data-lesson-run="next"]');
     const start = presentation.locator('[data-lesson-run="start"]');
     const dock = presentation.locator("#lesson-presentation-action-dock");
-    async function openActivity(link, url) {
+    async function openActivity(link, url, title = "Activity") {
       const [tab] = await Promise.all([context.waitForEvent("page"), link.click()]);
       await tab.waitForURL(url);
+      assert.equal(await tab.title(), title);
       await tab.close();
       await page.bringToFront();
     }
@@ -52,6 +58,7 @@ export async function checkLessonRecovery({ newContext, openPage }) {
     assert.equal(await clock.innerText(), "11:00");
     await setOffline(false);
     await dock.locator('[data-lesson-run="retry"]').waitFor();
+    assert.equal(await start.isVisible(), false);
     const reconnectLayout = await dock.evaluate(element => {
       const dock = element.getBoundingClientRect();
       const retry = element.querySelector('[data-lesson-run="retry"]').getBoundingClientRect();
@@ -76,6 +83,13 @@ export async function checkLessonRecovery({ newContext, openPage }) {
     // Opening the activity can already exit native fullscreen.
     if (await exit.isVisible()) await exit.click();
     await presentation.getByRole("button", { name: "전자칠판 전체 화면", exact: true }).waitFor();
+    const classSelect = presentation.locator(".lesson-class-select");
+    await presentation.getByRole("button", { name: "반 추가", exact: true }).click();
+    await presentation.getByRole("textbox", { name: "반 이름", exact: true }).fill("2반");
+    await presentation.getByRole("button", { name: "반 저장", exact: true }).click();
+    const otherClass = await classSelect.inputValue();
+    assert.equal(await clock.innerText(), "10:00");
+    await classSelect.selectOption("");
     await presentation.getByRole("button", { name: "타이머 시작", exact: true }).click();
     await page.waitForFunction(() => document.querySelector("#lesson-presentation-dialog .lesson-timer-time").value !== "11:00");
     await setOffline(true);
@@ -87,15 +101,36 @@ export async function checkLessonRecovery({ newContext, openPage }) {
     assert.match(await selected.textContent(), /1\/2단계/);
     assert.equal(await presentation.getByRole("button", { name: "타이머 일시정지", exact: true }).isVisible(), true);
     assert.equal(context.pages().length, 1);
+    await classSelect.selectOption(otherClass);
+    await start.click();
+    await presentation.locator(".lesson-recovery-status").filter({ hasText: /오프라인.*그때 어떤 마음/ }).waitFor();
+    await classSelect.selectOption("");
     await setOffline(false);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await retry.waitFor();
+    assert.equal(await retry.getAttribute("href"), second);
+    assert.equal(await next.isVisible(), false);
+    await classSelect.selectOption(otherClass);
+    assert.equal(await retry.getAttribute("href"), first);
+    assert.equal(await start.isVisible(), false);
+    await classSelect.selectOption("");
+
+    secondUnavailable = true;
+    await openActivity(retry, second, "Unavailable activity");
+    await selected.filter({ hasText: /2\/2단계/ }).waitFor({ state: "attached" });
+    const failed = presentation.getByRole("button", { name: "활동이 안 열렸어요", exact: true });
+    await failed.click();
+    await selected.filter({ hasText: /1\/2단계/ }).waitFor({ state: "attached" });
+    await presentation.getByRole("button", { name: "타이머 시작", exact: true }).waitFor();
+    await retry.waitFor();
+    assert.equal(await next.isVisible(), false);
+    assert.equal(await retry.getAttribute("href"), second);
+    secondUnavailable = false;
     await openActivity(retry, second);
     assert.equal(await clock.innerText(), "15:00");
-
-    await presentation.getByRole("button", { name: "반 추가", exact: true }).click();
-    await presentation.getByRole("textbox", { name: "반 이름", exact: true }).fill("2반");
-    await presentation.getByRole("button", { name: "반 저장", exact: true }).click();
-    assert.equal(await clock.innerText(), "10:00");
-    await presentation.locator(".lesson-class-select").selectOption("");
+    await classSelect.selectOption(otherClass);
+    assert.equal(await retry.getAttribute("href"), first);
+    await classSelect.selectOption("");
     await page.reload({ waitUntil: "domcontentloaded" });
     await selected.filter({ hasText: /2\/2단계/ }).waitFor({ state: "attached" });
     await presentation.locator("[data-lesson-undo]").click();
@@ -170,7 +205,7 @@ export async function checkLessonRecovery({ newContext, openPage }) {
     await page.waitForURL(second);
     await page.goBack();
     await rows.locator(".lesson-class-select option:checked").filter({ hasText: /2\/2단계/ }).waitFor({ state: "attached" });
-    console.log("PC Chrome: offline/retry, per-class timers, step and completion undo after reload, rollback, cross-tab history and fresh session verified.");
+    console.log("PC Chrome: per-class retries, failed activity recovery, timers, step and completion undo, and cross-tab history verified.");
   } finally {
     await context.close();
   }

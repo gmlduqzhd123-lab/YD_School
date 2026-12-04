@@ -71,6 +71,33 @@ async function addClass(entry, name) {
 }
 
 try {
+  const compactContext = await newContext({ width: 1024, height: 576 });
+  const compactPage = await openPage(compactContext);
+  const firstTitle = compactPage.locator("#cards .card h3").first();
+  assert.ok(await firstTitle.evaluate(title => title.getBoundingClientRect().bottom <= innerHeight));
+  const catalogSearch = compactPage.locator("#search");
+  await catalogSearch.fill("5학년 역사 25분");
+  await compactPage.getByRole("button", { name: /역사 · 초등 5학년 · 25분 이내로 검색/ }).click();
+  const savedSearches = compactPage.locator("#saved-search-dialog");
+  const openSavedSearches = compactPage.getByRole("button", { name: "저장한 검색", exact: true });
+  await openSavedSearches.click();
+  await savedSearches.getByRole("textbox", { name: "현재 검색 이름" }).fill("5학년 역사 복습");
+  await savedSearches.getByRole("button", { name: "현재 조건 저장", exact: true }).click();
+  await savedSearches.getByText("현재 검색 조건을 저장했어요.", { exact: true }).waitFor();
+  await savedSearches.getByRole("button", { name: "저장한 검색 닫기", exact: true }).click();
+  await savedSearches.waitFor({ state: "hidden" });
+  await compactPage.getByRole("button", { name: "필터 초기화", exact: true }).click();
+  await catalogSearch.fill("수학");
+  await compactPage.reload({ waitUntil: "domcontentloaded" });
+  await openSavedSearches.click();
+  await savedSearches.getByRole("button", { name: "5학년 역사 복습 검색 불러오기", exact: true }).click();
+  await compactPage.waitForURL(url => url.searchParams.get("q") === "역사"
+    && url.searchParams.get("grade") === "5" && url.searchParams.get("duration") === "25");
+  assert.equal(await compactPage.locator("#cards h3").innerText(), "역사 탐험 퀘스트");
+  await compactPage.goBack();
+  await compactPage.waitForURL(url => url.searchParams.get("q") === "수학" && !url.searchParams.has("duration"));
+  await compactContext.close();
+
   const context = await newContext();
   const searchPage = await openPage(context);
   await searchPage.setViewportSize({ width: 1366, height: 768 });
@@ -223,6 +250,9 @@ try {
   assert.match(await oldRail.innerText(), /점검용 1반 · 1\/1단계/);
   await teacherLesson.getByRole("button", { name: lessonName + " 보관", exact: true }).click();
   assert.equal(await teacherLesson.count(), 0);
+  assert.equal(await library.locator("#lesson-library-backup").isVisible(), false);
+  await library.locator(".lesson-library-transfer summary").click();
+  assert.ok(await library.getByRole("button", { name: "묶음 가져오기", exact: true }).isVisible());
   const [wholeDownload] = await Promise.all([home.waitForEvent("download"), library.getByRole("button", { name: "전체 백업", exact: true }).click()]);
   const wholeBackupPath = await wholeDownload.path();
   const wholeBackup = JSON.parse(await readFile(wholeBackupPath, "utf8"));
@@ -242,6 +272,7 @@ try {
   const anotherContext = await newContext();
   const other = await openPage(anotherContext);
   await other.locator("#lesson-bundles-open").click();
+  await other.locator(".lesson-library-transfer summary").click();
   const [chooser] = await Promise.all([other.waitForEvent("filechooser"), other.getByRole("button", { name: "진행 기록 복원", exact: true }).click()]);
   await chooser.setFiles(backupPath);
   const restore = other.locator("#lesson-backup-dialog");
@@ -269,6 +300,7 @@ try {
   await imported.locator("#lesson-bundles-open").click();
   const importedLibrary = lessonDialog(imported);
   const wholeRestore = imported.locator("#lesson-backup-dialog");
+  await importedLibrary.locator(".lesson-library-transfer summary").click();
   for (let attempt = 0; attempt < 2; attempt++) {
     const [wholeChooser] = await Promise.all([imported.waitForEvent("filechooser"),
       importedLibrary.getByRole("button", { name: "진행 기록 복원", exact: true }).click()]);

@@ -17,12 +17,12 @@
 <link rel="icon" href="./icons/favicon-32.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="엽떡스쿨">
-<link rel="stylesheet" href="./assets/styles.css?v=56">
+<link rel="stylesheet" href="./assets/styles.css?v=57">
 <script defer src="./ys-install.js?v=2"></script>
 <script defer src="./ys-qr.js?v=2"></script>
 <script defer src="./assets/catalog-data.js?v=19"></script>
-<script defer src="./assets/lesson-session.js?v=8"></script>
-<script defer src="./assets/catalog.js?v=51"></script>
+<script defer src="./assets/lesson-session.js?v=9"></script>
+<script defer src="./assets/catalog.js?v=52"></script>
 </head>
 <body>
 <a class="skip" href="#catalog">앱 검색으로 건너뛰기</a>
@@ -122,6 +122,7 @@
           </div>
           <button type="button" class="reset-link" id="reset" hidden>필터 초기화</button>
           <button type="button" class="filter" id="results-filter-toggle" aria-expanded="false" aria-controls="filter-fields">필터 열기</button>
+          <button type="button" class="filter" id="saved-search-open" aria-haspopup="dialog" aria-controls="saved-search-dialog">저장한 검색</button>
         </div>
       </div>
       <div class="active-filters" id="active-filters" role="group" aria-label="적용된 필터" hidden></div>
@@ -149,6 +150,24 @@
     </form>
   </div>
   <p>소개 글을 준비 중입니다.</p>
+</dialog>
+<dialog id="saved-search-dialog" class="app-dialog" aria-labelledby="saved-search-title">
+  <div class="dialog-header">
+    <h2 id="saved-search-title">저장한 검색</h2>
+    <button class="close" id="saved-search-close" type="button" aria-label="저장한 검색 닫기">×</button>
+  </div>
+  <div class="dialog-body">
+    <form id="saved-search-form" class="detail-actions">
+      <label class="lesson-field">현재 검색 이름
+        <input id="saved-search-name" type="text" maxlength="60" placeholder="예: 5학년 역사 복습" required>
+      </label>
+      <button class="primary" type="submit">현재 조건 저장</button>
+    </form>
+    <p id="saved-search-current" class="meta"></p>
+    <p id="saved-search-status" class="copy-state" role="status"></p>
+    <p id="saved-search-empty" class="meta">저장한 검색이 없어요.</p>
+    <ul id="saved-search-list" aria-label="저장한 검색 목록"></ul>
+  </div>
 </dialog>
 <dialog id="quick-dialog" aria-labelledby="quick-dialog-title">
   <div class="dialog-header">
@@ -180,11 +199,16 @@
       <div class="detail-actions">
         <button class="primary" id="lesson-create" type="button">새 수업 묶음</button>
         <button class="secondary" id="lesson-templates-open" type="button" aria-haspopup="dialog" aria-controls="lesson-templates-dialog">수업안 템플릿</button>
-        <button class="secondary" id="lesson-import" type="button">가져오기</button>
-        <input id="lesson-file" type="file" accept=".json,application/json" hidden>
-        <button class="secondary" id="lesson-backup-import" type="button" aria-controls="lesson-backup-dialog">진행 기록 복원</button>
-        <input id="lesson-backup-file" type="file" accept=".json,application/json" hidden>
-        <button class="secondary" id="lesson-library-backup" type="button">전체 백업</button>
+        <details class="lesson-library-transfer">
+          <summary class="secondary">가져오기·백업</summary>
+          <div class="detail-actions">
+            <button class="secondary" id="lesson-import" type="button">묶음 가져오기</button>
+            <input id="lesson-file" type="file" accept=".json,application/json" hidden>
+            <button class="secondary" id="lesson-backup-import" type="button" aria-controls="lesson-backup-dialog">진행 기록 복원</button>
+            <input id="lesson-backup-file" type="file" accept=".json,application/json" hidden>
+            <button class="secondary" id="lesson-library-backup" type="button">전체 백업</button>
+          </div>
+        </details>
       </div>
       <div class="lesson-library-tools">
         <label class="lesson-field">
@@ -278,6 +302,7 @@
           <span id="lesson-projector-class-label">반 전환</span>
           <select id="lesson-projector-class-select" aria-labelledby="lesson-projector-class-label"></select>
         </label>
+        <p id="lesson-projector-timer-status" class="lesson-projector-timer-status" role="status" hidden></p>
         <label class="lesson-pause-class-switch lesson-projector-pause" hidden>
           <input id="lesson-projector-pause-switch" type="checkbox" autocomplete="off"> 다른 반을 고르면 현재 타이머 일시정지
         </label>
@@ -449,6 +474,8 @@
       <a class="primary" data-lesson-run="start">수업 시작</a>
       <button class="secondary lesson-start-readiness" type="button" hidden></button>
       <button class="primary" type="button" data-lesson-finish hidden>수업 마치기</button>
+      <button class="secondary lesson-completed-supplements" type="button" hidden></button>
+      <button class="secondary lesson-activity-failed" type="button" hidden>활동이 안 열렸어요</button>
     </div>
     <div class="lesson-tab-help" hidden>
       <p class="lesson-tab-note"></p>
@@ -456,7 +483,7 @@
     </div>
     <div class="lesson-recovery">
       <div class="lesson-connection" hidden>
-        <p class="copy-state lesson-recovery-status" role="status"></p>
+        <p class="copy-state lesson-recovery-status" role="status" tabindex="-1"></p>
         <a class="primary" data-lesson-run="retry" hidden>이 활동 다시 열기</a>
       </div>
       <button class="secondary" type="button" data-lesson-undo hidden>이전 단계로 되돌리기</button>
@@ -471,6 +498,7 @@
       <figure class="lesson-presentation-qr" hidden>
         <figcaption>학생 입장 QR</figcaption>
         <p class="lesson-qr-instruction"></p>
+        <div class="detail-actions lesson-qr-heading-actions" role="group" aria-label="학생 QR 조작"></div>
         <img alt="학생용 링크 QR 코드" width="360" height="360">
       </figure>
       <div class="detail-actions lesson-student-actions" hidden>

@@ -306,17 +306,23 @@ const apps = [
     "keys": [
       "ShookShok",
       "슉 쇽",
+      "슉슉",
+      "맥",
       "전자칠판",
       "화면 캡처",
       "화면 녹화",
       "실시간 확대",
       "화면 판서",
+      "화면에 글씨 쓰기",
       "화이트보드",
       "교실 타이머"
     ],
     "url": "https://shookshok.link/",
     "install": true,
     "installLabel": "설치 안내",
+    "installUrl": "https://shookshok.link/#download:~:text=Windows%2010%20%C2%B7%2011",
+    "previewCaption": "공식 판서 데모",
+    "previewRevision": 2,
     "art": "writing",
     "icon": "✎",
     "palette": [
@@ -329,7 +335,7 @@ const apps = [
       "전자칠판 판서"
     ],
     "steps": [
-      "공식 사이트에서 교사 PC에 맞는 설치 안내를 고르세요.",
+      "설치 안내에서 교사 PC에 맞는 옵션을 고르세요.",
       "설치 후 단축키로 화면 캡처, 확대, 판서를 실행하세요."
     ],
     "linkAudit": {

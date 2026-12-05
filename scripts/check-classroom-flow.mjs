@@ -76,6 +76,29 @@ try {
   const firstTitle = compactPage.locator("#cards .card h3").first();
   assert.ok(await firstTitle.evaluate(title => title.getBoundingClientRect().bottom <= innerHeight));
   const catalogSearch = compactPage.locator("#search");
+  for (const label of ["슉슉", "슉쇽 맥", "화면에 글씨 쓰기"]) {
+    await catalogSearch.fill(label);
+    await compactPage.getByRole("heading", { name: "슉쇽", exact: true }).waitFor();
+  }
+  await catalogSearch.fill("슉슉");
+  const launchFilter = compactPage.getByRole("combobox", { name: "실행 방식", exact: true });
+  const filterToggle = compactPage.locator("#filter-toggle");
+  const applyFilters = compactPage.locator("#filter-results");
+  await filterToggle.click();
+  await launchFilter.selectOption("web");
+  await applyFilters.click();
+  await compactPage.locator("#results").filter({ hasText: /^앱 0개$/ }).waitFor();
+  await filterToggle.click();
+  await launchFilter.selectOption("install");
+  await applyFilters.click();
+  await compactPage.getByRole("button", { name: "슉쇽 앱 화면 미리보기", exact: true }).click();
+  const installPreview = compactPage.locator("#preview-dialog");
+  await installPreview.getByText("PC 설치형 · Windows 10·11 · macOS(Apple Silicon)", { exact: true }).waitFor();
+  await installPreview.getByText("공식 판서 데모", { exact: true }).waitFor();
+  assert.match(await installPreview.locator("#preview-link").getAttribute("href"), /^https:\/\/shookshok\.link\/#download:~:text=/);
+  await installPreview.getByRole("button", { name: "미리보기 닫기", exact: true }).click();
+  await installPreview.waitFor({ state: "hidden" });
+  await compactPage.getByRole("button", { name: "필터 초기화", exact: true }).click();
   await catalogSearch.fill("5학년 역사 25분");
   await compactPage.getByRole("button", { name: /역사 · 초등 5학년 · 25분 이내로 검색/ }).click();
   const savedSearches = compactPage.locator("#saved-search-dialog");

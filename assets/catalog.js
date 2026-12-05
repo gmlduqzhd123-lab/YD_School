@@ -15,8 +15,9 @@ const gradeOptions = new Map([
 ].filter(([key]) => confirmedGrades.has(key)));
 const durationOptions = new Map([5, 10, 15, 20, 25, 30, 40, 60, 80]
   .map(minutes => [String(minutes), durationLabel(minutes)]));
+const launchOptions = new Map([["web", "웹에서 바로 사용"], ["install", "PC 설치 필요"]]);
 const clearFilters = {
-  creator: "", topic: "", grade: "", duration: "", saved: "", student: "", unlisted: "",
+  creator: "", topic: "", grade: "", duration: "", launch: "", saved: "", student: "", unlisted: "",
   ...Object.fromEntries(usageConditions.map(({ key }) => [key, ""]))
 };
 const favoriteKey = "yeoptteok-school-favorites";
@@ -76,6 +77,9 @@ const previewDialog = document.querySelector("#preview-dialog");
 const previewBody = previewDialog.querySelector(".preview-body");
 const previewTitle = document.querySelector("#preview-title");
 const previewIntro = document.querySelector("#preview-intro");
+const previewMeta = document.querySelector("#preview-meta");
+const previewPlatform = document.querySelector("#preview-platform");
+const previewCaption = document.querySelector("#preview-caption");
 const previewStage = document.querySelector("#preview-stage");
 const previewCanvas = document.querySelector("#preview-canvas");
 const previewNavigation = document.querySelector("#preview-navigation");
@@ -91,6 +95,7 @@ const previewPreloads = new Map();
 const topicSelect = document.querySelector("#topics");
 const gradeSelect = document.querySelector("#grade-filter");
 const durationSelect = document.querySelector("#duration-filter");
+const launchSelect = document.querySelector("#launch-filter");
 const creatorFilters = document.querySelector("#creators");
 const filterToggle = document.querySelector("#filter-toggle");
 const resultsFilterToggle = document.querySelector("#results-filter-toggle");
@@ -3687,7 +3692,7 @@ function configureLink(link, app, label = app.install ? installGuideLabel(app) :
   const guide = app.install ? installGuideLabel(app) : "";
   const destination = guide && label !== guide ? guide : "외부 사이트";
   const tab = target === "_self" ? "현재 탭" : "새 탭";
-  link.href = app.url;
+  link.href = app.install ? app.installUrl ?? app.url : app.url;
   link.target = target;
   link.rel = "noopener noreferrer";
   link.textContent = label;
@@ -3715,8 +3720,12 @@ function accessLabels(app) {
   return [...new Set(labels)];
 }
 
+function versionedPreview(source, revision) {
+  return source && revision ? `${source}?v=${revision}` : source;
+}
+
 function setThumbnail(image, app, desktopSource = null) {
-  const src = thumbnails[app.id];
+  const src = versionedPreview(thumbnails[app.id], app.previewRevision);
   image.hidden = !src;
   image.onerror = () => {
     if (desktopSource?.hasAttribute("srcset") && matchMedia(desktopSource.media).matches) {
@@ -3726,8 +3735,8 @@ function setThumbnail(image, app, desktopSource = null) {
     image.hidden = true;
   };
   if (desktopSource && src) {
-    const revision = desktopPreviewRevisions[app.id];
-    desktopSource.srcset = `./assets/previews-desktop/${app.id}.webp${revision ? `?v=${revision}` : ""}`;
+    const revision = app.previewRevision ?? desktopPreviewRevisions[app.id];
+    desktopSource.srcset = versionedPreview(`./assets/previews-desktop/${app.id}.webp`, revision);
   }
   if (src) image.src = src;
   else image.removeAttribute("src");
@@ -3973,7 +3982,7 @@ function movePreview(offset) {
 }
 
 function previewSource(app) {
-  return `./assets/previews-hd/${app.id}.webp`;
+  return versionedPreview(`./assets/previews-hd/${app.id}.webp`, app.previewRevision);
 }
 
 function preloadPreviewNeighbors(sources) {
@@ -4004,6 +4013,11 @@ function displayPreview() {
 
   previewTitle.textContent = app.title + " 미리보기";
   previewIntro.textContent = app.desc;
+  previewPlatform.textContent = app.install ? app.access : "";
+  previewCaption.textContent = app.previewCaption ?? "";
+  previewPlatform.hidden = !previewPlatform.textContent;
+  previewCaption.hidden = !previewCaption.textContent;
+  previewMeta.hidden = previewPlatform.hidden && previewCaption.hidden;
   previewBody.scrollTop = 0;
   configureLink(previewLink, app);
   previewShare.onclick = () => {
@@ -4026,10 +4040,10 @@ function displayPreview() {
   const image = previewPreloads.get(source) ?? new Image();
   previewPreloads.delete(source);
   image.id = "preview-image";
-  image.alt = app.title + " 앱 화면";
+  image.alt = app.title + " " + (app.previewCaption ?? "앱 화면");
   image.draggable = false;
   image.fetchPriority = "high";
-  let fallback = thumbnails[app.id];
+  let fallback = versionedPreview(thumbnails[app.id], app.previewRevision);
   image.onload = () => {
     if (!previewDialog.open || previewImage !== image) return;
     image.onload = null;
@@ -4446,6 +4460,7 @@ function matchesFilters(entry, filters, allowUnlisted = false) {
     : !filters.grade || includesGrade(planning?.grade?.values, filters.grade) || (allowUnlisted && !planning?.grade);
   return (!filters.topic || app.topics.includes(filters.topic))
     && (!filters.creator || app.creator === filters.creator)
+    && (!filters.launch || filters.launch === (app.install ? "install" : "web"))
     && matchesPlanning
     && (!filters.studentOnly || Boolean(studentURL(app)) || activities.some(activity => activity.studentQR))
     && (!filters.savedOnly || favorites.has(app.id))
@@ -4652,6 +4667,7 @@ function readCatalogFilters(params) {
     creator: creators.includes(params.get("creator")) ? params.get("creator") : "",
     grade: gradeOptions.has(params.get("grade")) ? params.get("grade") : "",
     duration: parseDuration(params.get("duration")),
+    launch: launchOptions.has(params.get("launch")) ? params.get("launch") : "",
     savedOnly: params.get("saved") === "1",
     studentOnly: params.get("student") === "1",
     ...Object.fromEntries(usageConditions.map(({ key }) => [key, params.get(key) === "1"]))
@@ -4659,12 +4675,13 @@ function readCatalogFilters(params) {
 }
 
 function catalogActiveFilters(filters) {
-  const { creator, topic, grade, duration } = filters;
+  const { creator, topic, grade, duration, launch } = filters;
   return [
     { key: "creator", param: "creator", label: creator },
     { key: "topic", param: "topic", label: topic },
     { key: "grade", param: "grade", label: gradeOptions.get(grade) },
     { key: "duration", param: "duration", label: durationLabel(duration) },
+    { key: "launch", param: "launch", label: launchOptions.get(launch) },
     ...usageConditions.map(({ key, label }) => ({ key, param: key, label })),
     { key: "studentOnly", param: "student", label: "학생 링크" },
     { key: "savedOnly", param: "saved", label: "즐겨찾기" }
@@ -4776,6 +4793,7 @@ function renderFilterControls(filters, count, appliedDuration = filters.duration
   topicSelect.value = filters.topic;
   if (gradeSelect) gradeSelect.value = filters.grade;
   updateDurationSelect(filters.duration, appliedDuration);
+  launchSelect.value = filters.launch;
   studentFilter.setAttribute("aria-pressed", String(filters.studentOnly));
   favoriteFilter.setAttribute("aria-pressed", String(filters.savedOnly));
   for (const button of creatorFilters.children) {
@@ -4834,8 +4852,8 @@ function update() {
   const params = paramsNow();
   const q = params.get("q") || "";
   const filters = readCatalogFilters(params);
-  const { creator, topic, grade, duration, studentOnly, savedOnly } = filters;
-  const filterTotal = [creator, topic, grade, duration, ...usageConditions.map(({ key }) => filters[key])].filter(Boolean).length;
+  const { creator, topic, grade, duration, launch, studentOnly, savedOnly } = filters;
+  const filterTotal = [creator, topic, grade, duration, launch, ...usageConditions.map(({ key }) => filters[key])].filter(Boolean).length;
   if (search.value !== q) search.value = q;
   clear.hidden = q.length === 0;
   catalog.classList.toggle("is-filtering", Boolean(q.trim() || filterTotal || studentOnly));
@@ -4908,7 +4926,8 @@ for (const creator of ["", ...creators]) {
 for (const { select, key, placeholder, options } of [
   { select: topicSelect, key: "topic", placeholder: "모든 주제", options: topics.map(topic => [topic, topic]) },
   { select: gradeSelect, key: "grade", placeholder: "대상 학년", options: gradeOptions },
-  { select: durationSelect, key: "duration", placeholder: "예상 소요 시간", options: durationOptions }
+  { select: durationSelect, key: "duration", placeholder: "예상 소요 시간", options: durationOptions },
+  { select: launchSelect, key: "launch", placeholder: "모든 실행 방식", options: launchOptions }
 ]) {
   if (!select) continue;
   select.add(new Option(placeholder, ""));

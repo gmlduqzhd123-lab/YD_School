@@ -270,6 +270,7 @@ const apps = [
     ],
     "url": "https://github.com/djqanrudgns12/Tidy-Task-Local/releases/tag/v5.6.5",
     "install": true,
+    "installPlatforms": "Windows x64",
     "art": "writing",
     "icon": "✓",
     "palette": [
@@ -313,15 +314,18 @@ const apps = [
       "화면 녹화",
       "실시간 확대",
       "화면 판서",
+      "화면에 판서하기",
       "화면에 글씨 쓰기",
       "화이트보드",
       "교실 타이머"
     ],
     "url": "https://shookshok.link/",
     "install": true,
+    "installPlatforms": "Windows 10·11 · macOS(Apple Silicon)",
     "installLabel": "설치 안내",
-    "installUrl": "https://shookshok.link/#download:~:text=Windows%2010%20%C2%B7%2011",
-    "previewCaption": "공식 판서 데모",
+    "installUrl": "https://shookshok.link/#dl-title",
+    "previewCaption": "공식 판서 예시",
+    "previewDemoUrl": "https://shookshok.link/#draw-title",
     "previewRevision": 2,
     "art": "writing",
     "icon": "✎",
@@ -1212,6 +1216,7 @@ const apps = [
     ],
     "desc": "6학년 수업과 업무 자료를 모아 검색하고 정리하는 공간",
     "access": "초대받은 교사 전용",
+    "inviteOnly": true,
     "note": "초대받은 교사가 원본에서 이용합니다.",
     "tip": "단원별 수업 자료를 모음으로 만들어 공동 준비에 활용하세요.",
     "keys": [
@@ -1670,7 +1675,8 @@ const classroomSituations = [
 ];
 
 const searchEquivalentPhrases = [
-  ["가입 없이", "로그인 없이", "회원가입 없이", "계정 없이", "무가입", "무로그인"]
+  ["가입 없이", "로그인 없이", "회원가입 없이", "계정 없이", "무가입", "무로그인"],
+  ["Windows", "윈도우"]
 ];
 
 // Original app screens and author guides. maxMinutes is the upper bound for one activity.

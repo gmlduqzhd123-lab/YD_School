@@ -15,7 +15,7 @@ const gradeOptions = new Map([
 ].filter(([key]) => confirmedGrades.has(key)));
 const durationOptions = new Map([5, 10, 15, 20, 25, 30, 40, 60, 80]
   .map(minutes => [String(minutes), durationLabel(minutes)]));
-const launchOptions = new Map([["web", "웹에서 바로 사용"], ["install", "PC 설치 필요"]]);
+const launchOptions = new Map([["web", "설치 없이 웹에서 열기"], ["install", "PC 설치 필요"]]);
 const clearFilters = {
   creator: "", topic: "", grade: "", duration: "", launch: "", saved: "", student: "", unlisted: "",
   ...Object.fromEntries(usageConditions.map(({ key }) => [key, ""]))
@@ -79,7 +79,9 @@ const previewTitle = document.querySelector("#preview-title");
 const previewIntro = document.querySelector("#preview-intro");
 const previewMeta = document.querySelector("#preview-meta");
 const previewPlatform = document.querySelector("#preview-platform");
+const previewExample = document.querySelector("#preview-example");
 const previewCaption = document.querySelector("#preview-caption");
+const previewDemo = document.querySelector("#preview-demo");
 const previewStage = document.querySelector("#preview-stage");
 const previewCanvas = document.querySelector("#preview-canvas");
 const previewNavigation = document.querySelector("#preview-navigation");
@@ -281,7 +283,7 @@ const appIndex = [...apps].sort((a, b) => titleOrder.compare(a.title, b.title)).
     ? ["학생용 링크", "학생 링크", "학생 공유", "학생에게 공유"]
     : [];
   const fields = [
-    app.title, app.creator, app.desc, app.access, ...app.topics, ...app.keys, ...(app.tags || []),
+    app.title, app.creator, app.desc, app.access, app.installPlatforms ?? "", ...app.topics, ...app.keys, ...(app.tags || []),
     ...accessLabels(app), ...situations, ...studentKeywords
   ].map(compact);
   const aliases = equivalentPhrases.filter(group => group.some(phrase => fields.some(field => field.includes(phrase)))).flat();
@@ -3829,6 +3831,9 @@ function makeCard(app, activities, filters, unlistedFields = []) {
   heading.title = app.title;
   heading.classList.toggle("long-title", app.title.length >= 14);
   card.querySelector(".desc").textContent = app.desc;
+  const accessNotice = card.querySelector(".card-access-notice");
+  accessNotice.textContent = app.inviteOnly ? app.access : "";
+  accessNotice.hidden = !accessNotice.textContent;
   const gap = card.querySelector(".card-planning-gap");
   if (gap && unlistedFields.length) {
     gap.textContent = `${unlistedFields.join("·")} 정보 미등록`;
@@ -3840,6 +3845,7 @@ function makeCard(app, activities, filters, unlistedFields = []) {
   const listDetails = activities.length > 1
     ? [gradeOptions.get(filters.grade), `조건에 맞는 활동 ${activities.length}개`, matchingActivityTiming(activities)]
     : [classroomActivityGrade(app, selected), selected ? classroomActivityTime(selected) : planningByApp[app.id]?.duration?.label];
+  if (filters.launch === "install" && app.installPlatforms) listDetails.unshift(app.installPlatforms);
   listMeta.textContent = listDetails.filter(Boolean).join(" · ");
   listMeta.hidden = !listMeta.textContent;
   const actions = card.querySelector(".card-actions");
@@ -4017,7 +4023,11 @@ function displayPreview() {
   previewCaption.textContent = app.previewCaption ?? "";
   previewPlatform.hidden = !previewPlatform.textContent;
   previewCaption.hidden = !previewCaption.textContent;
-  previewMeta.hidden = previewPlatform.hidden && previewCaption.hidden;
+  previewDemo.hidden = !app.previewDemoUrl;
+  if (app.previewDemoUrl) configureLink(previewDemo, { title: app.title, url: app.previewDemoUrl }, "판서 체험 열기");
+  else previewDemo.removeAttribute("href");
+  previewExample.hidden = previewCaption.hidden && previewDemo.hidden;
+  previewMeta.hidden = previewPlatform.hidden && previewExample.hidden;
   previewBody.scrollTop = 0;
   configureLink(previewLink, app);
   previewShare.onclick = () => {
@@ -4643,12 +4653,16 @@ function showSearchRecovery(queryMatches, filters, active, query, unlisted) {
   if (query && (!queryMatches.length || !suggestions.length)) suggestions.push({ label: "검색어만 지우기", changes: { q: "" } });
   const planning = planningSearchSuggestion(query, filters);
   if (planning) suggestions.unshift(planning);
+  if (filters.launch === "web") {
+    const installFilters = { ...filters, launch: "install" };
+    const count = queryMatches.filter(entry => matchesFilters(entry, installFilters)).length;
+    if (count) suggestions.unshift({ label: `PC 설치 필요로 바꾸기 (앱 ${count}개)`, changes: { launch: "install" } });
+  }
 
   emptyActions.replaceChildren(...suggestions.map(suggestion => {
     const { label, changes } = suggestion;
-    const isPlanning = suggestion === planning;
     const button = document.createElement("button");
-    button.className = isPlanning ? "primary" : "secondary";
+    button.className = suggestion === planning || changes.launch === "install" ? "primary" : "secondary";
     button.type = "button";
     button.textContent = label;
     button.addEventListener("click", () => {

@@ -17,12 +17,12 @@
 <link rel="icon" href="./icons/favicon-32.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="엽떡스쿨">
-<link rel="stylesheet" href="./assets/styles.css?v=58">
+<link rel="stylesheet" href="./assets/styles.css?v=59">
 <script defer src="./ys-install.js?v=2"></script>
 <script defer src="./ys-qr.js?v=2"></script>
-<script defer src="./assets/catalog-data.js?v=21"></script>
+<script defer src="./assets/catalog-data.js?v=22"></script>
 <script defer src="./assets/lesson-session.js?v=9"></script>
-<script defer src="./assets/catalog.js?v=54"></script>
+<script defer src="./assets/catalog.js?v=55"></script>
 </head>
 <body>
 <a class="skip" href="#catalog">앱 검색으로 건너뛰기</a>
@@ -642,7 +642,10 @@
     <p id="preview-intro" class="preview-intro"></p>
     <div id="preview-meta" class="preview-meta" hidden>
       <p id="preview-platform" hidden></p>
-      <p id="preview-caption" hidden></p>
+      <div id="preview-example" class="preview-example" hidden>
+        <p id="preview-caption" hidden></p>
+        <a id="preview-demo" hidden></a>
+      </div>
     </div>
     <div id="preview-navigation" class="preview-navigation" role="group" aria-label="미리보기 앱 이동" hidden>
       <button type="button" class="secondary" id="preview-previous">이전 앱</button>
@@ -671,6 +674,7 @@
       <button class="secondary star card-favorite" type="button" aria-pressed="false"></button>
     </div>
     <p class="desc"></p>
+    <p class="card-access-notice" hidden></p>
     <p class="card-list-meta" hidden></p>
     <p class="card-planning-gap" hidden></p>
     <div class="activity-matches" hidden></div>

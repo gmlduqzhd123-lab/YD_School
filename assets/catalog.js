@@ -1802,7 +1802,7 @@ function makeLessonSessionHistory(lesson) {
           const link = document.createElement("a");
           link.className = "secondary";
           const destination = source.activity ? { title: lessonStepTitle(source), url: source.activity.url } : source.app;
-          configureLink(link, destination, destination.install ? "Windows 설치 안내" : "보충으로 열기");
+          configureLink(link, destination, destination.install ? installGuideLabel(destination) : "보충으로 열기");
           body.append(link);
         }
         if (record.supplement?.done) {
@@ -3679,15 +3679,20 @@ lessonEditor.addEventListener("invalid", event => {
   if (lessonPlanFields.contains(event.target)) lessonPlanFields.open = true;
 }, true);
 
-function configureLink(link, app, label = app.install ? "Windows 설치 안내" : "앱 열기", target = "_blank") {
-  const destination = app.install && label !== "Windows 설치 안내" ? "Windows 설치 안내" : "외부 사이트";
+function installGuideLabel(app) {
+  return app.installLabel ?? "Windows 설치 안내";
+}
+
+function configureLink(link, app, label = app.install ? installGuideLabel(app) : "앱 열기", target = "_blank") {
+  const guide = app.install ? installGuideLabel(app) : "";
+  const destination = guide && label !== guide ? guide : "외부 사이트";
   const tab = target === "_self" ? "현재 탭" : "새 탭";
   link.href = app.url;
   link.target = target;
   link.rel = "noopener noreferrer";
   link.textContent = label;
   link.setAttribute("aria-label", `${app.title} ${label}, ${destination} ${tab}`);
-  link.title = app.install ? "Windows 설치 안내가 열립니다" : "외부 사이트에서 열립니다";
+  link.title = guide ? guide + "가 열립니다" : "외부 사이트에서 열립니다";
 }
 
 function classroomActivityTime(activity) {

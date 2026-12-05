@@ -293,6 +293,52 @@ const apps = [
     }
   },
   {
+    "id": "shookshok",
+    "title": "슉쇽",
+    "creator": "찰떡쌤",
+    "topics": [
+      "교사 업무"
+    ],
+    "desc": "수업 화면을 단축키로 캡처하고, 확대하거나 그 위에 바로 판서하는 도구",
+    "access": "PC 설치형 · Windows 10·11 · macOS(Apple Silicon)",
+    "note": "설치 후 가입 없이 사용합니다. 공식 사이트에는 찰떡쌤과 스파크쌤이 함께 표기되어 있습니다.",
+    "tip": "전자칠판에서 작은 그림을 확대하고, 학생과 함께 살펴볼 부분에 바로 표시해 보세요.",
+    "keys": [
+      "ShookShok",
+      "슉 쇽",
+      "전자칠판",
+      "화면 캡처",
+      "화면 녹화",
+      "실시간 확대",
+      "화면 판서",
+      "화이트보드",
+      "교실 타이머"
+    ],
+    "url": "https://shookshok.link/",
+    "install": true,
+    "installLabel": "설치 안내",
+    "art": "writing",
+    "icon": "✎",
+    "palette": [
+      "#f5d2bb",
+      "#362622",
+      "#d7672c"
+    ],
+    "tags": [
+      "교사 도구",
+      "전자칠판 판서"
+    ],
+    "steps": [
+      "공식 사이트에서 교사 PC에 맞는 설치 안내를 고르세요.",
+      "설치 후 단축키로 화면 캡처, 확대, 판서를 실행하세요."
+    ],
+    "linkAudit": {
+      "result": "checked",
+      "checkedAt": "2026-12-05",
+      "lastSuccessAt": "2026-12-05"
+    }
+  },
+  {
     "id": "tidy-up",
     "title": "내가 정리하는 생활 공간",
     "creator": "찰떡쌤",
@@ -1488,6 +1534,7 @@ const thumbnails = {
   "rollin-thunder": "./assets/preview-rollin-thunder.webp",
   "math-survival": "./assets/preview-math-survival.webp",
   "tidy-task": "./assets/preview-tidy-task.webp",
+  "shookshok": "./assets/preview-shookshok.webp",
   "tidy-up": "./assets/preview-tidy-up.webp",
   "escape-class": "./assets/preview-escape-class.webp",
   "reading-forest": "./assets/preview-reading-forest.webp",
@@ -1937,7 +1984,8 @@ const usageConditions = [
       "math-survival": "가입 없이 시작",
       "history": "새 탐험은 가입 없이 시작",
       "code-cart": "가입 없이 시작",
-      "fire-safety": "가입 없이 시작"
+      "fire-safety": "가입 없이 시작",
+      "shookshok": "PC 설치 후 가입 없이 사용"
     }
   },
   {
@@ -1946,7 +1994,8 @@ const usageConditions = [
     apps: {
       "sweat-expedition": "모둠 비밀번호 필요",
       "reading-forest": "학급 활동 시 교사 로그인과 학생 계정 준비",
-      "rollin-thunder": "교사 로그인"
+      "rollin-thunder": "교사 로그인",
+      "shookshok": "수업 전에 교사 PC에 설치"
     }
   },
   {

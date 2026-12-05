@@ -17,12 +17,12 @@
 <link rel="icon" href="./icons/favicon-32.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="엽떡스쿨">
-<link rel="stylesheet" href="./assets/styles.css?v=60">
+<link rel="stylesheet" href="./assets/styles.css?v=61">
 <script defer src="./ys-install.js?v=2"></script>
 <script defer src="./ys-qr.js?v=2"></script>
 <script defer src="./assets/catalog-data.js?v=23"></script>
 <script defer src="./assets/lesson-session.js?v=9"></script>
-<script defer src="./assets/catalog.js?v=56"></script>
+<script defer src="./assets/catalog.js?v=57"></script>
 </head>
 <body>
 <a class="skip" href="#catalog">앱 검색으로 건너뛰기</a>
@@ -264,7 +264,7 @@
           <p id="lesson-search-status" class="lesson-search-status" role="status"></p>
           <ul id="lesson-choices" class="lesson-choices" aria-label="추가할 수 있는 앱과 활동"></ul>
         </div>
-        <h3 id="lesson-order-heading" class="lesson-order-heading" hidden>실행 순서</h3>
+        <h3 id="lesson-order-heading" class="lesson-order-heading" tabindex="-1" hidden>실행 순서</h3>
         <ol class="lesson-order" id="lesson-order" aria-label="실행 순서"></ol>
       </div>
       <div class="lesson-editor-footer">
@@ -280,6 +280,7 @@
         <p class="copy-state" id="lesson-editor-status" role="status"></p>
         <div class="detail-actions lesson-editor-actions">
           <button class="primary" type="submit">묶음 저장</button>
+          <button class="secondary" id="lesson-order-jump" type="button" aria-controls="lesson-order" hidden></button>
           <button class="secondary" id="lesson-cancel" type="button">취소</button>
         </div>
       </div>
@@ -385,11 +386,12 @@
     <button class="secondary" type="submit" value="discard">변경 버리기</button>
   </form>
 </dialog>
-<dialog id="lesson-qr-dialog" class="app-dialog" aria-labelledby="lesson-qr-title lesson-qr-app">
+<dialog id="lesson-qr-dialog" class="app-dialog" aria-labelledby="lesson-qr-title lesson-qr-app" aria-describedby="lesson-qr-note">
   <div class="dialog-header">
     <div>
       <p id="lesson-qr-app" class="meta"></p>
       <h2 id="lesson-qr-title">학생용 QR</h2>
+      <p id="lesson-qr-note" class="lesson-qr-instruction"></p>
     </div>
     <form method="dialog">
       <button class="close" type="submit" aria-label="학생용 QR 닫기" autofocus>×</button>
@@ -608,16 +610,23 @@
         <select id="share-student-target"></select>
       </label>
       <p id="share-first-screen"></p>
-      <div id="share-student-preview" class="share-student-preview" hidden>
-        <strong>복사할 안내</strong>
-        <p id="share-student-message"></p>
-      </div>
-      <div class="detail-actions">
-        <a class="student-link" id="open-student" target="_blank" rel="noopener noreferrer">학생용 링크 열기</a>
-        <button type="button" class="primary" id="send-student" hidden>학생용 링크 보내기</button>
-        <button type="button" class="secondary" id="copy-student-guide">안내와 링크 복사</button>
-        <button type="button" class="secondary" id="copy-student">학생용 링크 복사</button>
-        <button type="button" class="secondary" id="share-student-qr" aria-haspopup="dialog" aria-controls="lesson-qr-dialog" hidden>QR 띄우기</button>
+      <div id="share-student-actions" hidden>
+        <div class="detail-actions share-student-primary">
+          <button type="button" class="primary" id="send-student" aria-label="학생용 링크 보내기" hidden><span>학생용 링크&nbsp;</span>보내기</button>
+          <button type="button" class="secondary" id="copy-student-guide">안내와 링크 복사</button>
+          <button type="button" class="secondary" id="share-student-qr" aria-haspopup="dialog" aria-controls="lesson-qr-dialog" hidden>QR 띄우기</button>
+        </div>
+        <details id="share-student-more" open>
+          <summary>학생 링크·복사 내용 보기</summary>
+          <div class="detail-actions">
+            <a class="student-link" id="open-student" target="_blank" rel="noopener noreferrer">학생용 링크 열기</a>
+            <button type="button" class="secondary" id="copy-student">학생용 링크 복사</button>
+          </div>
+          <div id="share-student-preview" class="share-student-preview">
+            <strong>복사할 안내</strong>
+            <p id="share-student-message"></p>
+          </div>
+        </details>
       </div>
       <p class="copy-state" role="status"></p>
     </section>
@@ -630,8 +639,11 @@
       </div>
       <p class="copy-state" role="status"></p>
     </section>
-    <section class="share-panel" id="original-share" aria-label="원본 앱 주소">
-      <button type="button" class="secondary" id="copy-original">원본 앱 주소 복사</button>
+    <section class="share-panel" id="original-share" aria-label="앱 주소와 설치 링크">
+      <div class="detail-actions">
+        <button type="button" class="secondary" id="copy-pc-install" hidden>PC용 설치 링크 복사</button>
+        <button type="button" class="secondary" id="copy-original">원본 앱 주소 복사</button>
+      </div>
       <p class="copy-state" role="status"></p>
     </section>
     <textarea id="copy-value" class="copy-value" aria-label="복사할 내용" rows="3" readonly hidden></textarea>
@@ -686,13 +698,13 @@
     </div>
   </div>
   <div class="preview-demo-toolbar" id="preview-demo-toolbar">
-    <div class="detail-actions" role="group" aria-label="판서 도구">
-      <label class="preview-demo-color">색상 <input type="color" id="preview-demo-color" value="#b53023"></label>
+    <div class="detail-actions preview-demo-actions" role="group" aria-label="판서 도구">
       <button type="button" class="secondary" data-draw-tool="pen" aria-pressed="true">펜</button>
       <button type="button" class="secondary" data-draw-tool="marker" aria-pressed="false">형광펜</button>
       <button type="button" class="secondary" data-draw-tool="eraser" aria-pressed="false">지우개</button>
       <button type="button" class="secondary" id="preview-demo-clear">비우기</button>
     </div>
+    <label class="preview-demo-color">색상 <input type="color" id="preview-demo-color" value="#b53023"></label>
     <a class="secondary" id="preview-demo-source"></a>
   </div>
 </dialog>

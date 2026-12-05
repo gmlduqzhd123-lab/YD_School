@@ -53,7 +53,7 @@ const savedSearchPrefix = "yeoptteok-school-saved-search:";
 const savedSearchParams = ["q", ...Object.keys(clearFilters)];
 const planningResultsBack = document.querySelector("#planning-results-back");
 const mobileSearch = matchMedia("(max-width: 580px), (pointer: coarse)");
-const mobileFilters = matchMedia("(max-width: 580px)");
+const mobileScreen = matchMedia("(max-width: 580px)");
 const compactDesktopFilters = matchMedia("(min-width: 760px) and (max-height: 650px)");
 const reset = document.querySelector("#reset");
 const template = document.querySelector("#card-template");
@@ -111,6 +111,7 @@ const favoriteFilter = document.querySelector("#favorite-filter");
 const favoriteStatus = document.querySelector("#favorite-status");
 const copyButton = document.querySelector("#copy-link");
 const copyTeacher = document.querySelector("#copy-teacher");
+const copyPCInstall = document.querySelector("#copy-pc-install");
 const copyStudent = document.querySelector("#copy-student");
 const copyStudentGuide = document.querySelector("#copy-student-guide");
 const copyOriginal = document.querySelector("#copy-original");
@@ -217,6 +218,7 @@ const lessonSelectionPreviewList = lessonSelectionPreview.querySelector("ul");
 const lessonAddSelection = document.querySelector("#lesson-add-selection");
 const lessonClearSelection = document.querySelector("#lesson-clear-selection");
 const lessonOrderHeading = document.querySelector("#lesson-order-heading");
+const lessonOrderJump = document.querySelector("#lesson-order-jump");
 const lessonOrder = document.querySelector("#lesson-order");
 const lessonEditorStatus = document.querySelector("#lesson-editor-status");
 const lessonRowTemplate = document.querySelector("#lesson-row-template");
@@ -1401,6 +1403,13 @@ function clearLessonQRFocusFeedback() {
   lessonQRFocusCopyValue.value = "";
 }
 
+function studentQRInstruction(app, activity, mode = "") {
+  if (mode === "학급 입장") return "학생 아이디와 비밀번호로 로그인하세요.";
+  if (mode === "읽기·제출") return "질문을 읽고, 제출은 내 교실에서 하세요.";
+  const instructions = activity ? studentActivityQRInstructions : studentQRInstructions;
+  return instructions[app.id] ?? "QR을 찍고 학생 화면을 여세요.";
+}
+
 function bindLessonStudentShare(run, lesson, presenting) {
   const share = run.querySelector(".lesson-student");
   if (!share) return;
@@ -1454,13 +1463,6 @@ function bindLessonStudentShare(run, lesson, presenting) {
     return "";
   }
 
-  function qrInstruction(mode, isActivity) {
-    if (mode === "학급 입장") return "학생 아이디와 비밀번호로 로그인하세요.";
-    if (mode === "읽기·제출") return "질문을 읽고, 제출은 내 교실에서 하세요.";
-    const instructions = isActivity ? studentActivityQRInstructions : studentQRInstructions;
-    return instructions[step.app.id] ?? "QR을 찍고 학생 화면을 여세요.";
-  }
-
   function renderFocusedQR(selected) {
     lessonQRFocusTarget.hidden = !classroom;
     lessonQRFocusCopy.textContent = copyGuide.textContent;
@@ -1492,16 +1494,19 @@ function bindLessonStudentShare(run, lesson, presenting) {
     }
     projectedQR.hidden = !selected?.qr;
     enlarge.hidden = projectedQR.hidden;
+    const qrIsDocked = enlarge.parentElement === lessonPresentationActionDock;
     if (selected?.qr && copyGuide.parentElement !== projectedActions) {
-      projectedActions.append(enlarge, copyGuide);
+      if (!qrIsDocked) projectedActions.append(enlarge);
+      projectedActions.append(copyGuide);
       projectedQR.before(status, fallback);
     } else if (!selected?.qr && copyGuide.parentElement !== actions) {
-      actions.append(copyGuide, enlarge);
+      actions.append(copyGuide);
+      if (!qrIsDocked) actions.append(enlarge);
       share.append(status, fallback);
     }
     projectedQR.querySelector("figcaption").textContent = mode === "학급 입장" ? "학급 입장 QR"
       : isActivity ? (classroom ? "활동 읽기 QR" : "현재 활동 QR") : "학생 입장 QR";
-    projectedInstruction.textContent = qrInstruction(mode, isActivity);
+    projectedInstruction.textContent = studentQRInstruction(step.app, selected?.activity, mode);
     projectedImage.alt = mode === "학급 입장" ? "학급 입장 링크 QR 코드"
       : isActivity ? `${selected.activity.name} 학생용 QR 코드` : "학생용 링크 QR 코드";
     if (selected?.qr) projectedImage.src = selected.qr;
@@ -1532,6 +1537,7 @@ function bindLessonStudentShare(run, lesson, presenting) {
     if (!presenting || share.hidden || !selected?.qr) return;
     clearFeedback();
     renderFocusedQR(selected);
+    enlarge.focus({ preventScroll: true });
     showCatalogDialog(lessonQRFocusDialog);
   });
   for (const button of qrTargetButtons) {
@@ -1977,6 +1983,9 @@ function makeLessonRun(lesson, classes, selectedClass, { order, completion, prep
   const presentationCurrent = run.querySelector(".lesson-presentation-current");
   const presentationNext = run.querySelector(".lesson-presentation-next");
   const student = run.querySelector(".lesson-student");
+  const enlargeQR = student.querySelector(".lesson-qr-focus-open");
+  const inlineActions = [...runActions.children];
+  let actionLayout = "inline";
   if (presenting) {
     preparation = makeLessonPreparation(lesson, true);
     tabHelp.after(preparation.element);
@@ -2151,11 +2160,7 @@ function makeLessonRun(lesson, classes, selectedClass, { order, completion, prep
     resume.className = hasNext || canFinish ? "secondary" : "primary";
     if (!resume.hidden) configureLessonLink(resume, steps[index]);
     renderActivityTab();
-    if (hasNext) {
-      const nextKey = steps[index + 1];
-      next.textContent = resolveLessonStep(nextKey).activity ? "다음 활동" : "다음 앱";
-      configureLessonLink(next, nextKey);
-    }
+    if (hasNext) configureNextAction(steps[index + 1]);
     const current = resolveLessonStep(started ? steps[index] : steps[0]);
     const stage = started ? `${index + 1} / ${steps.length}` : current.activity ? "첫 활동" : "첫 앱";
     const position = completed ? `수업 완료 · ${lessonStepCount(steps)}` : `${stage} · ${lessonStepTitle(current)}`;
@@ -2506,13 +2511,36 @@ function makeLessonRun(lesson, classes, selectedClass, { order, completion, prep
     recoveryMessage = "";
     renderProgress();
   };
+  function configureNextAction(key) {
+    const activity = resolveLessonStep(key).activity;
+    next.textContent = activity || (presenting && mobileScreen.matches) ? "다음 활동" : "다음 앱";
+    configureLessonLink(next, key);
+  }
+
   function placeActions(expanded) {
-    if (expanded && runActions.parentElement !== lessonPresentationActionDock) {
-      lessonPresentationActionDock.replaceChildren(runActions, connection, tabHelp);
-    } else if (!expanded && runActions.parentElement !== run) {
+    const nextLayout = mobileScreen.matches ? "mobile" : expanded ? "expanded" : "inline";
+    if (nextLayout === actionLayout) return;
+    const focused = document.activeElement;
+    if (actionLayout === "mobile") {
+      runActions.append(...inlineActions);
+      const qrHome = enlargeQR.hidden ? ".lesson-student-actions" : ".lesson-qr-heading-actions";
+      student.querySelector(qrHome).prepend(enlargeQR);
+      enlargeQR.textContent = "QR만 크게";
+    }
+    if (actionLayout === "expanded") {
       preparation.element.before(runActions, tabHelp);
       recovery.prepend(connection);
     }
+    lessonPresentationActionDock.replaceChildren();
+    if (nextLayout === "mobile") {
+      enlargeQR.textContent = "학생 QR";
+      lessonPresentationActionDock.append(start, next, finish, enlargeQR, readiness);
+    } else if (nextLayout === "expanded") {
+      lessonPresentationActionDock.append(runActions, connection, tabHelp);
+    }
+    actionLayout = nextLayout;
+    if (!next.hidden) configureNextAction(next.dataset.stepKey);
+    if (focused?.isConnected && document.activeElement !== focused) focused.focus({ preventScroll: true });
   }
 
   if (presenting) presentedLesson = { id: lesson.id, refresh, placeActions };
@@ -2935,7 +2963,8 @@ function addSelectedLessonSteps() {
 
 function renderLessonOrder() {
   renderLessonChoices();
-  lessonOrderHeading.hidden = lessonOrder.hidden = !draftLessonSteps.length;
+  lessonOrderHeading.hidden = lessonOrder.hidden = lessonOrderJump.hidden = !draftLessonSteps.length;
+  lessonOrderJump.textContent = `담은 ${hasLessonActivities(draftLessonSteps) ? "활동" : "앱"} ${draftLessonSteps.length}개 · 순서 보기`;
   lessonOrder.replaceChildren(...draftLessonSteps.map((key, index) => {
     const step = resolveLessonStep(key);
     const row = lessonRowTemplate.content.firstElementChild.cloneNode(true);
@@ -3205,6 +3234,7 @@ function openLessonPresentation(id, track = true) {
   const classes = readLessonClasses(lesson);
   const selected = selectedLessonClass(id, classes);
   lessonPresentationName.textContent = lesson.name;
+  lessonPresentationActionDock.replaceChildren();
   lessonPresentationBody.replaceChildren(makeLessonRun(lesson, classes, selected, { presenting: true }));
   presentedLesson.placeActions(lessonPresentationFrame.classList.contains("is-expanded"));
   if (track) showCatalogDialog(lessonPresentationDialog, { lessonId: id, classId: selected.id });
@@ -3283,6 +3313,10 @@ function setLessonFullscreen(active) {
   lessonFullscreenButton.textContent = active ? "전체 화면 나가기" : "전자칠판 전체 화면";
 }
 
+mobileScreen.addEventListener("change", () => {
+  presentedLesson?.placeActions(lessonPresentationFrame.classList.contains("is-expanded"));
+});
+
 function exitLessonFullscreen() {
   if (document.fullscreenElement === lessonPresentationFrame) document.exitFullscreen().catch(() => {});
   setLessonFullscreen(false);
@@ -3328,6 +3362,7 @@ lessonPresentationDialog.addEventListener("close", () => {
   const { id } = presentedLesson;
   presentedLesson = null;
   lessonPresentationBody.replaceChildren();
+  lessonPresentationActionDock.replaceChildren();
   const returning = history.state?.lessonReturn;
   if (returning?.lessonId === id && returning.presenting) setLessonReturn({ ...returning, presenting: false });
   if (lessonDialog.open && lessonEditor.hidden) {
@@ -3515,6 +3550,10 @@ lessonChoices.addEventListener("click", event => {
   persistLessonDraft();
   const nextChoice = lessonChoices.children[index] || lessonChoices.lastElementChild;
   (nextChoice?.querySelector("button") || lessonSearch).focus({ preventScroll: true });
+});
+lessonOrderJump.addEventListener("click", () => {
+  lessonOrderHeading.focus({ preventScroll: true });
+  lessonOrderHeading.scrollIntoView({ block: "start", behavior: "instant" });
 });
 lessonOrder.addEventListener("click", event => {
   const button = event.target.closest("button[data-lesson-action]");
@@ -4349,6 +4388,7 @@ function showStudentQR(step, opener = null) {
   opener?.focus({ preventScroll: true });
   studentQRApp.textContent = entry.activity ? lessonStepTitle(step) : step.app.title;
   studentQRDialog.querySelector("#lesson-qr-title").textContent = entry.activity ? "현재 활동 QR" : "학생용 QR";
+  studentQRDialog.querySelector("#lesson-qr-note").textContent = studentQRInstruction(step.app, entry.activity);
   studentQRImage.src = entry.qr;
   studentQRImage.alt = entry.activity ? `${entry.activity.name} 학생용 QR 코드` : "학생용 링크 QR 코드";
   showCatalogDialog(studentQRDialog, { appId: step.app.id, ...(entry.activity && { stepKey: step.key }) });
@@ -4388,10 +4428,9 @@ function renderSharedStudentTarget() {
   const entry = step && lessonStudentEntry(step);
   shareRequest++;
   clearShareFeedback();
-  studentShare.querySelector(".detail-actions").hidden = !entry;
+  document.querySelector("#share-student-actions").hidden = !entry;
   const firstScreen = document.querySelector("#share-first-screen");
-  const preview = document.querySelector("#share-student-preview");
-  firstScreen.hidden = preview.hidden = !entry;
+  firstScreen.hidden = !entry;
   if (entry) openStudent.href = entry.url;
   else openStudent.removeAttribute("href");
   firstScreen.textContent = entry ? `첫 화면 · ${sharedStudentScreen(step)}` : "";
@@ -4431,7 +4470,11 @@ function openShare(app, opener = null, activity = null) {
   document.querySelector("#share-target-field").hidden = !activities.length;
   document.querySelector("#share-app-name").textContent = app.title;
   studentShare.hidden = !options.length;
-  document.querySelector("#original-share").hidden = app.url === studentLink;
+  document.querySelector("#share-student-more").open = !mobileScreen.matches;
+  const installURL = app.install ? app.installUrl ?? app.url : null;
+  copyPCInstall.hidden = !installURL;
+  copyOriginal.hidden = app.url === installURL || app.url === studentLink;
+  document.querySelector("#original-share").hidden = copyPCInstall.hidden && copyOriginal.hidden;
   copyButton.hidden = !hosted;
   sendTeacher.hidden = !canSend({ url: shareURL(app) });
   renderSharedStudentTarget();
@@ -4525,6 +4568,9 @@ copyStudentGuide.addEventListener("click", () => {
 });
 copyOriginal.addEventListener("click", () => {
   copySharedText(copyOriginal, sharedApp.url, "원본 앱 주소를 복사했습니다.");
+});
+copyPCInstall.addEventListener("click", () => {
+  copySharedText(copyPCInstall, sharedApp.installUrl ?? sharedApp.url, "PC용 설치 링크를 복사했습니다.");
 });
 sendTeacher.addEventListener("click", () => {
   sendSharedLink(sendTeacher, { title: sharedApp.title, text: sharedApp.desc, url: shareURL(sharedApp) });
@@ -5123,7 +5169,7 @@ function toggleFilter(fromResults = false) {
 
 filterToggle.addEventListener("click", () => toggleFilter());
 resultsFilterToggle?.addEventListener("click", () => toggleFilter(true));
-mobileFilters.addEventListener("change", () => setFilterExpanded(false));
+mobileScreen.addEventListener("change", () => setFilterExpanded(false));
 compactDesktopFilters.addEventListener("change", () => setFilterExpanded(false));
 filterResults?.addEventListener("click", () => {
   const changes = draftFilterChanges;
@@ -5158,7 +5204,7 @@ document.querySelector("#search-form").addEventListener("submit", event => {
   event.preventDefault();
   setFilterExpanded(false);
   applySearch();
-  if (mobileFilters.matches) {
+  if (mobileScreen.matches) {
     revealResults();
     return;
   }
@@ -5256,7 +5302,7 @@ function restoreDialog(entry) {
       break;
     case "lesson-resume-dialog": openLessonResumePicker(entry.lessonId); break;
     case "lesson-qr-focus-dialog":
-      lessonPresentationBody.querySelector(".lesson-qr-focus-open:not([hidden])")?.click();
+      lessonPresentationFrame.querySelector(".lesson-qr-focus-open:not([hidden])")?.click();
       if (!lessonQRFocusDialog.open) requestAnimationFrame(() => backFromDialog(lessonQRFocusDialog.id));
       break;
     case "lesson-backup-dialog":

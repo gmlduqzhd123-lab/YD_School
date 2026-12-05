@@ -62,6 +62,8 @@ export async function checkActivityStudent({ site, newContext, openPage }) {
     await search.getByRole("button", { name: "땀방울 원정대 공유", exact: true }).click();
     assert.equal(await share.locator("#share-first-screen").innerText(), "첫 화면 · 모둠 비밀번호 입력");
     assert.match(await sharePreview.innerText(), /안내한 모둠 비밀번호.*physical-pi\.vercel\.app\/lobby/s);
+    await share.locator("#share-student-qr").click();
+    assert.equal(await search.locator("#lesson-qr-title + #lesson-qr-note").innerText(), "안내받은 모둠 비밀번호를 입력하세요.");
     await search.close();
     const base = "https://reading-blush-zeta.vercel.app/missions/";
     const missions = ["empathy-34-question", "courage-34-writing"];

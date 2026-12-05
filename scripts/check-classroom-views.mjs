@@ -84,6 +84,31 @@ export async function checkClassroomViews({ newContext, openPage }) {
     const readiness = presentation.locator(".lesson-start-readiness");
     const preparation = presentation.locator(".lesson-preparation");
     const device = preparation.getByRole("checkbox", { name: "수업 기기 준비 확인", exact: true });
+    const viewport = page.viewportSize();
+    const mobileDock = presentation.locator("#lesson-presentation-action-dock");
+    async function assertMobileDock(action) {
+      await mobileDock.locator(`[data-lesson-run="${action}"]`).waitFor();
+      assert.ok(await mobileDock.evaluate((dock, action) => {
+        const body = dock.previousElementSibling;
+        const before = dock.getBoundingClientRect();
+        body.scrollTop = body.scrollHeight;
+        const insideViewport = [dock.querySelector(`[data-lesson-run="${action}"]`), dock.querySelector(".lesson-qr-focus-open")].every(button => {
+          const box = button.getBoundingClientRect();
+          return box.height >= 44 && box.top >= 0 && box.bottom <= innerHeight && button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+        });
+        const stayedInPlace = before.top === dock.getBoundingClientRect().top;
+        body.scrollTop = 0;
+        return insideViewport && stayedInPlace;
+      }, action));
+    }
+    await page.setViewportSize({ width: 360, height: 640 });
+    await assertMobileDock("start");
+    await mobileDock.getByRole("button", { name: "학생 QR", exact: true }).click();
+    const mobileQR = page.locator("#lesson-qr-focus-dialog");
+    assert.equal(await mobileQR.locator("#lesson-qr-focus-note").innerText(), "질문을 읽고, 제출은 내 교실에서 하세요.");
+    await page.goBack();
+    await mobileQR.waitFor({ state: "hidden" });
+    await page.setViewportSize(viewport);
     await addClass("3학년 1반");
     const classSelect = presentation.locator(".lesson-class-select");
     const firstClass = await classSelect.inputValue();
@@ -124,7 +149,6 @@ export async function checkClassroomViews({ newContext, openPage }) {
     const fullscreen = presentation.getByRole("button", { name: "전자칠판 전체 화면", exact: true });
     const exit = presentation.getByRole("button", { name: "전체 화면 나가기", exact: true });
     const frame = presentation.locator("#lesson-presentation-frame");
-    const viewport = page.viewportSize();
     await page.setViewportSize({ width: 1024, height: 576 });
     await fullscreen.click();
     await exit.waitFor();
@@ -149,6 +173,8 @@ export async function checkClassroomViews({ newContext, openPage }) {
     assert.equal(compactLayout.afterScroll, compactLayout.top);
     await exit.click();
     await fullscreen.waitFor();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await assertMobileDock("next");
     await page.setViewportSize(viewport);
     await classroomQr.click();
     const nextActivity = await launchStep(presentation.locator('[data-lesson-run="next"]'), questions[1], true);

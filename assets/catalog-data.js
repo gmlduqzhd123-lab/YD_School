@@ -309,6 +309,9 @@ const apps = [
       "슉 쇽",
       "슉슉",
       "맥",
+      "MacBook",
+      "Windows 10",
+      "Windows 11",
       "전자칠판",
       "화면 캡처",
       "화면 녹화",
@@ -324,6 +327,12 @@ const apps = [
     "installPlatforms": "Windows 10·11 · macOS(Apple Silicon)",
     "installLabel": "설치 안내",
     "installUrl": "https://shookshok.link/#dl-title",
+    "installOptions": [
+      { "label": "Microsoft Store", "note": "Windows 10·11에서 Store로 설치하고 업데이트를 받습니다." },
+      { "label": "Windows 설치 파일(.exe)", "note": "다운로드한 설치 파일을 실행해 설치합니다." },
+      { "label": "Windows 휴대용(.zip)", "note": "압축을 푼 폴더에서 바로 실행합니다." },
+      { "label": "macOS용(.dmg)", "note": "Apple Silicon Mac에서 내려받은 DMG를 열어 설치합니다." }
+    ],
     "previewCaption": "공식 판서 예시",
     "previewDemoUrl": "https://shookshok.link/#draw-title",
     "previewRevision": 2,
@@ -1676,7 +1685,10 @@ const classroomSituations = [
 
 const searchEquivalentPhrases = [
   ["가입 없이", "로그인 없이", "회원가입 없이", "계정 없이", "무가입", "무로그인"],
-  ["Windows", "윈도우"]
+  ["Windows", "윈도우"],
+  ["Windows 10", "윈도우 10"],
+  ["Windows 11", "윈도우 11"],
+  ["MacBook", "맥북"]
 ];
 
 // Original app screens and author guides. maxMinutes is the upper bound for one activity.

@@ -1,9 +1,9 @@
 // 엽떡스쿨 오프라인 캐시. 같은 도메인의 다른 앱 캐시는 유지한다.
-const CACHE = "yd-school-v14";
+const CACHE = "yd-school-v15";
 const CACHE_PREFIX = "yd-school-v";
 const QR_CACHE = "yd-school-lesson-qr";
 const SCOPE = new URL(self.registration.scope);
-const CORE = ["./", "./manifest.webmanifest", "./ys-install.js?v=2", "./ys-qr.js?v=2", "./qr.svg", "./icons/icon-192.png"];
+const CORE = ["./", "./manifest.webmanifest", "./ys-install.js?v=2", "./ys-qr.js?v=2", "./qr.svg", "./icons/icon-192.png", "./assets/shookshok-draw-slide.webp"];
 
 self.addEventListener("install", event => event.waitUntil((async () => {
   const index = new URL("./index.html", SCOPE);

@@ -76,16 +76,18 @@ try {
   const firstTitle = compactPage.locator("#cards .card h3").first();
   assert.ok(await firstTitle.evaluate(title => title.getBoundingClientRect().bottom <= innerHeight));
   const catalogSearch = compactPage.locator("#search");
-  for (const label of ["슉슉", "슉쇽 맥", "화면에 글씨 쓰기", "슉쇽 윈도우", "화면에 판서하기"]) {
+  for (const label of ["슉슉", "슉쇽 맥", "화면에 글씨 쓰기", "슉쇽 윈도우", "화면에 판서하기", "윈도우11 판서", "슉쇽 윈도우 11", "슉쇽 맥북"]) {
     await catalogSearch.fill(label);
     await compactPage.getByRole("heading", { name: "슉쇽", exact: true }).waitFor();
   }
+  assert.match(await compactPage.locator("#cards .card-access-notice:visible").innerText(), /macOS\(Apple Silicon\)/);
   await catalogSearch.fill("슉쇽 윈도우");
   const launchFilter = compactPage.getByRole("combobox", { name: "실행 방식", exact: true });
   const filterToggle = compactPage.locator("#filter-toggle");
   const applyFilters = compactPage.locator("#filter-results");
   await filterToggle.click();
   await compactPage.locator('#creators button[data-value="찰떡쌤"]').click();
+  await compactPage.locator("#topics").selectOption({ label: "교사 업무" });
   await launchFilter.selectOption({ label: "설치 없이 웹에서 열기" });
   await applyFilters.click();
   await compactPage.locator("#results").filter({ hasText: /^앱 0개$/ }).waitFor();
@@ -95,16 +97,50 @@ try {
   assert.equal(switched.get("q"), "슉쇽 윈도우");
   assert.equal(switched.get("launch"), "install");
   assert.equal(switched.get("creator"), "찰떡쌤");
+  assert.equal(switched.get("topic"), "교사 업무");
+  const firstInstall = compactPage.locator("#cards .card-actions-install .primary").first();
+  assert.ok(await firstInstall.evaluate(button => {
+    const rect = button.getBoundingClientRect();
+    return rect.top >= 0 && rect.bottom <= innerHeight && button.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+  }));
   await compactPage.goBack();
-  await switchToInstall.click();
+  await switchToInstall.waitFor();
+  await filterToggle.click();
+  await compactPage.locator("#duration-filter").selectOption("25");
+  await applyFilters.click();
+  await compactPage.getByRole("button", { name: "25분 이내 조건 해제하고 PC 설치 필요로 바꾸기 (앱 1개)", exact: true }).click();
+  assert.deepEqual(Object.fromEntries(new URL(compactPage.url()).searchParams), Object.fromEntries(switched));
   await compactPage.getByRole("button", { name: "슉쇽 앱 화면 미리보기", exact: true }).click();
   const installPreview = compactPage.locator("#preview-dialog");
   await installPreview.getByText("PC 설치형 · Windows 10·11 · macOS(Apple Silicon)", { exact: true }).waitFor();
   await installPreview.getByText("공식 판서 예시", { exact: true }).waitFor();
-  assert.equal(await installPreview.locator("#preview-demo").getAttribute("href"), "https://shookshok.link/#draw-title");
   assert.equal(await installPreview.locator("#preview-link").getAttribute("href"), "https://shookshok.link/#dl-title");
+  await installPreview.getByRole("button", { name: "판서 체험 열기", exact: true }).click();
+  const drawing = compactPage.getByRole("dialog", { name: "슉쇽 판서 체험", exact: true });
+  assert.equal(await drawing.locator("#preview-demo-source").getAttribute("href"), "https://shookshok.link/#draw-title");
+  assert.ok(await drawing.locator("#preview-demo-toolbar").evaluate(toolbar => {
+    const rect = toolbar.getBoundingClientRect();
+    return rect.top >= 0 && rect.bottom <= innerHeight;
+  }));
+  const canvas = drawing.locator("canvas");
+  const box = await canvas.boundingBox();
+  await compactPage.mouse.move(box.x + box.width / 3, box.y + box.height / 2);
+  await compactPage.mouse.down();
+  await compactPage.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 5 });
+  await compactPage.mouse.up();
+  await compactPage.waitForFunction(() => document.querySelector("#preview-demo-canvas").getContext("2d").getImageData(400, 270, 1, 1).data[3] > 0);
+  await drawing.getByRole("button", { name: "비우기", exact: true }).click();
+  await compactPage.waitForFunction(() => document.querySelector("#preview-demo-canvas").getContext("2d").getImageData(400, 270, 1, 1).data[3] === 0);
+  await compactPage.goBack();
+  await drawing.waitFor({ state: "hidden" });
+  await installPreview.waitFor();
   await installPreview.getByRole("button", { name: "미리보기 닫기", exact: true }).click();
   await installPreview.waitFor({ state: "hidden" });
+  await compactPage.getByRole("button", { name: "슉쇽 활용 보기", exact: true }).click();
+  const options = compactPage.locator("#detail-install-list dt");
+  assert.deepEqual(await options.allTextContents(), ["Microsoft Store", "Windows 설치 파일(.exe)", "Windows 휴대용(.zip)", "macOS용(.dmg)"]);
+  await compactPage.getByRole("button", { name: "상세 닫기", exact: true }).click();
+  await compactPage.locator("#detail").waitFor({ state: "hidden" });
   await catalogSearch.fill("");
   await compactPage.getByRole("button", { name: "간단 목록형", exact: true }).click();
   assert.deepEqual(await compactPage.locator("#cards .card-list-meta:visible").allTextContents(), ["Windows 10·11 · macOS(Apple Silicon)", "Windows x64"]);

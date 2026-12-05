@@ -17,12 +17,12 @@
 <link rel="icon" href="./icons/favicon-32.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="엽떡스쿨">
-<link rel="stylesheet" href="./assets/styles.css?v=59">
+<link rel="stylesheet" href="./assets/styles.css?v=60">
 <script defer src="./ys-install.js?v=2"></script>
 <script defer src="./ys-qr.js?v=2"></script>
-<script defer src="./assets/catalog-data.js?v=22"></script>
+<script defer src="./assets/catalog-data.js?v=23"></script>
 <script defer src="./assets/lesson-session.js?v=9"></script>
-<script defer src="./assets/catalog.js?v=55"></script>
+<script defer src="./assets/catalog.js?v=56"></script>
 </head>
 <body>
 <a class="skip" href="#catalog">앱 검색으로 건너뛰기</a>
@@ -548,6 +548,10 @@
       <p class="copy-state" id="detail-lesson-status" role="status"></p>
       <button type="button" class="secondary" id="detail-open-lesson" aria-haspopup="dialog" aria-controls="lesson-bundles-dialog" hidden>이 묶음 열기</button>
     </div>
+    <section id="detail-install-options" aria-labelledby="detail-install-title" hidden>
+      <h3 id="detail-install-title">설치 옵션</h3>
+      <dl id="detail-install-list"></dl>
+    </section>
     <div id="detail-activity" hidden></div>
     <button type="button" class="secondary detail-preview" id="detail-preview" aria-haspopup="dialog">
       <img id="detail-thumbnail" alt="" width="128" height="72" decoding="async" hidden>
@@ -644,7 +648,7 @@
       <p id="preview-platform" hidden></p>
       <div id="preview-example" class="preview-example" hidden>
         <p id="preview-caption" hidden></p>
-        <a id="preview-demo" hidden></a>
+        <button id="preview-demo" type="button" aria-haspopup="dialog" aria-controls="preview-demo-dialog" hidden>판서 체험 열기</button>
       </div>
     </div>
     <div id="preview-navigation" class="preview-navigation" role="group" aria-label="미리보기 앱 이동" hidden>
@@ -665,6 +669,31 @@
         <a class="primary" id="preview-link" target="_blank" rel="noopener noreferrer"></a>
       </div>
     </div>
+  </div>
+</dialog>
+<dialog id="preview-demo-dialog" class="app-dialog" aria-labelledby="preview-demo-title">
+  <div class="dialog-header">
+    <div>
+      <h2 id="preview-demo-title"></h2>
+      <p class="meta">마우스나 손가락으로 그림 위에 표시해 보세요.</p>
+    </div>
+    <button type="button" class="close" id="preview-demo-close" aria-label="판서 체험 닫기" autofocus>×</button>
+  </div>
+  <div class="preview-demo-stage">
+    <div class="preview-demo-surface">
+      <img src="./assets/shookshok-draw-slide.webp" alt="물이 증발하고 구름과 비가 되어 다시 모이는 과정" width="960" height="540" loading="lazy" decoding="async" draggable="false">
+      <canvas id="preview-demo-canvas" width="960" height="540" aria-label="판서 체험 그리기 영역"></canvas>
+    </div>
+  </div>
+  <div class="preview-demo-toolbar" id="preview-demo-toolbar">
+    <div class="detail-actions" role="group" aria-label="판서 도구">
+      <label class="preview-demo-color">색상 <input type="color" id="preview-demo-color" value="#b53023"></label>
+      <button type="button" class="secondary" data-draw-tool="pen" aria-pressed="true">펜</button>
+      <button type="button" class="secondary" data-draw-tool="marker" aria-pressed="false">형광펜</button>
+      <button type="button" class="secondary" data-draw-tool="eraser" aria-pressed="false">지우개</button>
+      <button type="button" class="secondary" id="preview-demo-clear">비우기</button>
+    </div>
+    <a class="secondary" id="preview-demo-source"></a>
   </div>
 </dialog>
 <template id="card-template">

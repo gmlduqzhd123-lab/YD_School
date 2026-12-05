@@ -82,6 +82,7 @@ const previewPlatform = document.querySelector("#preview-platform");
 const previewExample = document.querySelector("#preview-example");
 const previewCaption = document.querySelector("#preview-caption");
 const previewDemo = document.querySelector("#preview-demo");
+const previewDemoDialog = document.querySelector("#preview-demo-dialog");
 const previewStage = document.querySelector("#preview-stage");
 const previewCanvas = document.querySelector("#preview-canvas");
 const previewNavigation = document.querySelector("#preview-navigation");
@@ -3824,7 +3825,7 @@ function matchingActivityTiming(activities) {
   return `${estimate}${format(min)}~${format(max)}`;
 }
 
-function makeCard(app, activities, filters, unlistedFields = []) {
+function makeCard(app, activities, filters, { unlistedFields = [], showPlatform = false } = {}) {
   const card = template.content.firstElementChild.cloneNode(true);
   const heading = card.querySelector("h3");
   heading.textContent = app.title;
@@ -3832,8 +3833,10 @@ function makeCard(app, activities, filters, unlistedFields = []) {
   heading.classList.toggle("long-title", app.title.length >= 14);
   card.querySelector(".desc").textContent = app.desc;
   const accessNotice = card.querySelector(".card-access-notice");
-  accessNotice.textContent = app.inviteOnly ? app.access : "";
+  const matchedPlatform = showPlatform ? app.installPlatforms : "";
+  accessNotice.textContent = app.inviteOnly ? app.access : matchedPlatform ?? "";
   accessNotice.hidden = !accessNotice.textContent;
+  accessNotice.classList.toggle("card-platform-notice", Boolean(!app.inviteOnly && matchedPlatform));
   const gap = card.querySelector(".card-planning-gap");
   if (gap && unlistedFields.length) {
     gap.textContent = `${unlistedFields.join("·")} 정보 미등록`;
@@ -3845,7 +3848,7 @@ function makeCard(app, activities, filters, unlistedFields = []) {
   const listDetails = activities.length > 1
     ? [gradeOptions.get(filters.grade), `조건에 맞는 활동 ${activities.length}개`, matchingActivityTiming(activities)]
     : [classroomActivityGrade(app, selected), selected ? classroomActivityTime(selected) : planningByApp[app.id]?.duration?.label];
-  if (filters.launch === "install" && app.installPlatforms) listDetails.unshift(app.installPlatforms);
+  if ((filters.launch === "install" || showPlatform) && app.installPlatforms) listDetails.unshift(app.installPlatforms);
   listMeta.textContent = listDetails.filter(Boolean).join(" · ");
   listMeta.hidden = !listMeta.textContent;
   const actions = card.querySelector(".card-actions");
@@ -3980,6 +3983,86 @@ function showPreview(app, trigger = null) {
   displayPreview();
 }
 
+function showPreviewDemo(app) {
+  if (!app.previewDemoUrl) return;
+  document.querySelector("#preview-demo-title").textContent = `${app.title} 판서 체험`;
+  configureLink(document.querySelector("#preview-demo-source"), { title: app.title, url: app.previewDemoUrl }, "공식 체험 열기");
+  showCatalogDialog(previewDemoDialog, { appId: app.id });
+}
+
+function setupPreviewDrawing() {
+  const canvas = document.querySelector("#preview-demo-canvas");
+  const context = canvas.getContext("2d");
+  if (!context) return;
+  const color = document.querySelector("#preview-demo-color");
+  const buttons = [...previewDemoDialog.querySelectorAll("[data-draw-tool]")];
+  const widths = { pen: 4, marker: 18, eraser: 32 };
+  const strokes = [];
+  let tool = "pen";
+  let active = null;
+  let frame = 0;
+
+  function redraw() {
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      context.lineCap = "round";
+      context.lineJoin = "round";
+      for (const mark of strokes) {
+        context.globalCompositeOperation = mark.tool === "eraser" ? "destination-out" : "source-over";
+        context.globalAlpha = mark.tool === "marker" ? .3 : 1;
+        context.lineWidth = widths[mark.tool];
+        context.strokeStyle = mark.color;
+        context.stroke(mark.path);
+      }
+    });
+  }
+
+  function point(event) {
+    const bounds = canvas.getBoundingClientRect();
+    return [(event.clientX - bounds.left) * canvas.width / bounds.width,
+      (event.clientY - bounds.top) * canvas.height / bounds.height];
+  }
+
+  for (const button of buttons) {
+    button.addEventListener("click", () => {
+      tool = button.dataset.drawTool;
+      for (const choice of buttons) choice.setAttribute("aria-pressed", String(choice === button));
+    });
+  }
+  canvas.addEventListener("pointerdown", event => {
+    if (active || event.button !== 0) return;
+    const [x, y] = point(event);
+    const path = new Path2D();
+    path.moveTo(x, y);
+    path.lineTo(x + .01, y);
+    strokes.push({ tool, color: color.value, path });
+    active = { pointerId: event.pointerId, path };
+    canvas.setPointerCapture(event.pointerId);
+    redraw();
+  });
+  canvas.addEventListener("pointermove", event => {
+    if (active?.pointerId !== event.pointerId) return;
+    active.path.lineTo(...point(event));
+    redraw();
+  });
+  for (const name of ["pointerup", "pointercancel", "lostpointercapture"]) {
+    canvas.addEventListener(name, event => {
+      if (active?.pointerId === event.pointerId) active = null;
+    });
+  }
+  previewDemoDialog.addEventListener("close", () => { active = null; });
+  document.querySelector("#preview-demo-clear").addEventListener("click", () => {
+    active = null;
+    strokes.length = 0;
+    redraw();
+  });
+}
+
+setupPreviewDrawing();
+document.querySelector("#preview-demo-close").addEventListener("click", () => closeCatalogDialog(previewDemoDialog));
+
 function movePreview(offset) {
   const nextIndex = previewIndex + offset;
   if (nextIndex < 0 || nextIndex >= previewResults.length) return;
@@ -4024,8 +4107,10 @@ function displayPreview() {
   previewPlatform.hidden = !previewPlatform.textContent;
   previewCaption.hidden = !previewCaption.textContent;
   previewDemo.hidden = !app.previewDemoUrl;
-  if (app.previewDemoUrl) configureLink(previewDemo, { title: app.title, url: app.previewDemoUrl }, "판서 체험 열기");
-  else previewDemo.removeAttribute("href");
+  previewDemo.onclick = app.previewDemoUrl ? () => {
+    previewDemo.focus({ preventScroll: true });
+    showPreviewDemo(app);
+  } : null;
   previewExample.hidden = previewCaption.hidden && previewDemo.hidden;
   previewMeta.hidden = previewPlatform.hidden && previewExample.hidden;
   previewBody.scrollTop = 0;
@@ -4194,6 +4279,15 @@ function displayDetail(app, activity, fromCard = false) {
   document.querySelector("#detail-access").textContent = app.note;
   document.querySelector("#detail-tip").textContent = app.tip;
   configureLink(document.querySelector("#detail-link"), app);
+  const installOptions = app.installOptions ?? [];
+  document.querySelector("#detail-install-options").hidden = !installOptions.length;
+  document.querySelector("#detail-install-list").replaceChildren(...installOptions.flatMap(({ label, note }) => {
+    const title = document.createElement("dt");
+    const description = document.createElement("dd");
+    title.textContent = label;
+    description.textContent = note;
+    return [title, description];
+  }));
   setThumbnail(detailThumbnail, app);
   const steps = app.steps || [];
   document.querySelector("#detail-steps-label").hidden = steps.length === 0;
@@ -4363,6 +4457,7 @@ function teacherMessage(app) {
   }
   guide.push("활용 예시 — " + app.tip);
   if (hosted) guide.push("상세 안내 — " + shareURL(app));
+  if (app.install && app.installUrl && app.installUrl !== app.url) guide.push("공식 설치 안내 — " + app.installUrl);
   guide.push("원본 앱 — " + app.url);
   return guide.join("\n");
 }
@@ -4639,6 +4734,30 @@ function revealResults(target = empty.hidden ? results : emptyMessage, scrollTar
   }
 }
 
+function revealInstallResult() {
+  const card = cards.firstElementChild;
+  const install = card?.querySelector(".card-actions-install .primary");
+  if (!install) return revealResults();
+  card.querySelector("h3").focus({ preventScroll: true });
+  install.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+}
+
+function installRecoverySuggestion(queryMatches, filters, active) {
+  const planning = active.filter(({ key }) => key === "grade" || key === "duration");
+  const choices = [[], ...planning.map(item => [item])];
+  if (planning.length === 2) choices.push(planning);
+  const ranked = choices.map(removed => {
+    const changes = { launch: "install", ...Object.fromEntries(removed.map(({ param }) => [param, ""])) };
+    const next = { ...filters, ...changes };
+    return { removed, changes, count: queryMatches.filter(entry => matchesFilters(entry, next)).length };
+  }).filter(({ count }) => count > 0).sort((a, b) => a.removed.length - b.removed.length || b.count - a.count);
+  const best = ranked[0];
+  if (!best) return null;
+  const removedLabels = best.removed.map(({ label }) => label).join("·");
+  const action = removedLabels ? `${removedLabels} 조건 해제하고 PC 설치 필요로 바꾸기` : "PC 설치 필요로 바꾸기";
+  return { label: `${action} (앱 ${best.count}개)`, changes: best.changes };
+}
+
 function showSearchRecovery(queryMatches, filters, active, query, unlisted) {
   const suggestions = filterRecoverySuggestions(queryMatches, filters, active);
   if (unlisted.length) {
@@ -4654,9 +4773,8 @@ function showSearchRecovery(queryMatches, filters, active, query, unlisted) {
   const planning = planningSearchSuggestion(query, filters);
   if (planning) suggestions.unshift(planning);
   if (filters.launch === "web") {
-    const installFilters = { ...filters, launch: "install" };
-    const count = queryMatches.filter(entry => matchesFilters(entry, installFilters)).length;
-    if (count) suggestions.unshift({ label: `PC 설치 필요로 바꾸기 (앱 ${count}개)`, changes: { launch: "install" } });
+    const install = installRecoverySuggestion(queryMatches, filters, active);
+    if (install) suggestions.unshift(install);
   }
 
   emptyActions.replaceChildren(...suggestions.map(suggestion => {
@@ -4669,7 +4787,8 @@ function showSearchRecovery(queryMatches, filters, active, query, unlisted) {
       setFilterExpanded(false);
       setParams({ unlisted: "", ...changes });
       update();
-      revealResults();
+      if (changes.launch === "install") revealInstallResult();
+      else revealResults();
     });
     return button;
   }));
@@ -4836,6 +4955,7 @@ function changeFilter(key, value) {
   }
   setParams({ [key]: value, unlisted: "" });
   update();
+  if (key === "launch" && value === "install") revealInstallResult();
 }
 
 function setCatalogView(view) {
@@ -4888,8 +5008,11 @@ function update() {
   if (draftFilterChanges) renderFilterPreview(queryMatches);
   else renderFilterControls(filters, matching.length);
   catalogResults = shown.map(({ app }) => app);
-  cards.replaceChildren(...shown.map(entry => makeCard(entry.app, catalogActivities(entry, filters, showingUnlisted), filters,
-    showingUnlisted ? unlistedPlanningFields(entry.app, filters) : [])));
+  const showPlatform = words.some(word => /^(?:(?:윈도우|windows)(?:10|11)?|맥|맥북|macbook|macos)$/.test(word));
+  cards.replaceChildren(...shown.map(entry => makeCard(entry.app, catalogActivities(entry, filters, showingUnlisted), filters, {
+    showPlatform,
+    unlistedFields: showingUnlisted ? unlistedPlanningFields(entry.app, filters) : []
+  })));
 
   results.textContent = `${showingUnlisted ? "정보 미등록 " : ""}앱 ${shown.length}개`;
   if (planningResultsBack) planningResultsBack.hidden = !showingUnlisted;
@@ -5011,6 +5134,7 @@ filterResults?.addEventListener("click", () => {
     setParams({ ...changes, unlisted: "" });
     update();
   }
+  if (changes?.launch === "install") return revealInstallResult();
   const firstCard = cards.firstElementChild;
   revealResults(firstCard?.querySelector("h3") ?? emptyMessage, resultsHead ?? firstCard ?? empty);
 });
@@ -5092,6 +5216,7 @@ if (detailLessonDialog) closeOnBackdrop(detailLessonDialog, () => closeCatalogDi
 closeOnBackdrop(lessonTemplatesDialog, () => closeCatalogDialog(lessonTemplatesDialog));
 closeOnBackdrop(savedSearchDialog, () => closeCatalogDialog(savedSearchDialog));
 closeOnBackdrop(previewDialog, () => closeCatalogDialog(previewDialog));
+closeOnBackdrop(previewDemoDialog, () => closeCatalogDialog(previewDemoDialog));
 if (studentQRDialog) closeOnBackdrop(studentQRDialog, () => closeCatalogDialog(studentQRDialog));
 const developerDialog = document.querySelector("#developer-dialog");
 document.querySelector("#developer-open").addEventListener("click", () => showCatalogDialog(developerDialog));
@@ -5145,6 +5270,7 @@ function restoreDialog(entry) {
     case "quick-dialog": openQuickDialog(); break;
     case "saved-search-dialog": openSavedSearches(); break;
     case "preview-dialog": if (app) showPreview(app); break;
+    case "preview-demo-dialog": if (app) showPreviewDemo(app); break;
     case "share-dialog": if (app) openShare(app, null, resolveLessonStep(entry.stepKey)?.activity); break;
     case "lesson-qr-dialog":
       if (app) showStudentQR(resolveLessonStep(entry.stepKey) ?? { app }, shareDialog.open ? shareStudentQR : lessonList.querySelector(".lesson-bundle[open] .lesson-show-qr"));

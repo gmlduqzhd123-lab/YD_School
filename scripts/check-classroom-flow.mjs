@@ -222,6 +222,20 @@ try {
   const recommended = searchPage.getByRole("region", { name: "지금 추천", exact: true });
   await recommended.getByRole("button", { name: /^교실 탈출/ }).click();
   await searchPage.locator("#detail-title").filter({ hasText: /^교실 탈출 · 사라진 우정 열쇠$/ }).waitFor();
+  for (const position of ["start", "end"]) {
+    await searchPage.locator("#detail").evaluate((dialog, end) => dialog.scrollTo({ top: end ? dialog.scrollHeight : 0, behavior: "instant" }), position === "end");
+    assert.ok(await searchPage.locator("#detail-link, #detail-share").evaluateAll(buttons => buttons.every(button => {
+      const box = button.getBoundingClientRect();
+      const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+      return button.contains(hit) && box.bottom <= document.querySelector("#detail").getBoundingClientRect().bottom;
+    })), `Open and share stay in reach at the ${position} of the details`);
+  }
+  assert.ok(await searchPage.locator("#detail-link-check").evaluate(text =>
+    text.getBoundingClientRect().bottom <= document.querySelector("#detail-link").getBoundingClientRect().top), "The last details clear the pinned buttons");
+  await searchPage.evaluate(() => document.documentElement.style.fontSize = "200%");
+  assert.ok(await searchPage.locator("#detail-link, #detail-share").evaluateAll(buttons => buttons.every(button =>
+    button.scrollWidth <= button.clientWidth && button.closest("dialog").scrollWidth <= button.closest("dialog").clientWidth)), "Enlarged text fits the pinned buttons");
+  await searchPage.evaluate(() => document.documentElement.style.fontSize = "");
   await searchPage.keyboard.press("Escape");
   await searchPage.locator("#recommended-list button:focus").filter({ hasText: "교실 탈출" }).waitFor();
   assert.ok(await searchPage.evaluate(() => recommendedApps.length > 0 && recommendedApps.every(id =>

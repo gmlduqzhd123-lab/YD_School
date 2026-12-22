@@ -17,7 +17,9 @@ const mime = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; cha
   ".json": "application/json", ".webp": "image/webp", ".png": "image/png", ".svg": "image/svg+xml" };
 const sampleStatus = JSON.stringify({ version: 1, checkedAt: "2026-12-02T03:04:00.000Z",
   apps: { "reading-forest": { appURL: true, studentEntry: true, studentQR: true } } });
+let serverDown = false;
 const server = createServer(async (request, response) => {
+  if (serverDown) return response.writeHead(503).end();
   try {
     const url = new URL(request.url, "http://localhost");
     if (!url.pathname.startsWith(prefix)) return response.writeHead(404).end();
@@ -81,6 +83,11 @@ try {
     await compactPage.getByRole("heading", { name: "슉쇽", exact: true }).waitFor();
   }
   assert.match(await compactPage.locator("#cards .card-access-notice:visible").innerText(), /macOS\(Apple Silicon\)/);
+  for (const [phrase, title] of [["자리 바꾸기", "교직백서 1000"], ["한글파일", "한글 마감실"],
+    ["다문화", "다국어 수업자료 변환기"], ["노래", "우리 함께 아카펠라"]]) {
+    await catalogSearch.fill(phrase);
+    await compactPage.getByRole("heading", { name: title, exact: true }).waitFor();
+  }
   await catalogSearch.fill("슉쇽 윈도우");
   const launchFilter = compactPage.getByRole("combobox", { name: "실행 방식", exact: true });
   const filterToggle = compactPage.locator("#filter-toggle");
@@ -244,6 +251,16 @@ try {
   const network = await context.newCDPSession(home);
   await network.send("Network.enable");
   await network.send("Network.setCacheDisabled", { cacheDisabled: true });
+  if (local) {
+    serverDown = true;
+    try {
+      assert.equal((await home.reload({ waitUntil: "domcontentloaded" })).status(), 200, "A server error must fall back to the saved page");
+      await home.locator("#cards .card").first().waitFor();
+      assert.equal(await home.evaluate(() => fetch("./not-saved.json").then(({ status }) => status)), 503);
+    } finally {
+      serverDown = false;
+    }
+  }
   await context.setOffline(true);
   await home.reload({ waitUntil: "domcontentloaded" });
   assert.equal(await home.evaluate(async () => {

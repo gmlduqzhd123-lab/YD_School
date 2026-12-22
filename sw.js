@@ -1,5 +1,5 @@
 // 엽떡스쿨 오프라인 캐시. 같은 도메인의 다른 앱 캐시는 유지한다.
-const CACHE = "yd-school-v16";
+const CACHE = "yd-school-v17";
 const CACHE_PREFIX = "yd-school-v";
 const QR_CACHE = "yd-school-lesson-qr";
 const SCOPE = new URL(self.registration.scope);
@@ -36,10 +36,13 @@ self.addEventListener("fetch", event => {
     try {
       response = await fetch(request);
     } catch {
+      // Offline: use the saved copy below.
+    }
+    if (!response || response.status === 429 || response.status >= 500) {
       const savedQR = isQR && await (await caches.open(QR_CACHE)).match(request);
       return savedQR || await caches.match(request)
         || (request.mode === "navigate" && await caches.match(new URL("./index.html", SCOPE)))
-        || Response.error();
+        || response || Response.error();
     }
     if (response.ok) {
       try {

@@ -1688,7 +1688,14 @@ const searchEquivalentPhrases = [
   ["Windows", "윈도우"],
   ["Windows 10", "윈도우 10"],
   ["Windows 11", "윈도우 11"],
-  ["MacBook", "맥북"]
+  ["MacBook", "맥북"],
+  ["자리 배치", "자리 바꾸기", "자리 정하기", "자리표", "좌석 배치"],
+  ["HWP", "한글 파일", "한글 문서", "한컴"],
+  ["다국어", "다문화"],
+  ["아카펠라", "노래", "합창"],
+  ["영상 제작", "영상 만들기", "동영상"],
+  ["네컷", "인생네컷", "포토부스"],
+  ["독서", "책 읽기"]
 ];
 
 // Original app screens and author guides. maxMinutes is the upper bound for one activity.

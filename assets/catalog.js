@@ -101,7 +101,6 @@ const durationSelect = document.querySelector("#duration-filter");
 const launchSelect = document.querySelector("#launch-filter");
 const creatorFilters = document.querySelector("#creators");
 const filterToggle = document.querySelector("#filter-toggle");
-const resultsFilterToggle = document.querySelector("#results-filter-toggle");
 const filterCount = document.querySelector("#filter-count");
 const filterResults = document.querySelector("#filter-results");
 const usageFilterOptions = document.querySelector("#usage-filter-options");
@@ -5059,6 +5058,7 @@ function update() {
     showPlatform,
     unlistedFields: showingUnlisted ? unlistedPlanningFields(entry.app, filters) : []
   })));
+  cards.removeAttribute("aria-busy");
 
   results.textContent = `${showingUnlisted ? "정보 미등록 " : ""}앱 ${shown.length}개`;
   if (planningResultsBack) planningResultsBack.hidden = !showingUnlisted;
@@ -5148,27 +5148,20 @@ function setFilterExpanded(expanded) {
   const hadDraft = draftFilterChanges !== null;
   draftFilterChanges = expanded ? {} : null;
   filterToggle.setAttribute("aria-expanded", String(expanded));
-  if (resultsFilterToggle) {
-    resultsFilterToggle.setAttribute("aria-expanded", String(expanded));
-    resultsFilterToggle.textContent = expanded ? "필터 닫기" : "필터 열기";
-  }
   if (!expanded && hadDraft) renderFilterControls(readCatalogFilters(paramsNow()),
     planningResultsBack?.hidden === false ? 0 : catalogResults.length);
 }
 
-function toggleFilter(fromResults = false) {
+function toggleFilter() {
   const expanded = filterToggle.getAttribute("aria-expanded") === "true";
   setFilterExpanded(!expanded);
   if (!expanded) {
     filterToggle.focus({ preventScroll: true });
     filterToggle.scrollIntoView({ block: "start", behavior: "instant" });
-  } else if (fromResults) {
-    revealResults();
   }
 }
 
-filterToggle.addEventListener("click", () => toggleFilter());
-resultsFilterToggle?.addEventListener("click", () => toggleFilter(true));
+filterToggle.addEventListener("click", toggleFilter);
 mobileScreen.addEventListener("change", () => setFilterExpanded(false));
 compactDesktopFilters.addEventListener("change", () => setFilterExpanded(false));
 filterResults?.addEventListener("click", () => {

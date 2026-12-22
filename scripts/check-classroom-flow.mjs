@@ -341,10 +341,12 @@ try {
   for (const index of [0, 1, 2]) await searchPage.locator("#cards .card-favorite").nth(index).click();
   const cardFacts = title => searchPage.locator("#cards .card").filter({ has: searchPage.getByRole("heading", { name: title, exact: true }) }).locator(".card-facts li:visible").allInnerTexts();
   assert.deepEqual(await cardFacts("화재 탈출 넘버원"), ["1~6학년", "3분 또는 40분", "가로 화면"]);
+  assert.deepEqual(await cardFacts("쌤유 글방"), ["3~6학년", "40분 권장"]);
   assert.deepEqual(await cardFacts("조준! 각도왕"), ["4~6학년 권장", "가로 화면"]);
   assert.deepEqual(await cardFacts("슉쇽"), ["선생님용", "PC용"]);
   assert.deepEqual(await cardFacts("담임노트"), ["선생님용"]);
-  assert.deepEqual(await cardFacts("달리기 뽑기"), [], "Apps without confirmed details show none");
+  assert.deepEqual(await cardFacts("달리기 뽑기"), ["1~6학년", "한 판 1분 이내 권장"], "Recommended values are marked once");
+  assert.ok(await searchPage.locator("#cards .card-facts").evaluateAll(lists => lists.every(list => list.innerText.trim())), "Every card shows its details or teacher label");
   await searchPage.evaluate(() => document.documentElement.style.fontSize = "200%");
   assert.ok(await searchPage.locator("#recommended-list button").evaluateAll(buttons =>
     buttons.every(button => button.scrollHeight <= button.clientHeight + 1)), "Enlarged text stays inside the recommended apps");

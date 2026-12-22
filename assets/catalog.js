@@ -3798,9 +3798,10 @@ function planningSummary(app) {
   const gradeText = !values.length ? "" : numbered
     ? `${[...new Set([values[0], values.at(-1)])].join("~")}학년`
     : `${values.map(value => gradeBands[value].short).join("·")}학년`;
-  return [[gradeText, grade], [duration?.short, duration]]
-    .filter(([text]) => text)
-    .map(([text, field]) => text + (field.recommended ? " 권장" : ""));
+  const facts = [[gradeText, grade], [duration?.short, duration]].filter(([text]) => text);
+  // When both are recommended, the last one says it for both.
+  return facts.map(([text, field], index) =>
+    text + (field.recommended && !facts[index + 1]?.[1].recommended ? " 권장" : ""));
 }
 function renderRecommendedApps(list, shown) {
   list.replaceChildren(...shown.map(app => {

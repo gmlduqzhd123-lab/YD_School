@@ -1427,34 +1427,6 @@ const apps = [
     }
   },
   {
-    "id": "acaraca",
-    "title": "AcaRaca · 아카펠라 연습실",
-    "creator": "엽쌤스쿨",
-    "topics": [
-      "음악"
-    ],
-    "desc": "곡과 파트를 선택해 시작음을 듣고 연습하는 아카펠라 도구",
-    "access": "웹앱",
-    "note": "자세한 이용 조건은 원본 앱에서 확인하세요.",
-    "tip": "합주 전에 각 모둠이 맡은 파트의 시작음을 연습해 보세요.",
-    "keys": [
-      "기타"
-    ],
-    "url": "https://gmlduqzhd123-lab.github.io/Acaraca/",
-    "art": "",
-    "icon": "♫",
-    "palette": [
-      "#b8d1ea",
-      "#365477",
-      "#739bc2"
-    ],
-    "linkAudit": {
-      "result": "checked",
-      "checkedAt": "2026-11-22",
-      "lastSuccessAt": "2026-11-22"
-    }
-  },
-  {
     "id": "acapella-maker",
     "title": "AcaScore AI",
     "creator": "엽쌤스쿨",
@@ -1591,13 +1563,11 @@ const thumbnails = {
   "worms": "./assets/preview-worms.webp",
   "odyssey-run": "./assets/preview-odyssey-run.webp",
   "life-photo": "./assets/preview-life-photo.webp",
-  "acaraca": "./assets/preview-acaraca.webp",
   "acapella-maker": "./assets/preview-acapella-maker.webp",
   "ysschool": "./assets/preview-ysschool.webp",
   "volleyball": "./assets/preview-volleyball.webp"
 };
 const desktopPreviewRevisions = {
-  "acaraca": 2,
   "class-acave": 2,
   "destiny": 2,
   "everything-class": 2,
@@ -1703,7 +1673,7 @@ const recommendedApps = ["escape-class", "math-survival", "fire-safety", "histor
 const teacherApps = [
   "math-studio", "lesson-plan", "everything-class", "translation", "shookshok", "class-acave",
   "tidy-task", "for-teacher", "nicehelperys", "padlet", "hwp", "making-film", "teacher-test",
-  "hand-free-game", "ysk-food", "volleyball", "acaraca", "acapella-maker", "ysschool"
+  "hand-free-game", "ysk-food", "volleyball", "acapella-maker", "ysschool"
 ];
 
 const searchEquivalentPhrases = [
@@ -1831,10 +1801,16 @@ const classroomPlanning = {
     grade: { label: "초등 1~6학년 · 지도안 자료", values: elementaryGrades, source: "https://gmlduqzhd123-lab.github.io/lesson-plan/" }
   },
   "old-game": {
+    grade: { label: "초등 1~6학년 권장", values: elementaryGrades, source: "https://gmlduqzhd123-lab.github.io/old-game/", recommended: true },
     duration: {
-      label: "색상 매칭 1판 · 30초",
-      source: "https://github.com/gmlduqzhd123-lab/old-game/blob/main/README.md",
-      activities: [{ name: "색상 매칭 1판", timeLabel: "30초", maxMinutes: .5 }]
+      label: "색상 매칭 1판 · 30초 / 쉬는 시간 · 10분 권장",
+      short: "10분",
+      source: "https://gmlduqzhd123-lab.github.io/old-game/",
+      recommended: true,
+      activities: [
+        { name: "색상 매칭 1판", timeLabel: "30초", maxMinutes: .5 },
+        { name: "쉬는 시간 게임", maxMinutes: 10 }
+      ]
     }
   },
   cooking: {
@@ -1998,6 +1974,66 @@ const classroomPlanning = {
       label: "저·중·고학년용 활동지",
       values: ["lower", "middle", "upper"],
       source: "https://github.com/gmlduqzhd123-lab/Odyssey-Run#readme"
+    }
+  },
+  runrun: {
+    grade: { label: "초등 1~6학년 권장", values: elementaryGrades, source: "https://gmlduqzhd123-lab.github.io/RunRun/", recommended: true },
+    duration: {
+      label: "경기 한 판 · 1분 이내 권장",
+      short: "한 판 1분 이내",
+      source: "https://gmlduqzhd123-lab.github.io/RunRun/",
+      recommended: true,
+      activities: [{ name: "경기 한 판", timeLabel: "1분 이내", maxMinutes: 1 }]
+    }
+  },
+  "rollin-thunder": {
+    grade: { label: "초등 1~6학년 권장", values: elementaryGrades, source: "https://www.rollinthunder.net/", recommended: true },
+    duration: {
+      label: "레이스 한 판 · 1분 이내 권장",
+      short: "한 판 1분 이내",
+      source: "https://www.rollinthunder.net/",
+      recommended: true,
+      activities: [{ name: "레이스 한 판", timeLabel: "1분 이내", maxMinutes: 1 }]
+    }
+  },
+  "life-photo": {
+    grade: { label: "초등 1~6학년 권장", values: elementaryGrades, source: "https://gmlduqzhd123-lab.github.io/Life-Photo/", recommended: true },
+    duration: {
+      label: "모둠별 촬영과 꾸미기 · 10분 권장",
+      short: "모둠당 10분",
+      source: "https://gmlduqzhd123-lab.github.io/Life-Photo/",
+      recommended: true,
+      activities: [{ name: "모둠별 촬영과 꾸미기", maxMinutes: 10 }]
+    }
+  },
+  destiny: {
+    grade: { label: "초등 3~6학년 권장", values: ["3", "4", "5", "6"], source: "https://gmlduqzhd123-lab.github.io/destiny/", recommended: true },
+    duration: {
+      label: "카드 만들고 읽기 · 10분 권장",
+      short: "10분",
+      source: "https://gmlduqzhd123-lab.github.io/destiny/",
+      recommended: true,
+      activities: [{ name: "카드 만들고 읽기", maxMinutes: 10 }]
+    }
+  },
+  "writing-room": {
+    grade: { label: "초등 3~6학년 권장", values: ["3", "4", "5", "6"], source: "https://write.ssamuniverse.com/", recommended: true },
+    duration: {
+      label: "글 한 편 쓰고 고치기 · 40분 권장",
+      short: "40분",
+      source: "https://write.ssamuniverse.com/",
+      recommended: true,
+      activities: [{ name: "글 한 편 쓰고 고치기", maxMinutes: 40 }]
+    }
+  },
+  acapella: {
+    grade: { label: "초등 3~6학년 권장", values: ["3", "4", "5", "6"], source: "https://gmlduqzhd123-lab.github.io/Acapella/", recommended: true },
+    duration: {
+      label: "파트별 녹음과 발표 · 40분 권장",
+      short: "40분",
+      source: "https://gmlduqzhd123-lab.github.io/Acapella/",
+      recommended: true,
+      activities: [{ name: "파트별 녹음과 발표", maxMinutes: 40 }]
     }
   }
 };

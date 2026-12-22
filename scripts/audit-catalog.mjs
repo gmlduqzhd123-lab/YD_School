@@ -18,7 +18,7 @@ const studentScreens = {
   "escape-class": ["사라진 우정 열쇠", "새 게임"],
   "reading-forest": ["내 교실로 들어가기"],
   history: ["새 탐험가로 시작하기", "이어하기 코드로 계속하기"],
-  "vibe-for-u": ["학생으로 시작", "체험 시작"],
+  "vibe-for-u": ["나는 뚝딱이예요", "좋아요!"],
   "code-cart": ["내 레이서 고르기", "출발하기"]
 };
 const activityScreens = {

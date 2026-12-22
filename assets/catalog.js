@@ -8,6 +8,7 @@ const gradeBands = {
   middle: { label: "초등 중학년", short: "중", grades: ["3", "4"] },
   upper: { label: "초등 고학년", short: "고", grades: ["5", "6"] }
 };
+const gradeBandKeys = Object.fromEntries(Object.entries(gradeBands).map(([key, { short }]) => [short, key]));
 const confirmedGrades = new Set(Object.values(planningByApp).flatMap(info => info.grade?.values ?? []));
 const gradeOptions = new Map([
   ...Array.from({ length: 6 }, (_, index) => [String(index + 1), `초등 ${index + 1}학년`]),
@@ -128,6 +129,7 @@ const studentQRImage = document.querySelector("#lesson-qr-image");
 const quickApps = document.querySelector("#quick-apps");
 const quickList = document.querySelector("#quick-list");
 const emptyActions = document.querySelector("#empty-actions");
+const emptyRecommended = document.querySelector("#empty-recommended");
 const emptyTopics = document.querySelector("#empty-topics");
 const emptyTopicActions = emptyTopics.querySelector(".empty-actions");
 // IDs already used in older catalogs keep resolving even after titles change.
@@ -317,7 +319,7 @@ function searchDistance({ rankedFields: [title, about], matchedActivities }, wor
   return Math.min(level(query), words.reduce((total, word) => total + level(word), 0) / words.length);
 }
 
-function searchApps(words) {
+function searchText(words) {
   const query = words.join("");
   if (!query) return appIndex;
   return appIndex.flatMap(entry => {
@@ -331,6 +333,25 @@ function searchApps(words) {
     return matchedActivities.length || matchesSearch(entry, words, query) ? [{ ...entry, matchedActivities }] : [];
   }).map(entry => ({ entry, distance: searchDistance(entry, words, query) }))
     .sort((a, b) => a.distance - b.distance).map(({ entry }) => entry);
+}
+
+// A typed grade or time also finds apps by their registered grade and time, as the filters do.
+function searchApps(text) {
+  const written = searchText(normalizedWords(text));
+  const terms = parsePlanningTerms(text);
+  if (!terms) return written;
+  const { grade, duration } = terms;
+  const planned = searchText(normalizedWords(terms.keywords))
+    .filter(entry => matchesFilters(entry, { grade, duration }))
+    .map(entry => ({ ...entry, matchedActivities: matchingActivities(entry, { grade, duration }) }));
+  const plannedIds = new Set(planned.map(({ app }) => app.id));
+  const writtenIds = new Set(written.map(({ app }) => app.id));
+  // Apps that also name the grade themselves come first. Apps without registered details come last.
+  return [
+    ...planned.filter(({ app }) => writtenIds.has(app.id)),
+    ...planned.filter(({ app }) => !writtenIds.has(app.id)),
+    ...written.filter(({ app }) => !plannedIds.has(app.id))
+  ];
 }
 
 function paramsNow() {
@@ -3773,9 +3794,8 @@ function planningSummary(app) {
     .filter(([text]) => text)
     .map(([text, field]) => text + (field.recommended ? " 권장" : ""));
 }
-function renderRecommendedApps() {
-  document.querySelector("#recommended-list").replaceChildren(...recommendedApps.map(id => {
-    const app = byId.get(id);
+function renderRecommendedApps(list, shown) {
+  list.replaceChildren(...shown.map(app => {
     const item = document.createElement("li");
     const button = document.createElement("button");
     const title = document.createElement("strong");
@@ -4362,7 +4382,7 @@ function displayDetail(app, activity, fromCard = false) {
   setStar(detailFavorite, app);
   if (detailApp === app && detail.open) return;
   const params = paramsNow();
-  const entry = searchApps(normalizedWords(params.get("q") || "")).find(item => item.app === app) ?? { app };
+  const entry = searchApps(params.get("q") || "").find(item => item.app === app) ?? { app };
   const activities = catalogActivities(entry, readCatalogFilters(params), params.get("unlisted") === "1");
   renderActivityResults(detailActivity, app, activities.length || !activity ? activities : [activity]);
   detailApp = app;
@@ -4719,17 +4739,17 @@ function updateDurationSelect(duration, appliedDuration) {
   durationSelect.value = duration;
 }
 
-function planningSearchSuggestion(query, filters) {
+function parsePlanningTerms(query) {
   if (!query) return null;
   const input = query.normalize("NFKC");
-  const gradePattern = /(^|[\s,·:(])(?:(초(?:등(?:학교)?)?|중(?:등|학교)?|고(?:등(?:학교)?|교)?)\s*)?(\d+)\s*학년(?=$|[\s,·:)])/gu;
+  const gradePattern = /(^|[\s,·:(])(?:(초(?:등(?:학교)?)?|중(?:등|학교)?|고(?:등(?:학교)?|교)?)\s*)?(?:(\d+)\s*|([저중고]))학년용?(?=$|[\s,·:)])/gu;
   const durationPattern = /(^|[\s,·:(])(\d+)\s*분(?:\s*(이내|이하|안에|미만|이상|초과|전|후))?(?=$|[\s,·:)])/gu;
   const grades = [...input.matchAll(gradePattern)];
   const durations = [...input.matchAll(durationPattern)];
   if (grades.length > 1 || durations.length > 1 || (!grades.length && !durations.length)) return null;
   const [gradeTerm] = grades;
   const [durationTerm] = durations;
-  const grade = gradeTerm?.[3];
+  const grade = gradeTerm?.[3] ?? gradeBandKeys[gradeTerm?.[4]];
   const duration = parseDuration(durationTerm?.[2]);
   if (gradeTerm && (!gradeOptions.has(grade) || (gradeTerm[2] && !gradeTerm[2].startsWith("초")))) return null;
   if (durationTerm && (!duration || (durationTerm[3] && !["이내", "이하", "안에"].includes(durationTerm[3])))) return null;
@@ -4744,15 +4764,22 @@ function planningSearchSuggestion(query, filters) {
     .replace(/([,·:])(?:\s*[,·:])+/g, "$1")
     .replace(/^[\s,·:]+|[\s,·:]+$/g, "")
     .replace(/\s+/g, " ");
+  return { keywords, grade, duration };
+}
+
+function planningSearchSuggestion(query, filters) {
+  const terms = parsePlanningTerms(query);
+  if (!terms) return null;
+  const { keywords, grade, duration } = terms;
   const changes = { q: keywords };
   if (grade) changes.grade = grade;
   if (duration) changes.duration = duration;
   const nextFilters = { ...filters, ...changes };
-  const count = searchApps(normalizedWords(keywords)).filter(entry => matchesFilters(entry, nextFilters)).length;
+  const count = searchText(normalizedWords(keywords)).filter(entry => matchesFilters(entry, nextFilters)).length;
   if (!count) return null;
 
   const label = [keywords, gradeOptions.get(grade), duration && durationLabel(duration)].filter(Boolean).join(" · ");
-  return { label: `${label}로 검색 (앱 ${count}개)`, changes };
+  return { label: `${label}${label.endsWith("학년") ? "으로" : "로"} 검색 (앱 ${count}개)`, changes };
 }
 
 function oneEditApart(shorter, longer) {
@@ -4918,6 +4945,11 @@ function showSearchRecovery(queryMatches, filters, active, query, unlisted) {
   };
   emptyActions.replaceChildren(...suggestions.map(makeButton));
 
+  const recommended = queryMatches.length || !query ? []
+    : recommendedApps.map(id => byId.get(id)).filter(app => matchesFilters({ app }, filters));
+  emptyRecommended.hidden = !recommended.length;
+  renderRecommendedApps(emptyRecommended.querySelector("ul"), recommended);
+
   const suggested = new Set(suggestions.map(({ changes }) => changes.topic));
   const others = queryMatches.length || !query || filters.topic ? [] : topics.filter(topic => !suggested.has(topic)
     && appIndex.some(entry => matchesFilters(entry, { ...filters, topic })));
@@ -5069,7 +5101,7 @@ function renderFilterControls(filters, count, appliedDuration = filters.duration
   if (filterResults) filterResults.textContent = `앱 ${count}개 보기`;
 }
 
-function renderFilterPreview(queryMatches = searchApps(normalizedWords(paramsNow().get("q") || ""))) {
+function renderFilterPreview(queryMatches = searchApps(paramsNow().get("q") || "")) {
   const applied = paramsNow();
   const draft = readCatalogFilters(applyParamChanges(new URLSearchParams(applied), draftFilterChanges));
   const count = queryMatches.filter(entry => matchesFilters(entry, draft)).length;
@@ -5130,7 +5162,7 @@ function update() {
     button.setAttribute("aria-pressed", String(button.dataset.query === query));
   }
   const active = catalogActiveFilters(filters);
-  const queryMatches = searchApps(words);
+  const queryMatches = searchApps(q);
   const matching = queryMatches.filter(entry => matchesFilters(entry, filters));
   const unlisted = !matching.length && (grade || duration)
     ? queryMatches.filter(entry => unlistedPlanningFields(entry.app, filters).length && matchesFilters(entry, filters, true)) : [];
@@ -5158,6 +5190,7 @@ function update() {
     showSearchRecovery(queryMatches, filters, active, q, unlisted);
   } else {
     emptyActions.replaceChildren();
+    emptyRecommended.querySelector("ul").replaceChildren();
     emptyTopicActions.replaceChildren();
   }
 
@@ -5170,7 +5203,7 @@ function updateAppDetail(params = paramsNow(), filters = readCatalogFilters(para
   const app = byId.get(requestedId) || byId.get(appAliases.get(requestedId));
   missingApp.hidden = !requestedId || Boolean(app);
   if (app) {
-    const entry = (queryMatches ?? searchApps(normalizedWords(params.get("q") || ""))).find(item => item.app === app);
+    const entry = (queryMatches ?? searchApps(params.get("q") || "")).find(item => item.app === app);
     const saved = history.state?.catalogDialogs?.find(item => item.id === detail.id && item.appId === app.id);
     const step = resolveLessonStep(saved?.stepKey);
     const activities = catalogActivities(entry ?? { app }, filters, params.get("unlisted") === "1");
@@ -5550,7 +5583,7 @@ window.addEventListener("storage", event => {
   }
   update();
 });
-renderRecommendedApps();
+renderRecommendedApps(document.querySelector("#recommended-list"), recommendedApps.map(id => byId.get(id)));
 renderQuickApps();
 renderRecentLesson();
 update();

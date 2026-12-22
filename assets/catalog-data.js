@@ -1683,6 +1683,16 @@ const classroomSituations = [
     label: "수업 자료 준비",
     keywords: ["수업 준비", "교수 학습 자료", "자료 만들기", "수업 자료 만들기"],
     appIds: ["lesson-plan", "everything-class", "translation", "math-studio"]
+  },
+  {
+    label: "친구 관계",
+    keywords: ["우정", "또래 관계", "친구 갈등", "갈등 해결", "인성 교육", "도덕", "학교폭력 예방"],
+    appIds: ["escape-class", "heart-connecting"]
+  },
+  {
+    label: "생활기록부 정리",
+    keywords: ["생기부", "종합의견", "행동특성"],
+    appIds: ["nicehelperys"]
   }
 ];
 

@@ -169,8 +169,8 @@ h2 { margin: 0; font-size: clamp(1.3rem, 2.7vw, 1.8rem); line-height: 1.2; lette
 }
 .empty { padding: 23px 14px; border: 1px dashed #d9c6b7; border-radius: 12px; background: var(--paper); text-align: center; }
 .empty p { margin: 0 0 .4rem; overflow-wrap: anywhere; }
-.empty-topics { margin-top: 1rem; padding-top: .8rem; border-top: 1px solid var(--line); }
-.empty-topics p { color: var(--muted); font-size: .86rem; font-weight: 750; }
+.empty :is(.empty-recommended, .empty-topics) { margin: 1rem 0 0; padding-top: .8rem; border-top: 1px solid var(--line); }
+:is(.empty-recommended, .empty-topics) p { color: var(--muted); font-size: .86rem; font-weight: 750; }
 dialog { width: min(510px, calc(100% - 28px)); max-height: calc(100% - 28px); padding: 21px; border: 1px solid #e1d4c5; border-radius: 15px; background: var(--paper); color: var(--ink); }
 dialog::backdrop { background: #291d179b; }
 body:has(dialog[open]) { overflow: hidden; }
@@ -390,7 +390,7 @@ body:has(dialog[open]) { overflow: hidden; }
 .recent-lesson { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .45rem .9rem; margin: 0 0 .65rem; padding: .6rem .75rem; border: 1px solid var(--line); border-radius: 9px; background: #fff6e6; }
 .recent-lesson-info { min-width: 0; overflow-wrap: anywhere; }
 .recent-lesson-info p { margin: .12rem 0 0; color: var(--muted); font-size: .88rem; }
-.catalog.is-filtering :is(.quick-apps, .recent-lesson, .recommended-apps) { display: none; }
+.catalog.is-filtering :is(.quick-apps, .recent-lesson, .recommended-apps:not(.empty-recommended)) { display: none; }
 .recommended-apps { margin: 0 0 .7rem; }
 .recommended-apps h3 { margin: 0 0 .3rem; font-size: .88rem; color: #6c5144; }
 .recommended-apps ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(3.625rem, auto); gap: 8px; min-height: 3.625rem; margin: 0; padding: 0; list-style: none; }

@@ -160,6 +160,8 @@ try {
   await compactPage.locator("#cards .card-access-notice").filter({ hasText: /^초대받은 교사 전용$/ }).waitFor();
   await compactPage.getByRole("button", { name: "필터 초기화", exact: true }).click();
   await catalogSearch.fill("5학년 역사 25분");
+  assert.deepEqual(await compactPage.locator("#cards h3").allInnerTexts(), ["역사 탐험 퀘스트"], "A typed grade and time narrow the results");
+  await compactPage.evaluate(() => { setParams({ grade: "3" }); update(); });
   await compactPage.getByRole("button", { name: /역사 · 초등 5학년 · 25분 이내로 검색/ }).click();
   const savedSearches = compactPage.locator("#saved-search-dialog");
   const openSavedSearches = compactPage.getByRole("button", { name: "저장한 검색", exact: true });
@@ -202,6 +204,37 @@ try {
   assert.deepEqual(await searchPage.locator("#cards h3").allInnerTexts(), ["상상네컷"], "A match must not join two separate words");
   await searchField.fill("퀴즈");
   assert.equal(await searchPage.locator("#cards h3").first().innerText(), "빙고 땅따먹기 퀴즈", "App title matches come first");
+  const foundTitles = () => searchPage.locator("#cards h3").allInnerTexts();
+  for (const [text, param, value] of [
+    ["1학년", "grade", "1"], ["5학년", "grade", "5"], ["초등 저학년", "grade", "lower"], ["고학년", "grade", "upper"], ["20분", "duration", "20"]
+  ]) {
+    await searchField.fill("");
+    await searchPage.locator(param === "grade" ? "#grade-filter" : "#duration-filter").selectOption(value);
+    const filtered = await foundTitles();
+    await searchPage.getByRole("button", { name: "필터 초기화", exact: true }).click();
+    await searchField.fill(text);
+    const found = await foundTitles();
+    assert.ok(filtered.length > 1 && filtered.every(title => found.includes(title)), `Typing ${text} finds every app the filter finds`);
+  }
+  await searchField.fill("6학년 수학");
+  const sixthGradeMaths = await foundTitles();
+  assert.ok(sixthGradeMaths.length > 1 && sixthGradeMaths.every(title => ["수학 마블", "수학공작소", "매쓰 서바이벌", "생각의 갈림길 AI", "조준! 각도왕"].includes(title)));
+  await searchField.fill("4시 40분");
+  assert.deepEqual(await foundTitles(), ["4시 40분의 용사"], "A clock time is not a lesson length");
+  for (const text of ["도덕", "인성", "학교폭력", "친구 관계"]) {
+    await searchField.fill(text);
+    assert.deepEqual((await foundTitles()).sort(), ["교실 탈출 · 사라진 우정 열쇠", "마음잇기 AI"], `${text} finds the friendship apps`);
+  }
+  await searchField.fill("생기부");
+  assert.deepEqual(await foundTitles(), ["담임노트"]);
+  await searchField.fill("과학");
+  const alternatives = searchPage.getByRole("group", { name: "이런 앱은 어때요?" });
+  assert.equal(await alternatives.getByRole("button").count(), await searchPage.evaluate(() => recommendedApps.length));
+  await alternatives.getByRole("button", { name: /^역사 탐험/ }).click();
+  await searchPage.locator("#detail-title").filter({ hasText: /^역사 탐험 퀘스트$/ }).waitFor();
+  await searchPage.keyboard.press("Escape");
+  await searchPage.locator("#empty-recommended button:focus").filter({ hasText: "역사 탐험" }).waitFor();
+  assert.equal(await searchField.inputValue(), "과학");
   await searchField.fill("방탈춛");
   await searchPage.getByRole("button", { name: "방탈출 검색", exact: true }).click();
   await searchPage.getByRole("heading", { name: "교실 탈출 · 사라진 우정 열쇠", exact: true }).waitFor();

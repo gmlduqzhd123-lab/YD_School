@@ -108,6 +108,8 @@ const filterCount = document.querySelector("#filter-count");
 const filterResults = document.querySelector("#filter-results");
 const usageFilterOptions = document.querySelector("#usage-filter-options");
 const audienceFilters = document.querySelector("#audience-filters");
+const usageToggle = document.querySelector("#usage-toggle");
+const usageCount = document.querySelector("#usage-count");
 const studentFilter = document.querySelector("#student-filter");
 const situationSearch = document.querySelector("#situation-search");
 const favoriteFilter = document.querySelector("#favorite-filter");
@@ -5112,6 +5114,8 @@ function renderFilterControls(filters, count, appliedDuration = filters.duration
   for (const button of usageFilterOptions.children) {
     button.setAttribute("aria-pressed", String(filters[button.dataset.key]));
   }
+  const usageTotal = usageConditions.filter(({ key }) => filters[key]).length;
+  usageCount.textContent = usageTotal ? " " + usageTotal : "";
   if (filterResults) filterResults.textContent = `앱 ${count}개 보기`;
 }
 
@@ -5325,6 +5329,9 @@ filterResults?.addEventListener("click", () => {
   if (changes?.launch === "install") return revealInstallResult();
   const firstCard = cards.firstElementChild;
   revealResults(firstCard?.querySelector("h3") ?? emptyMessage, resultsHead ?? firstCard ?? empty);
+});
+usageToggle.addEventListener("click", () => {
+  usageToggle.setAttribute("aria-expanded", String(usageToggle.getAttribute("aria-expanded") !== "true"));
 });
 for (const button of audienceFilters.children) {
   const { audience } = button.dataset;

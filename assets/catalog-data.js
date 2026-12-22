@@ -1427,34 +1427,6 @@ const apps = [
     }
   },
   {
-    "id": "acaraca",
-    "title": "AcaRaca · 아카펠라 연습실",
-    "creator": "엽쌤스쿨",
-    "topics": [
-      "음악"
-    ],
-    "desc": "곡과 파트를 선택해 시작음을 듣고 연습하는 아카펠라 도구",
-    "access": "웹앱",
-    "note": "자세한 이용 조건은 원본 앱에서 확인하세요.",
-    "tip": "합주 전에 각 모둠이 맡은 파트의 시작음을 연습해 보세요.",
-    "keys": [
-      "기타"
-    ],
-    "url": "https://gmlduqzhd123-lab.github.io/Acaraca/",
-    "art": "",
-    "icon": "♫",
-    "palette": [
-      "#b8d1ea",
-      "#365477",
-      "#739bc2"
-    ],
-    "linkAudit": {
-      "result": "checked",
-      "checkedAt": "2026-11-22",
-      "lastSuccessAt": "2026-11-22"
-    }
-  },
-  {
     "id": "acapella-maker",
     "title": "AcaScore AI",
     "creator": "엽쌤스쿨",
@@ -1591,13 +1563,11 @@ const thumbnails = {
   "worms": "./assets/preview-worms.webp",
   "odyssey-run": "./assets/preview-odyssey-run.webp",
   "life-photo": "./assets/preview-life-photo.webp",
-  "acaraca": "./assets/preview-acaraca.webp",
   "acapella-maker": "./assets/preview-acapella-maker.webp",
   "ysschool": "./assets/preview-ysschool.webp",
   "volleyball": "./assets/preview-volleyball.webp"
 };
 const desktopPreviewRevisions = {
-  "acaraca": 2,
   "class-acave": 2,
   "destiny": 2,
   "everything-class": 2,
@@ -1703,7 +1673,7 @@ const recommendedApps = ["escape-class", "math-survival", "fire-safety", "histor
 const teacherApps = [
   "math-studio", "lesson-plan", "everything-class", "translation", "shookshok", "class-acave",
   "tidy-task", "for-teacher", "nicehelperys", "padlet", "hwp", "making-film", "teacher-test",
-  "hand-free-game", "ysk-food", "volleyball", "acaraca", "acapella-maker", "ysschool"
+  "hand-free-game", "ysk-food", "volleyball", "acapella-maker", "ysschool"
 ];
 
 const searchEquivalentPhrases = [

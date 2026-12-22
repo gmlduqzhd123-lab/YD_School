@@ -224,11 +224,16 @@ try {
   await searchPage.locator("#detail-title").filter({ hasText: /^교실 탈출 · 사라진 우정 열쇠$/ }).waitFor();
   await searchPage.keyboard.press("Escape");
   await searchPage.locator("#recommended-list button:focus").filter({ hasText: "교실 탈출" }).waitFor();
-  assert.ok(await searchPage.evaluate(() => recommendedApps.length > 0 && recommendedApps.every(({ id }) =>
-    byId.has(id) && studentURL(byId.get(id)) && planningByApp[id]?.grade && planningByApp[id]?.duration)), "Recommended apps have a student link, grade and time");
+  assert.ok(await searchPage.evaluate(() => recommendedApps.length > 0 && recommendedApps.every(id =>
+    byId.has(id) && studentURL(byId.get(id)) && planningByApp[id]?.grade && planningByApp[id]?.duration?.short)), "Recommended apps have a student link, grade and time");
   await searchField.fill("빙고");
   await recommended.waitFor({ state: "hidden" });
   await searchField.fill("");
+  const cardFacts = title => searchPage.locator("#cards .card").filter({ has: searchPage.getByRole("heading", { name: title, exact: true }) }).locator(".card-facts li:visible").allInnerTexts();
+  assert.deepEqual(await cardFacts("화재 탈출 넘버원"), ["1~6학년", "3분 또는 40분", "가로 화면"]);
+  assert.deepEqual(await cardFacts("조준! 각도왕"), ["4~6학년 권장", "가로 화면"]);
+  assert.deepEqual(await cardFacts("슉쇽"), ["PC용"]);
+  assert.deepEqual(await cardFacts("담임노트"), [], "Apps without confirmed details show none");
   await searchPage.evaluate(() => document.documentElement.style.fontSize = "200%");
   assert.ok(await searchPage.locator("#recommended-list button").evaluateAll(buttons =>
     buttons.every(button => button.scrollHeight <= button.clientHeight + 1)), "Enlarged text stays inside the recommended apps");

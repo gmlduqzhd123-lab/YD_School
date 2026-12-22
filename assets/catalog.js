@@ -4,9 +4,9 @@ const creators = ["엽쌤스쿨", "찰떡쌤"];
 const byId = new Map(apps.map(app => [app.id, app]));
 const planningByApp = typeof classroomPlanning === "undefined" ? {} : classroomPlanning;
 const gradeBands = {
-  lower: { label: "초등 저학년", grades: ["1", "2"] },
-  middle: { label: "초등 중학년", grades: ["3", "4"] },
-  upper: { label: "초등 고학년", grades: ["5", "6"] }
+  lower: { label: "초등 저학년", short: "저", grades: ["1", "2"] },
+  middle: { label: "초등 중학년", short: "중", grades: ["3", "4"] },
+  upper: { label: "초등 고학년", short: "고", grades: ["5", "6"] }
 };
 const confirmedGrades = new Set(Object.values(planningByApp).flatMap(info => info.grade?.values ?? []));
 const gradeOptions = new Map([
@@ -3762,8 +3762,19 @@ function configureLink(link, app, label = app.install ? installGuideLabel(app) :
   link.title = guide ? guide + "가 열립니다" : "외부 사이트에서 열립니다";
 }
 
+function planningSummary(app) {
+  const { grade, duration } = planningByApp[app.id] ?? {};
+  const values = grade?.values ?? [];
+  const numbered = values.length && values.every(value => /^\d$/.test(value));
+  const gradeText = !values.length ? "" : numbered
+    ? `${[...new Set([values[0], values.at(-1)])].join("~")}학년`
+    : `${values.map(value => gradeBands[value].short).join("·")}학년`;
+  return [[gradeText, grade], [duration?.short, duration]]
+    .filter(([text]) => text)
+    .map(([text, field]) => text + (field.recommended ? " 권장" : ""));
+}
 function renderRecommendedApps() {
-  document.querySelector("#recommended-list").replaceChildren(...recommendedApps.map(({ id, note }) => {
+  document.querySelector("#recommended-list").replaceChildren(...recommendedApps.map(id => {
     const app = byId.get(id);
     const item = document.createElement("li");
     const button = document.createElement("button");
@@ -3772,7 +3783,7 @@ function renderRecommendedApps() {
     button.type = "button";
     button.setAttribute("aria-haspopup", "dialog");
     title.textContent = app.title.split(" · ")[0];
-    info.textContent = note;
+    info.textContent = planningSummary(app).join(" · ");
     button.append(title, " ", info);
     button.addEventListener("click", () => openCatalogAppDetail(app, undefined, button));
     item.append(button);
@@ -3908,6 +3919,17 @@ function makeCard(app, activities, filters, { unlistedFields = [], showPlatform 
   heading.title = app.title;
   heading.classList.toggle("long-title", app.title.length >= 14);
   card.querySelector(".desc").textContent = app.desc;
+  const facts = card.querySelector(".card-facts");
+  facts.replaceChildren(...[
+    ...planningSummary(app).map(text => [text, ""]),
+    ...(app.install ? [["PC용", "card-screen"]] : app.landscapeOnly ? [["가로 화면", "card-screen"]] : [])
+  ].map(([text, className]) => {
+    const item = document.createElement("li");
+    item.className = className;
+    item.textContent = text;
+    return item;
+  }));
+  facts.hidden = !facts.childElementCount;
   const accessNotice = card.querySelector(".card-access-notice");
   const matchedPlatform = showPlatform ? app.installPlatforms : "";
   accessNotice.textContent = app.inviteOnly ? app.access : matchedPlatform ?? "";

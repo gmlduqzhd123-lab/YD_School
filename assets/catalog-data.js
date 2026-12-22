@@ -865,10 +865,11 @@ const apps = [
       "학생·교사 선택"
     ],
     "steps": [
+      "처음 방문하면 나오는 인사 화면에서 ‘건너뛰기’를 누르세요.",
       "학생은 ‘학생으로 시작’, 교사는 ‘교사로 시작’을 선택하세요.",
       "학생은 체험에서 퀴즈를 바꿔 보고, 교사는 준비 화면에서 수업 자료를 확인하세요."
     ],
-    "studentNote": "‘학생으로 시작’을 선택하세요. 시작 화면에 가입 없이 이용한다고 안내되어 있습니다.",
+    "studentNote": "처음이면 ‘건너뛰기’를 누른 뒤 ‘학생으로 시작’에서 체험을 시작하세요. 시작 화면에 가입 없이 이용한다고 안내되어 있습니다.",
     "linkAudit": {
       "result": "checked",
       "checkedAt": "2026-11-22",
@@ -1625,7 +1626,7 @@ const studentFirstScreens = {
   "tidy-up": "활동 시작",
   "escape-class": "새 게임 시작 화면",
   history: "새 탐험 또는 이어하기",
-  "vibe-for-u": "학생으로 시작",
+  "vibe-for-u": "뚝딱이 인사 화면",
   "code-cart": "레이서 선택"
 };
 const studentActivityFirstScreens = {
@@ -1642,7 +1643,7 @@ const studentQRInstructions = {
   "tidy-up": "‘활동 시작’을 누르고 공간을 고르세요.",
   "escape-class": "모둠당 한 대로 새 게임을 시작하세요.",
   history: "새 탐험을 시작하거나 이어하기 코드를 입력하세요.",
-  "vibe-for-u": "‘학생으로 시작’을 누르세요.",
+  "vibe-for-u": "처음이면 ‘건너뛰기’를 누른 뒤 ‘학생으로 시작’에서 체험을 시작하세요.",
   "code-cart": "레이서를 선택하세요."
 };
 

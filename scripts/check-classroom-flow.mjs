@@ -280,6 +280,13 @@ try {
   await searchPage.evaluate(() => document.documentElement.style.fontSize = "");
   await searchPage.locator("#scroll-tools").waitFor({ state: "hidden" });
   await searchPage.locator("#cards .card").nth(20).scrollIntoViewIfNeeded();
+  const scrollTools = searchPage.locator("#scroll-tools");
+  await scrollTools.waitFor();
+  assert.ok(await scrollTools.evaluate(tools => tools.offsetWidth <= 84 && tools.offsetHeight <= 38), "The floating buttons stay small");
+  assert.ok(await scrollTools.locator("button").evaluateAll(buttons => buttons.every(button => {
+    const box = button.getBoundingClientRect();
+    return [box.top - 3, box.bottom + 3].every(y => button.contains(document.elementFromPoint(box.x + box.width / 2, y)));
+  })), "The floating buttons keep a larger tap area");
   await searchPage.getByRole("button", { name: "맨 위로", exact: true }).click();
   await searchPage.waitForFunction(() => scrollY === 0);
   await searchPage.locator("#cards .card").nth(20).scrollIntoViewIfNeeded();

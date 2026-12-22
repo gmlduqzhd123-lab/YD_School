@@ -811,10 +811,12 @@ body:has(dialog[open]) { overflow: hidden; }
 .ys-credit a { text-decoration: underline; }
 .scroll-tools { display: none; }
 @media (max-width: 580px), (max-width: 850px) and (pointer: coarse) {
-  .scroll-tools { display: flex; position: fixed; z-index: 2; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); gap: 6px; }
-  .scroll-tools button { border-color: #bc806d; border-radius: 999px; padding-inline: 1rem; box-shadow: 0 3px 12px rgb(60 35 25 / 24%); }
+  .scroll-tools { display: flex; position: fixed; z-index: 2; right: 14px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); gap: 8px; }
+  .scroll-tools button { position: relative; width: clamp(36px, 2.25rem, 48px); height: clamp(36px, 2.25rem, 48px); min-height: 0; padding: 0; border-color: #bc806d; border-radius: 50%; box-shadow: 0 2px 8px rgb(60 35 25 / 24%); }
+  .scroll-tools button::after { content: ""; position: absolute; inset: -5px; }
+  .scroll-tools svg { width: 52%; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
   body:has(#filter-toggle[aria-expanded="true"]) .scroll-tools { display: none; }
-  .ys-credit { padding-bottom: 76px; }
+  .ys-credit { padding-bottom: 66px; }
 }
 @media (max-width: 580px) { .ys-wide { display: none; } .ys-chip { padding: 0 8px; min-height: 44px; } .site-nav { flex-wrap: wrap; } .site-nav a { min-width: 44px; justify-content: center; } }
 @media (pointer: coarse) { .ys-chip { min-height: 44px; } }

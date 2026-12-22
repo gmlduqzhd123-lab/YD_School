@@ -17,12 +17,12 @@
 <link rel="icon" href="./icons/favicon-32.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="엽떡스쿨">
-<link rel="stylesheet" href="./assets/styles.css?v=61">
+<link rel="stylesheet" href="./assets/styles.css?v=62">
 <script defer src="./ys-install.js?v=2"></script>
 <script defer src="./ys-qr.js?v=2"></script>
-<script defer src="./assets/catalog-data.js?v=23"></script>
+<script defer src="./assets/catalog-data.js?v=24"></script>
 <script defer src="./assets/lesson-session.js?v=9"></script>
-<script defer src="./assets/catalog.js?v=57"></script>
+<script defer src="./assets/catalog.js?v=58"></script>
 </head>
 <body>
 <a class="skip" href="#catalog">앱 검색으로 건너뛰기</a>
@@ -37,7 +37,7 @@
     </a>
     <nav class="site-nav" aria-label="주 메뉴">
       <a href="#catalog">앱 찾기</a>
-      <button type="button" class="nav-button" id="developer-open" aria-haspopup="dialog">개발자 소개</button>
+      <button type="button" class="nav-button" id="developer-open" aria-haspopup="dialog" hidden>개발자 소개</button>
       <button type="button" class="ys-chip" data-ys-install>📲 <span class="ys-wide">앱&nbsp;</span>설치</button>
       <button type="button" class="ys-chip" data-qr>홈페이지 QR</button>
     </nav>
@@ -125,7 +125,6 @@
             <button type="button" data-catalog-view="list" aria-controls="cards" aria-pressed="false">간단 목록형</button>
           </div>
           <button type="button" class="reset-link" id="reset" hidden>필터 초기화</button>
-          <button type="button" class="filter" id="results-filter-toggle" aria-expanded="false" aria-controls="filter-fields">필터 열기</button>
           <button type="button" class="filter" id="saved-search-open" aria-haspopup="dialog" aria-controls="saved-search-dialog">저장한 검색</button>
         </div>
       </div>
@@ -138,10 +137,14 @@
       <button id="back-to-catalog" class="secondary" type="button">전체 앱 보기</button>
     </div>
     <noscript><p class="empty">앱 목록을 보려면 브라우저에서 JavaScript를 켜 주세요.</p></noscript>
-    <div id="cards" class="grid"></div>
+    <div id="cards" class="grid" aria-busy="true"></div>
     <div id="empty" class="empty" hidden>
       <p id="empty-message" tabindex="-1"></p>
       <div class="empty-actions" id="empty-actions"></div>
+      <div class="empty-topics" id="empty-topics" role="group" aria-labelledby="empty-topics-title" hidden>
+        <p id="empty-topics-title">주제로 찾아보기</p>
+        <div class="empty-actions"></div>
+      </div>
     </div>
   </section>
 </main>

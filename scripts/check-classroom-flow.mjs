@@ -17,7 +17,9 @@ const mime = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; cha
   ".json": "application/json", ".webp": "image/webp", ".png": "image/png", ".svg": "image/svg+xml" };
 const sampleStatus = JSON.stringify({ version: 1, checkedAt: "2026-12-02T03:04:00.000Z",
   apps: { "reading-forest": { appURL: true, studentEntry: true, studentQR: true } } });
+let serverDown = false;
 const server = createServer(async (request, response) => {
+  if (serverDown) return response.writeHead(503).end();
   try {
     const url = new URL(request.url, "http://localhost");
     if (!url.pathname.startsWith(prefix)) return response.writeHead(404).end();
@@ -81,6 +83,11 @@ try {
     await compactPage.getByRole("heading", { name: "슉쇽", exact: true }).waitFor();
   }
   assert.match(await compactPage.locator("#cards .card-access-notice:visible").innerText(), /macOS\(Apple Silicon\)/);
+  for (const [phrase, title] of [["자리 바꾸기", "교직백서 1000"], ["한글파일", "한글 마감실"],
+    ["다문화", "다국어 수업자료 변환기"], ["노래", "우리 함께 아카펠라"]]) {
+    await catalogSearch.fill(phrase);
+    await compactPage.getByRole("heading", { name: title, exact: true }).waitFor();
+  }
   await catalogSearch.fill("슉쇽 윈도우");
   const launchFilter = compactPage.getByRole("combobox", { name: "실행 방식", exact: true });
   const filterToggle = compactPage.locator("#filter-toggle");
@@ -191,6 +198,26 @@ try {
   await searchPage.locator("#empty-message:focus").waitFor();
   await searchPage.keyboard.press("Tab");
   assert.ok(await searchPage.locator("#empty-actions button:focus").isVisible());
+  await searchField.fill("사진");
+  assert.deepEqual(await searchPage.locator("#cards h3").allInnerTexts(), ["상상네컷"], "A match must not join two separate words");
+  await searchField.fill("퀴즈");
+  assert.equal(await searchPage.locator("#cards h3").first().innerText(), "빙고 땅따먹기 퀴즈", "App title matches come first");
+  await searchField.fill("방탈춛");
+  await searchPage.getByRole("button", { name: "방탈출 검색", exact: true }).click();
+  await searchPage.getByRole("heading", { name: "교실 탈출 · 사라진 우정 열쇠", exact: true }).waitFor();
+  await searchField.fill("구구단");
+  await searchPage.getByRole("button", { name: /^수학 앱 보기 \(\d+개\)$/ }).waitFor();
+  await searchPage.getByRole("group", { name: "주제로 찾아보기" }).getByRole("button", { name: "국어", exact: true }).click();
+  assert.equal(new URL(searchPage.url()).searchParams.get("topic"), "국어");
+  assert.ok(await searchPage.locator("#cards .card").count());
+  assert.equal(await searchPage.locator("#empty").isVisible(), false);
+  await searchPage.getByRole("button", { name: "필터 초기화", exact: true }).click();
+  await searchPage.setViewportSize({ width: 390, height: 844 });
+  await searchField.fill("빙고");
+  assert.ok(await firstCard.evaluate(card => {
+    const box = selector => card.querySelector(selector).getBoundingClientRect();
+    return box(".card-preview").right <= box("h3").left && box(".card-actions").top >= box(".card-preview").bottom;
+  }), "The mobile card shows its preview beside the title");
   await searchPage.close();
   // The link audit exercises the original server. This test controls that response to verify the local flow.
   await context.route(original, route => route.fulfill({ contentType: "text/html; charset=utf-8", body: `<h1>${mission}</h1>` }));
@@ -244,6 +271,16 @@ try {
   const network = await context.newCDPSession(home);
   await network.send("Network.enable");
   await network.send("Network.setCacheDisabled", { cacheDisabled: true });
+  if (local) {
+    serverDown = true;
+    try {
+      assert.equal((await home.reload({ waitUntil: "domcontentloaded" })).status(), 200, "A server error must fall back to the saved page");
+      await home.locator("#cards .card").first().waitFor();
+      assert.equal(await home.evaluate(() => fetch("./not-saved.json").then(({ status }) => status)), 503);
+    } finally {
+      serverDown = false;
+    }
+  }
   await context.setOffline(true);
   await home.reload({ waitUntil: "domcontentloaded" });
   assert.equal(await home.evaluate(async () => {

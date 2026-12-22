@@ -101,7 +101,6 @@ const durationSelect = document.querySelector("#duration-filter");
 const launchSelect = document.querySelector("#launch-filter");
 const creatorFilters = document.querySelector("#creators");
 const filterToggle = document.querySelector("#filter-toggle");
-const resultsFilterToggle = document.querySelector("#results-filter-toggle");
 const filterCount = document.querySelector("#filter-count");
 const filterResults = document.querySelector("#filter-results");
 const usageFilterOptions = document.querySelector("#usage-filter-options");
@@ -129,6 +128,8 @@ const studentQRImage = document.querySelector("#lesson-qr-image");
 const quickApps = document.querySelector("#quick-apps");
 const quickList = document.querySelector("#quick-list");
 const emptyActions = document.querySelector("#empty-actions");
+const emptyTopics = document.querySelector("#empty-topics");
+const emptyTopicActions = emptyTopics.querySelector(".empty-actions");
 // IDs already used in older catalogs keep resolving even after titles change.
 const appAliases = new Map([
   ["physical", "sweat-expedition"],
@@ -276,8 +277,13 @@ function compact(text) {
   return normalizedWords(text).join("");
 }
 
+// Ignore spacing, but do not join the end of one word to the next ("교사 진행" is not "사진").
+function containsPhrase(words, phrase) {
+  return words.some((word, index) => word.includes(phrase) || words.slice(index).join("").startsWith(phrase));
+}
+
 const titleOrder = new Intl.Collator("ko", { numeric: true });
-const equivalentPhrases = searchEquivalentPhrases.map(group => group.map(compact));
+const equivalentPhrases = searchEquivalentPhrases.map(group => group.map(normalizedWords));
 const appIndex = [...apps].sort((a, b) => titleOrder.compare(a.title, b.title)).map(app => {
   const situations = classroomSituations
     .filter(situation => situation.appIds.includes(app.id))
@@ -288,29 +294,43 @@ const appIndex = [...apps].sort((a, b) => titleOrder.compare(a.title, b.title)).
   const fields = [
     app.title, app.creator, app.desc, app.access, app.installPlatforms ?? "", ...app.topics, ...app.keys, ...(app.tags || []),
     ...accessLabels(app), ...situations, ...studentKeywords
-  ].map(compact);
-  const aliases = equivalentPhrases.filter(group => group.some(phrase => fields.some(field => field.includes(phrase)))).flat();
-  return { app, fields: fields.concat(aliases) };
+  ].map(normalizedWords);
+  const aliases = equivalentPhrases.filter(group =>
+    group.some(phrase => fields.some(field => containsPhrase(field, phrase.join(""))))).flat();
+  const about = [app.desc, ...app.topics, ...app.keys, ...(app.tags || []), ...situations].map(normalizedWords).concat(aliases);
+  return { app, fields: fields.concat(aliases), rankedFields: [[normalizedWords(app.title)], about] };
 });
 
 function matchesSearch(entry, words, query) {
-  return !query || entry.fields.some(field => field.includes(query))
-    || words.every(word => entry.fields.some(field => field.includes(word)));
+  return !query || entry.fields.some(field => containsPhrase(field, query))
+    || words.every(word => entry.fields.some(field => containsPhrase(field, word)));
+}
+
+// Lower is closer: app title, then activity name, then description and keywords, then usage notes.
+function searchDistance({ rankedFields: [title, about], matchedActivities }, words, query) {
+  const activities = matchedActivities.map(({ name }) => normalizedWords(name));
+  const levels = [title, activities, about];
+  const level = text => {
+    const index = levels.findIndex(fields => fields.some(field => containsPhrase(field, text)));
+    return index < 0 ? levels.length : index;
+  };
+  return Math.min(level(query), words.reduce((total, word) => total + level(word), 0) / words.length);
 }
 
 function searchApps(words) {
   const query = words.join("");
   if (!query) return appIndex;
   return appIndex.flatMap(entry => {
-    const appTitle = compact(entry.app.title);
+    const appTitle = normalizedWords(entry.app.title);
     const activities = planningByApp[entry.app.id]?.duration?.activities ?? [];
     const matchedActivities = activities.filter(activity => {
-      const title = compact(activity.name);
-      return title.includes(query) || (words.some(word => title.includes(word) && !appTitle.includes(word))
-        && words.every(word => title.includes(word) || entry.fields.some(field => field.includes(word))));
+      const title = normalizedWords(activity.name);
+      return containsPhrase(title, query) || (words.some(word => containsPhrase(title, word) && !containsPhrase(appTitle, word))
+        && words.every(word => containsPhrase(title, word) || entry.fields.some(field => containsPhrase(field, word))));
     });
     return matchedActivities.length || matchesSearch(entry, words, query) ? [{ ...entry, matchedActivities }] : [];
-  });
+  }).map(entry => ({ entry, distance: searchDistance(entry, words, query) }))
+    .sort((a, b) => a.distance - b.distance).map(({ entry }) => entry);
 }
 
 function paramsNow() {
@@ -2879,7 +2899,7 @@ function renderLessonChoices() {
     const { app, fields } = entry;
     const appMatches = matchesSearch(entry, words, query);
     const activities = lessonActivities(app.id).filter(activity => appMatches
-      || matchesSearch({ fields: [compact(activity.name), ...fields] }, words, query));
+      || matchesSearch({ fields: [normalizedWords(activity.name), ...fields] }, words, query));
     return [
       ...(appMatches ? [{ app, activity: null, key: app.id }] : []),
       ...activities.map(activity => ({ app, activity, key: `${app.id}:${activity.id}` }))
@@ -4623,6 +4643,11 @@ function unlistedPlanningFields(app, filters) {
   return [filters.grade && !grade ? "학년" : "", filters.duration && !duration ? "시간" : ""].filter(Boolean);
 }
 
+function topicSuggestion(topic, filters) {
+  const count = appIndex.filter(entry => matchesFilters(entry, { ...filters, topic })).length;
+  return { label: `${topic} 앱 보기 (${count}개)`, changes: { q: "", topic } };
+}
+
 function relatedTopicSuggestions(query, filters) {
   const text = compact(query);
   if (!text) return [];
@@ -4630,7 +4655,7 @@ function relatedTopicSuggestions(query, filters) {
     const keywords = [topic, ...(relatedTopicKeywords[topic] || [])];
     return keywords.some(keyword => text.includes(compact(keyword)))
       && appIndex.some(entry => matchesFilters(entry, { ...filters, topic }));
-  }).slice(0, 2).map(topic => ({ label: topic + " 앱 보기", changes: { q: "", topic } }));
+  }).slice(0, 2).map(topic => topicSuggestion(topic, filters));
 }
 
 function durationLabel(minutes) {
@@ -4702,16 +4727,30 @@ function oneEditApart(shorter, longer) {
   return shorter.slice(index) === longer.slice(index + 1);
 }
 
+function closeSpelling(first, second) {
+  if (Math.min(first.length, second.length) < 2) return false;
+  if (first.length >= 4 && oneEditApart(first, second)) return true;
+  // Compare consonants and vowels so a one-key typo in a short Korean word is still found.
+  const [firstLetters, secondLetters] = [first, second].map(text => text.normalize("NFD"));
+  return firstLetters.length >= 5 && first[0] === second[0] && oneEditApart(firstLetters, secondLetters);
+}
+
 function similarSearchSuggestions(query, filters) {
   const text = compact(query);
-  if (text.length < 4) return [];
+  if (text.length < 2) return [];
   const available = appIndex.filter(entry => matchesFilters(entry, filters));
-  const titles = available.filter(({ app }) => oneEditApart(text, compact(app.title))).map(({ app }) => app.title);
+  const titles = available.filter(({ app }) => closeSpelling(text, compact(app.title))).map(({ app }) => app.title);
   const situations = classroomSituations.filter(({ label, keywords, appIds }) =>
-    [label, ...keywords].some(term => oneEditApart(text, compact(term)))
+    [label, ...keywords].some(term => closeSpelling(text, compact(term)))
     && available.some(({ app }) => appIds.includes(app.id))
   ).map(({ label }) => label);
-  return [...new Set([...titles, ...situations])].slice(0, 2)
+  const terms = available.flatMap(({ app }) => [app.title, app.desc, ...app.topics, ...app.keys, ...(app.tags || [])]
+    .flatMap(field => [field, ...field.split(/[\s·,]+/)])).filter(term => closeSpelling(text, compact(term)));
+  const suggestions = new Map();
+  for (const term of [...titles, ...situations, ...terms]) {
+    if (!suggestions.has(compact(term))) suggestions.set(compact(term), term);
+  }
+  return [...suggestions.values()].slice(0, 2)
     .map(term => ({ label: `${term} 검색`, changes: { q: term } }));
 }
 
@@ -4823,7 +4862,7 @@ function showSearchRecovery(queryMatches, filters, active, query, unlisted) {
     if (install) suggestions.unshift(install);
   }
 
-  emptyActions.replaceChildren(...suggestions.map(suggestion => {
+  const makeButton = suggestion => {
     const { label, changes } = suggestion;
     const button = document.createElement("button");
     button.className = suggestion === planning || changes.launch === "install" ? "primary" : "secondary";
@@ -4837,7 +4876,14 @@ function showSearchRecovery(queryMatches, filters, active, query, unlisted) {
       else revealResults();
     });
     return button;
-  }));
+  };
+  emptyActions.replaceChildren(...suggestions.map(makeButton));
+
+  const suggested = new Set(suggestions.map(({ changes }) => changes.topic));
+  const others = queryMatches.length || !query || filters.topic ? [] : topics.filter(topic => !suggested.has(topic)
+    && appIndex.some(entry => matchesFilters(entry, { ...filters, topic })));
+  emptyTopics.hidden = !others.length;
+  emptyTopicActions.replaceChildren(...others.map(topic => makeButton({ ...topicSuggestion(topic, filters), label: topic })));
 }
 
 function readCatalogFilters(params) {
@@ -5059,6 +5105,7 @@ function update() {
     showPlatform,
     unlistedFields: showingUnlisted ? unlistedPlanningFields(entry.app, filters) : []
   })));
+  cards.removeAttribute("aria-busy");
 
   results.textContent = `${showingUnlisted ? "정보 미등록 " : ""}앱 ${shown.length}개`;
   if (planningResultsBack) planningResultsBack.hidden = !showingUnlisted;
@@ -5068,10 +5115,11 @@ function update() {
   if (shown.length === 0) {
     emptyMessage.textContent = savedOnly && favorites.size === 0
       ? "아직 즐겨찾기한 앱이 없어요. 앱 카드에서 즐겨찾기에 추가해 보세요."
-      : "조건에 맞는 앱이 없어요.";
+      : queryMatches.length || !q.trim() ? "조건에 맞는 앱이 없어요." : `‘${q.trim()}’ 검색 결과가 없어요.`;
     showSearchRecovery(queryMatches, filters, active, q, unlisted);
   } else {
     emptyActions.replaceChildren();
+    emptyTopicActions.replaceChildren();
   }
 
   updateAppDetail(params, filters, queryMatches);
@@ -5148,27 +5196,20 @@ function setFilterExpanded(expanded) {
   const hadDraft = draftFilterChanges !== null;
   draftFilterChanges = expanded ? {} : null;
   filterToggle.setAttribute("aria-expanded", String(expanded));
-  if (resultsFilterToggle) {
-    resultsFilterToggle.setAttribute("aria-expanded", String(expanded));
-    resultsFilterToggle.textContent = expanded ? "필터 닫기" : "필터 열기";
-  }
   if (!expanded && hadDraft) renderFilterControls(readCatalogFilters(paramsNow()),
     planningResultsBack?.hidden === false ? 0 : catalogResults.length);
 }
 
-function toggleFilter(fromResults = false) {
+function toggleFilter() {
   const expanded = filterToggle.getAttribute("aria-expanded") === "true";
   setFilterExpanded(!expanded);
   if (!expanded) {
     filterToggle.focus({ preventScroll: true });
     filterToggle.scrollIntoView({ block: "start", behavior: "instant" });
-  } else if (fromResults) {
-    revealResults();
   }
 }
 
-filterToggle.addEventListener("click", () => toggleFilter());
-resultsFilterToggle?.addEventListener("click", () => toggleFilter(true));
+filterToggle.addEventListener("click", toggleFilter);
 mobileScreen.addEventListener("change", () => setFilterExpanded(false));
 compactDesktopFilters.addEventListener("change", () => setFilterExpanded(false));
 filterResults?.addEventListener("click", () => {

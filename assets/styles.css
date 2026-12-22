@@ -140,6 +140,7 @@ h2 { margin: 0; font-size: clamp(1.3rem, 2.7vw, 1.8rem); line-height: 1.2; lette
 .student-link { display: inline-flex; align-items: center; min-height: 44px; padding: .3rem .65rem; border: 1px solid #9eb7a2; border-radius: 8px; background: #edf4ec; color: #285239; font-size: .86rem; font-weight: 800; }
 .student-link:hover { background: #e1eee1; text-decoration: underline; text-underline-offset: .18em; }
 .detail-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.detail-main-actions > div { display: contents; }
 .card :is(.card-favorite, .card-preview, .card-share) { -webkit-tap-highlight-color: transparent; }
 .primary, .secondary { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; padding: .45rem .72rem; border-radius: 8px; font-size: .86rem; font-weight: 800; border: 1px solid transparent; }
 .card-actions > :is(.primary, .secondary) { padding-inline: .25rem; text-align: center; }
@@ -295,6 +296,8 @@ body:has(dialog[open]) { overflow: hidden; }
   .hero .intro { margin-top: 4px; }
   .hero-visual { width: min(100%, 210px); }
   .catalog { padding-top: 12px; }
+}
+@media (min-width: 760px) and (max-height: 650px), (min-width: 581px) and (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   #filter-toggle { display: inline-flex; align-items: center; }
   #filter-toggle[aria-expanded="false"] ~ .filter-fields { display: none; }
   .filter-fields { order: 1; flex: 1 1 100%; padding: .5rem; border: 1px solid var(--line); border-radius: 8px; background: #f6eee2; }
@@ -348,6 +351,16 @@ body:has(dialog[open]) { overflow: hidden; }
   .card { padding: 10px; }
   .card-preview img { width: min(116px, 33vw); }
 }
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  .site-header .wrap { min-height: 46px; }
+  .hero { grid-template-columns: minmax(0, 1fr) minmax(0, 87px); min-height: 0; margin-top: 7px; padding: 0 14px; border-radius: 12px; }
+  .hero-copy { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .7rem; padding: 4px 0; }
+  .partners { margin: 0; font-size: .78rem; }
+  .hero h1 { font-size: 1.6rem; }
+  .hero .intro { margin: 0; font-size: .86rem; }
+  .hero-visual { width: 100%; }
+  .catalog { padding-top: 8px; }
+}
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 .quick-apps { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 12px; margin: 2px 0 10px; }
 .recent-lesson { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .45rem .9rem; margin: 0 0 .65rem; padding: .6rem .75rem; border: 1px solid var(--line); border-radius: 9px; background: #fff6e6; }
@@ -365,13 +378,13 @@ body:has(dialog[open]) { overflow: hidden; }
   .recommended-apps ul { grid-template-columns: repeat(2, minmax(0, 1fr)); min-height: calc(7.25rem + 8px); }
   .recommended-apps button { padding-inline: .6rem; }
 }
-@media (max-width: 580px) {
+@media (max-width: 580px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   /* One swipeable row. The padding keeps focus outlines visible inside the scroller. */
   .recommended-apps { margin-bottom: .3rem; }
   .recommended-apps h3 { margin-bottom: 0; }
   .recommended-apps ul { display: flex; min-height: calc(3.625rem + 12px); margin-inline: -14px; padding: 6px 14px; overflow-x: auto; overscroll-behavior-x: contain; scroll-padding-inline: 14px; scroll-snap-type: x proximity; scrollbar-width: none; }
   .recommended-apps ul::-webkit-scrollbar { display: none; }
-  .recommended-apps li { flex: none; max-width: 80%; min-height: 3.625rem; scroll-snap-align: start; }
+  .recommended-apps li { flex: 1 0 auto; max-width: 80%; min-height: 3.625rem; scroll-snap-align: start; }
 }
 .quick-apps h3 { flex: none; margin: 0; font-size: .88rem; color: #6c5144; }
 .quick-apps ul { display: flex; flex-wrap: wrap; gap: 5px; margin: 0; padding: 0; list-style: none; }
@@ -405,6 +418,26 @@ body:has(dialog[open]) { overflow: hidden; }
   .app-dialog { padding: 0; }
   .app-dialog .dialog-header, .dialog-body { padding-inline: .9rem; }
   .app-dialog .dialog-header h2 { font-size: 1.3rem; overflow-wrap: anywhere; }
+}
+@media (max-width: 580px), (max-width: 950px) and (pointer: coarse) {
+  /* Open and share stay in reach below the scrolling details. */
+  #detail { scroll-padding-block: 6rem 4.5rem; }
+  #detail .dialog-body { display: flex; flex-direction: column; padding-bottom: 0; }
+  #detail .dialog-body > * { flex: none; }
+  .detail-main-actions > .detail-save { display: flex; flex-wrap: wrap; gap: 6px; }
+  .detail-main-actions > .detail-launch { display: flex; flex-wrap: wrap; gap: 6px; order: 1; white-space: nowrap; position: sticky; z-index: 1; bottom: 0; margin: .9rem -1.25rem 0; padding: 8px 1.25rem calc(8px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); background: var(--paper); }
+  .detail-launch > a { flex: 2 0 auto; }
+  .detail-launch > button { flex: 1 0 auto; }
+  .detail-main-actions { display: contents; }
+  .detail-preview { align-self: start; }
+}
+@media (max-width: 580px) { .detail-main-actions > .detail-launch { margin-inline: -.9rem; padding-inline: .9rem; } }
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  .app-dialog .dialog-header { padding-block: min(.5rem, 8px) min(.4rem, 7px); }
+  /* Enlarged titles would otherwise leave no room for the details. */
+  #detail .dialog-header h2 { font-size: min(1.5rem, 26px); }
+  #detail .dialog-header .meta { font-size: min(.77rem, 16px); }
+  #detail { max-height: calc(100% - 12px); scroll-padding-top: 4.5rem; }
 }
 .quick-order { display: grid; gap: 8px; margin: .8rem 0; }
 .quick-order label { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: .8rem; font-weight: 700; }

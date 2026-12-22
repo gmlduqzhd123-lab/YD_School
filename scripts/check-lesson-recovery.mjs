@@ -80,8 +80,10 @@ export async function checkLessonRecovery({ newContext, openPage }) {
     await openActivity(retry, first);
     await selected.filter({ hasText: /1\/2단계/ }).waitFor({ state: "attached" });
     await connection.waitFor({ state: "hidden" });
-    // Opening the activity can already exit native fullscreen.
-    if (await exit.isVisible()) await exit.click();
+    // Opening the activity can already exit native fullscreen, even between the check and the click.
+    if (await exit.isVisible()) await exit.click({ timeout: 3000 }).catch(async error => {
+      if (await exit.count()) throw error;
+    });
     await presentation.getByRole("button", { name: "전자칠판 전체 화면", exact: true }).waitFor();
     const classSelect = presentation.locator(".lesson-class-select");
     await presentation.getByRole("button", { name: "반 추가", exact: true }).click();

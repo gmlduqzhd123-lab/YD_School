@@ -1801,10 +1801,16 @@ const classroomPlanning = {
     grade: { label: "초등 1~6학년 · 지도안 자료", values: elementaryGrades, source: "https://gmlduqzhd123-lab.github.io/lesson-plan/" }
   },
   "old-game": {
+    grade: { label: "초등 1~6학년 권장", values: elementaryGrades, source: "https://gmlduqzhd123-lab.github.io/old-game/", recommended: true },
     duration: {
-      label: "색상 매칭 1판 · 30초",
-      source: "https://github.com/gmlduqzhd123-lab/old-game/blob/main/README.md",
-      activities: [{ name: "색상 매칭 1판", timeLabel: "30초", maxMinutes: .5 }]
+      label: "색상 매칭 1판 · 30초 / 쉬는 시간 · 10분 권장",
+      short: "10분",
+      source: "https://gmlduqzhd123-lab.github.io/old-game/",
+      recommended: true,
+      activities: [
+        { name: "색상 매칭 1판", timeLabel: "30초", maxMinutes: .5 },
+        { name: "쉬는 시간 게임", maxMinutes: 10 }
+      ]
     }
   },
   cooking: {
@@ -1968,6 +1974,66 @@ const classroomPlanning = {
       label: "저·중·고학년용 활동지",
       values: ["lower", "middle", "upper"],
       source: "https://github.com/gmlduqzhd123-lab/Odyssey-Run#readme"
+    }
+  },
+  runrun: {
+    grade: { label: "초등 1~6학년 권장", values: elementaryGrades, source: "https://gmlduqzhd123-lab.github.io/RunRun/", recommended: true },
+    duration: {
+      label: "경기 한 판 · 1분 이내 권장",
+      short: "한 판 1분 이내",
+      source: "https://gmlduqzhd123-lab.github.io/RunRun/",
+      recommended: true,
+      activities: [{ name: "경기 한 판", timeLabel: "1분 이내", maxMinutes: 1 }]
+    }
+  },
+  "rollin-thunder": {
+    grade: { label: "초등 1~6학년 권장", values: elementaryGrades, source: "https://www.rollinthunder.net/", recommended: true },
+    duration: {
+      label: "레이스 한 판 · 1분 이내 권장",
+      short: "한 판 1분 이내",
+      source: "https://www.rollinthunder.net/",
+      recommended: true,
+      activities: [{ name: "레이스 한 판", timeLabel: "1분 이내", maxMinutes: 1 }]
+    }
+  },
+  "life-photo": {
+    grade: { label: "초등 1~6학년 권장", values: elementaryGrades, source: "https://gmlduqzhd123-lab.github.io/Life-Photo/", recommended: true },
+    duration: {
+      label: "모둠별 촬영과 꾸미기 · 10분 권장",
+      short: "모둠당 10분",
+      source: "https://gmlduqzhd123-lab.github.io/Life-Photo/",
+      recommended: true,
+      activities: [{ name: "모둠별 촬영과 꾸미기", maxMinutes: 10 }]
+    }
+  },
+  destiny: {
+    grade: { label: "초등 3~6학년 권장", values: ["3", "4", "5", "6"], source: "https://gmlduqzhd123-lab.github.io/destiny/", recommended: true },
+    duration: {
+      label: "카드 만들고 읽기 · 10분 권장",
+      short: "10분",
+      source: "https://gmlduqzhd123-lab.github.io/destiny/",
+      recommended: true,
+      activities: [{ name: "카드 만들고 읽기", maxMinutes: 10 }]
+    }
+  },
+  "writing-room": {
+    grade: { label: "초등 3~6학년 권장", values: ["3", "4", "5", "6"], source: "https://write.ssamuniverse.com/", recommended: true },
+    duration: {
+      label: "글 한 편 쓰고 고치기 · 40분 권장",
+      short: "40분",
+      source: "https://write.ssamuniverse.com/",
+      recommended: true,
+      activities: [{ name: "글 한 편 쓰고 고치기", maxMinutes: 40 }]
+    }
+  },
+  acapella: {
+    grade: { label: "초등 3~6학년 권장", values: ["3", "4", "5", "6"], source: "https://gmlduqzhd123-lab.github.io/Acapella/", recommended: true },
+    duration: {
+      label: "파트별 녹음과 발표 · 40분 권장",
+      short: "40분",
+      source: "https://gmlduqzhd123-lab.github.io/Acapella/",
+      recommended: true,
+      activities: [{ name: "파트별 녹음과 발표", maxMinutes: 40 }]
     }
   }
 };

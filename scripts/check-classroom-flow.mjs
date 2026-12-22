@@ -150,7 +150,7 @@ try {
   await compactPage.locator("#detail").waitFor({ state: "hidden" });
   await catalogSearch.fill("");
   await compactPage.getByRole("button", { name: "간단 목록형", exact: true }).click();
-  assert.deepEqual(await compactPage.locator("#cards .card-list-meta:visible").allTextContents(), ["Windows 10·11 · macOS(Apple Silicon)", "Windows x64"]);
+  assert.deepEqual(await compactPage.locator("#cards .card-list-meta:visible").allTextContents(), ["선생님용 · Windows 10·11 · macOS(Apple Silicon)", "선생님용 · Windows x64"]);
   await compactPage.getByRole("button", { name: "카드형", exact: true }).click();
   await compactPage.getByRole("button", { name: "필터 초기화", exact: true }).click();
   await catalogSearch.fill("수업서랍");
@@ -216,6 +216,24 @@ try {
     const found = await foundTitles();
     assert.ok(filtered.length > 1 && filtered.every(title => found.includes(title)), `Typing ${text} finds every app the filter finds`);
   }
+  await searchField.fill("");
+  const audienceFilter = searchPage.getByRole("group", { name: "쓰는 사람" });
+  const audienceButton = name => audienceFilter.getByRole("button", { name });
+  const allTitles = await foundTitles();
+  await audienceButton(/^학생과 함께 \d+$/).click();
+  const studentTitles = await foundTitles();
+  await audienceButton(/^선생님용 \d+$/).click();
+  const teacherTitles = await foundTitles();
+  assert.ok(studentTitles.length && teacherTitles.length);
+  assert.deepEqual(allTitles, [...studentTitles, ...teacherTitles], "Every app is in one group, and apps for students come first");
+  assert.ok(await searchPage.evaluate(() => teacherApps.length === new Set(teacherApps).size && teacherApps.every(id => byId.has(id))));
+  assert.equal(await searchPage.locator("#active-filters, #reset").evaluateAll(items => items.every(item => item.hidden)), true);
+  await searchPage.reload({ waitUntil: "domcontentloaded" });
+  assert.equal(await audienceFilter.locator('[aria-pressed="true"]').innerText(), `선생님용 ${teacherTitles.length}`);
+  await searchField.fill("빙고");
+  await searchPage.getByRole("button", { name: "선생님용 조건 해제 (앱 1개)", exact: true }).click();
+  assert.deepEqual(await foundTitles(), ["빙고 땅따먹기 퀴즈"]);
+  await audienceFilter.locator('[aria-pressed="true"]').filter({ hasText: "전체" }).waitFor();
   await searchField.fill("6학년 수학");
   const sixthGradeMaths = await foundTitles();
   assert.ok(sixthGradeMaths.length > 1 && sixthGradeMaths.every(title => ["수학 마블", "수학공작소", "매쓰 서바이벌", "생각의 갈림길 AI", "조준! 각도왕"].includes(title)));
@@ -300,8 +318,9 @@ try {
   const cardFacts = title => searchPage.locator("#cards .card").filter({ has: searchPage.getByRole("heading", { name: title, exact: true }) }).locator(".card-facts li:visible").allInnerTexts();
   assert.deepEqual(await cardFacts("화재 탈출 넘버원"), ["1~6학년", "3분 또는 40분", "가로 화면"]);
   assert.deepEqual(await cardFacts("조준! 각도왕"), ["4~6학년 권장", "가로 화면"]);
-  assert.deepEqual(await cardFacts("슉쇽"), ["PC용"]);
-  assert.deepEqual(await cardFacts("담임노트"), [], "Apps without confirmed details show none");
+  assert.deepEqual(await cardFacts("슉쇽"), ["선생님용", "PC용"]);
+  assert.deepEqual(await cardFacts("담임노트"), ["선생님용"]);
+  assert.deepEqual(await cardFacts("달리기 뽑기"), [], "Apps without confirmed details show none");
   await searchPage.evaluate(() => document.documentElement.style.fontSize = "200%");
   assert.ok(await searchPage.locator("#recommended-list button").evaluateAll(buttons =>
     buttons.every(button => button.scrollHeight <= button.clientHeight + 1)), "Enlarged text stays inside the recommended apps");

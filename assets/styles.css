@@ -86,6 +86,7 @@ h2 { margin: 0; font-size: clamp(1.3rem, 2.7vw, 1.8rem); line-height: 1.2; lette
 .topic-picker::after { content: ""; position: absolute; right: .8rem; top: 17px; width: .42rem; height: .42rem; border: solid #57473e; border-width: 0 2px 2px 0; transform: rotate(45deg); pointer-events: none; }
 .topic-select { width: 100%; padding-inline-end: 1.9rem; appearance: none; cursor: pointer; }
 .selection { min-height: 28px; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0 7px; }
+#results { margin-inline-end: auto; }
 .selection p { margin: 0; font-size: .86rem; font-weight: 700; color: var(--muted); overflow-wrap: anywhere; }
 .selection-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
 .active-filters { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: .55rem; }
@@ -130,6 +131,7 @@ h2 { margin: 0; font-size: clamp(1.3rem, 2.7vw, 1.8rem); line-height: 1.2; lette
   .card-title > h3 { grid-area: 1 / 1; }
   .card-title > .card-favorite { grid-area: 1 / 2 / span 2; }
   .card-facts { grid-area: 2 / 1; display: flex; flex-wrap: wrap; gap: 2px .4rem; margin: 0; padding: 0; list-style: none; color: #6c5144; font-size: .81rem; font-weight: 700; line-height: 1.4; }
+  .card-facts .card-audience { padding: 0 .4rem; border-radius: 5px; background: #f6ded3; color: var(--brick-dark); }
   .card-facts .card-screen { padding: 0 .4rem; border: 1px solid #d9bfa8; border-radius: 5px; background: #f6eee2; }
   .card > .desc { grid-area: 2 / 2; min-block-size: 0; margin: 2px 0 8px; }
   .card:has(.card-preview img[hidden]) > :is(.card-title, .desc) { grid-column: 1 / -1; }
@@ -151,6 +153,11 @@ h2 { margin: 0; font-size: clamp(1.3rem, 2.7vw, 1.8rem); line-height: 1.2; lette
 .segmented-control { display: inline-flex; width: fit-content; max-width: 100%; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: #f4ecdf; }
 .segmented-control button { min-height: 44px; padding: .38rem .7rem; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--muted); font-size: .86rem; font-weight: 800; }
 .segmented-control button:hover { color: var(--ink); }
+@media (max-width: 850px) {
+  .selection { flex-wrap: wrap; }
+  #audience-filters { flex: 1 1 100%; flex-wrap: wrap; }
+  #audience-filters button { flex: 1 1 auto; padding-inline: .4rem; }
+}
 .segmented-control button[aria-pressed="true"] { border-color: #bc806d; background: var(--paper); color: var(--brick-dark); }
 @media (min-width: 900px) {
   #catalog-view-options { display: inline-flex; }

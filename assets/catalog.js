@@ -16,9 +16,11 @@ const gradeOptions = new Map([
 ].filter(([key]) => confirmedGrades.has(key)));
 const durationOptions = new Map([5, 10, 15, 20, 25, 30, 40, 60, 80]
   .map(minutes => [String(minutes), durationLabel(minutes)]));
+const teacherAppIds = new Set(teacherApps);
+const audienceOptions = new Map([["student", "학생과 함께"], ["teacher", "선생님용"]]);
 const launchOptions = new Map([["web", "설치 없이 웹에서 열기"], ["install", "PC 설치 필요"]]);
 const clearFilters = {
-  creator: "", topic: "", grade: "", duration: "", launch: "", saved: "", student: "", unlisted: "",
+  audience: "", creator: "", topic: "", grade: "", duration: "", launch: "", saved: "", student: "", unlisted: "",
   ...Object.fromEntries(usageConditions.map(({ key }) => [key, ""]))
 };
 const favoriteKey = "yeoptteok-school-favorites";
@@ -105,6 +107,7 @@ const filterToggle = document.querySelector("#filter-toggle");
 const filterCount = document.querySelector("#filter-count");
 const filterResults = document.querySelector("#filter-results");
 const usageFilterOptions = document.querySelector("#usage-filter-options");
+const audienceFilters = document.querySelector("#audience-filters");
 const studentFilter = document.querySelector("#student-filter");
 const situationSearch = document.querySelector("#situation-search");
 const favoriteFilter = document.querySelector("#favorite-filter");
@@ -286,7 +289,10 @@ function containsPhrase(words, phrase) {
 
 const titleOrder = new Intl.Collator("ko", { numeric: true });
 const equivalentPhrases = searchEquivalentPhrases.map(group => group.map(normalizedWords));
-const appIndex = [...apps].sort((a, b) => titleOrder.compare(a.title, b.title)).map(app => {
+const audienceOf = app => teacherAppIds.has(app.id) ? "teacher" : "student";
+// Apps to use with students come first, then each group follows title order.
+const appIndex = [...apps].sort((a, b) => teacherAppIds.has(a.id) - teacherAppIds.has(b.id)
+  || titleOrder.compare(a.title, b.title)).map(app => {
   const situations = classroomSituations
     .filter(situation => situation.appIds.includes(app.id))
     .flatMap(situation => [situation.label, ...situation.keywords]);
@@ -295,7 +301,7 @@ const appIndex = [...apps].sort((a, b) => titleOrder.compare(a.title, b.title)).
     : [];
   const fields = [
     app.title, app.creator, app.desc, app.access, app.installPlatforms ?? "", ...app.topics, ...app.keys, ...(app.tags || []),
-    ...accessLabels(app), ...situations, ...studentKeywords
+    ...accessLabels(app), ...situations, ...studentKeywords, ...(teacherAppIds.has(app.id) ? ["선생님용", "교사용"] : [])
   ].map(normalizedWords);
   const aliases = equivalentPhrases.filter(group =>
     group.some(phrase => fields.some(field => containsPhrase(field, phrase.join(""))))).flat();
@@ -3941,6 +3947,7 @@ function makeCard(app, activities, filters, { unlistedFields = [], showPlatform 
   card.querySelector(".desc").textContent = app.desc;
   const facts = card.querySelector(".card-facts");
   facts.replaceChildren(...[
+    ...(teacherAppIds.has(app.id) ? [["선생님용", "card-audience"]] : []),
     ...planningSummary(app).map(text => [text, ""]),
     ...(app.install ? [["PC용", "card-screen"]] : app.landscapeOnly ? [["가로 화면", "card-screen"]] : [])
   ].map(([text, className]) => {
@@ -3967,6 +3974,7 @@ function makeCard(app, activities, filters, { unlistedFields = [], showPlatform 
     ? [gradeOptions.get(filters.grade), `조건에 맞는 활동 ${activities.length}개`, matchingActivityTiming(activities)]
     : [classroomActivityGrade(app, selected), selected ? classroomActivityTime(selected) : planningByApp[app.id]?.duration?.label];
   if ((filters.launch === "install" || showPlatform) && app.installPlatforms) listDetails.unshift(app.installPlatforms);
+  if (teacherAppIds.has(app.id)) listDetails.unshift(audienceOptions.get("teacher"));
   listMeta.textContent = listDetails.filter(Boolean).join(" · ");
   listMeta.hidden = !listMeta.textContent;
   const actions = card.querySelector(".card-actions");
@@ -4389,7 +4397,7 @@ function displayDetail(app, activity, fromCard = false) {
   addedLessonId = null;
   if (detailLessonStatus) detailLessonStatus.textContent = "";
   if (detailOpenLesson) detailOpenLesson.hidden = true;
-  document.querySelector("#detail-meta").textContent = app.creator + " · " + app.topics.join(" · ");
+  document.querySelector("#detail-meta").textContent = [app.creator, ...app.topics, audienceOptions.get(audienceOf(app))].join(" · ");
   document.querySelector("#detail-title").textContent = app.title;
   document.querySelector("#detail-desc").textContent = app.desc;
   displayPlanningInfo(app);
@@ -4688,7 +4696,8 @@ function matchesFilters(entry, filters, allowUnlisted = false) {
   const needsActivity = entry.matchedActivities?.length || (filters.duration && (!allowUnlisted || planning?.duration));
   const matchesPlanning = needsActivity ? activities.length > 0
     : !filters.grade || includesGrade(planning?.grade?.values, filters.grade) || (allowUnlisted && !planning?.grade);
-  return (!filters.topic || app.topics.includes(filters.topic))
+  return (!filters.audience || audienceOf(app) === filters.audience)
+    && (!filters.topic || app.topics.includes(filters.topic))
     && (!filters.creator || app.creator === filters.creator)
     && (!filters.launch || filters.launch === (app.install ? "install" : "web"))
     && matchesPlanning
@@ -4959,6 +4968,7 @@ function showSearchRecovery(queryMatches, filters, active, query, unlisted) {
 
 function readCatalogFilters(params) {
   return {
+    audience: audienceOptions.has(params.get("audience")) ? params.get("audience") : "",
     topic: topics.includes(params.get("topic")) ? params.get("topic") : "",
     creator: creators.includes(params.get("creator")) ? params.get("creator") : "",
     grade: gradeOptions.has(params.get("grade")) ? params.get("grade") : "",
@@ -4971,8 +4981,9 @@ function readCatalogFilters(params) {
 }
 
 function catalogActiveFilters(filters) {
-  const { creator, topic, grade, duration, launch } = filters;
+  const { audience, creator, topic, grade, duration, launch } = filters;
   return [
+    { key: "audience", param: "audience", label: audienceOptions.get(audience) },
     { key: "creator", param: "creator", label: creator },
     { key: "topic", param: "topic", label: topic },
     { key: "grade", param: "grade", label: gradeOptions.get(grade) },
@@ -5090,6 +5101,9 @@ function renderFilterControls(filters, count, appliedDuration = filters.duration
   if (gradeSelect) gradeSelect.value = filters.grade;
   updateDurationSelect(filters.duration, appliedDuration);
   launchSelect.value = filters.launch;
+  for (const button of audienceFilters.children) {
+    button.setAttribute("aria-pressed", String(button.dataset.audience === filters.audience));
+  }
   studentFilter.setAttribute("aria-pressed", String(filters.studentOnly));
   favoriteFilter.setAttribute("aria-pressed", String(filters.savedOnly));
   for (const button of creatorFilters.children) {
@@ -5180,8 +5194,10 @@ function update() {
 
   results.textContent = `${showingUnlisted ? "정보 미등록 " : ""}앱 ${shown.length}개`;
   if (planningResultsBack) planningResultsBack.hidden = !showingUnlisted;
-  renderActiveFilters(active);
-  reset.hidden = !active.length;
+  // The audience buttons already show their own state.
+  const removable = active.filter(({ key }) => key !== "audience");
+  renderActiveFilters(removable);
+  reset.hidden = !removable.length;
   empty.hidden = shown.length > 0;
   if (shown.length === 0) {
     emptyMessage.textContent = savedOnly && favorites.size === 0
@@ -5310,6 +5326,14 @@ filterResults?.addEventListener("click", () => {
   const firstCard = cards.firstElementChild;
   revealResults(firstCard?.querySelector("h3") ?? emptyMessage, resultsHead ?? firstCard ?? empty);
 });
+for (const button of audienceFilters.children) {
+  const { audience } = button.dataset;
+  const count = document.createElement("span");
+  count.className = "filter-count";
+  count.textContent = String(audience ? apps.filter(app => audienceOf(app) === audience).length : apps.length);
+  button.append(" ", count);
+  button.addEventListener("click", () => changeFilter("audience", audience));
+}
 studentFilter.addEventListener("click", () => {
   changeFilter("student", studentFilter.getAttribute("aria-pressed") === "true" ? "" : "1");
 });

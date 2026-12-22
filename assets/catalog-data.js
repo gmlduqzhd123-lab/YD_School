@@ -1699,6 +1699,13 @@ const classroomSituations = [
 // Shown above the app list while nothing is searched or filtered. Update with the school calendar.
 const recommendedApps = ["escape-class", "math-survival", "fire-safety", "history"];
 
+// Apps for lesson preparation, school work and teachers' own free time. Every other app is one to use with students.
+const teacherApps = [
+  "math-studio", "lesson-plan", "everything-class", "translation", "shookshok", "class-acave",
+  "tidy-task", "for-teacher", "nicehelperys", "padlet", "hwp", "making-film", "teacher-test",
+  "hand-free-game", "ysk-food", "volleyball", "acaraca", "acapella-maker", "ysschool"
+];
+
 const searchEquivalentPhrases = [
   ["가입 없이", "로그인 없이", "회원가입 없이", "계정 없이", "무가입", "무로그인"],
   ["Windows", "윈도우"],

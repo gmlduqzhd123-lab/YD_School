@@ -5227,6 +5227,19 @@ function toggleFilter() {
 }
 
 filterToggle.addEventListener("click", toggleFilter);
+
+const scrollTools = document.querySelector("#scroll-tools");
+new IntersectionObserver(([entry]) => {
+  scrollTools.hidden = entry.isIntersecting || entry.boundingClientRect.top > 0;
+}).observe(search.form);
+document.querySelector("#scroll-search").addEventListener("click", () => {
+  search.form.scrollIntoView({ block: "start", behavior: "instant" });
+  search.focus({ preventScroll: true });
+});
+document.querySelector("#scroll-top").addEventListener("click", () => {
+  window.scrollTo({ top: 0, behavior: "instant" });
+  document.querySelector(".brand").focus({ preventScroll: true });
+});
 mobileScreen.addEventListener("change", () => setFilterExpanded(false));
 compactDesktopFilters.addEventListener("change", () => setFilterExpanded(false));
 filterResults?.addEventListener("click", () => {

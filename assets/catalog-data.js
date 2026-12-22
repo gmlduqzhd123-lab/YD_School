@@ -1657,13 +1657,13 @@ const classroomSituations = [
   {
     label: "수업 도입",
     keywords: ["도입 활동", "흥미 유발", "동기 유발", "수업 시작"],
-    appIds: ["history", "fire-safety", "halloween", "volleyball", "everything-class"],
+    appIds: ["history", "fire-safety", "halloween", "everything-class"],
     quickSearch: true
   },
   {
     label: "단원 복습",
     keywords: ["단원 정리", "수업 마무리", "복습 퀴즈", "복습 게임", "배운 내용 확인"],
-    appIds: ["math-studio", "math-survival", "history", "bingo", "math-marvel", "volleyball"],
+    appIds: ["math-studio", "math-survival", "history", "bingo", "math-marvel"],
     quickSearch: true
   },
   {
@@ -1684,6 +1684,14 @@ const classroomSituations = [
   }
 ];
 
+// Shown above the app list while nothing is searched or filtered. Update with the school calendar.
+const recommendedApps = [
+  { id: "escape-class", note: "3~6학년 · 20~25분" },
+  { id: "math-survival", note: "1~6학년 · 8~30분" },
+  { id: "fire-safety", note: "1~6학년 · 3분 또는 40분" },
+  { id: "history", note: "5학년 · 20~25분" }
+];
+
 const searchEquivalentPhrases = [
   ["가입 없이", "로그인 없이", "회원가입 없이", "계정 없이", "무가입", "무로그인"],
   ["Windows", "윈도우"],
@@ -1701,6 +1709,7 @@ const searchEquivalentPhrases = [
 
 // Original app screens and author guides. maxMinutes is the upper bound for one activity.
 // An activity's url opens the activity itself on its original site.
+// recommended marks a value the site owner set because the original app does not state it.
 const elementaryGrades = ["1", "2", "3", "4", "5", "6"];
 const classroomPlanning = {
   "sweat-expedition": {
@@ -1722,9 +1731,23 @@ const classroomPlanning = {
     }
   },
   "tidy-up": {
-    grade: { label: "초등 5학년 · 실과", values: ["5"], source: "https://djqanrudgns12.github.io/tidy-up/" }
+    grade: { label: "초등 5학년 · 실과", values: ["5"], source: "https://djqanrudgns12.github.io/tidy-up/" },
+    duration: {
+      label: "한 차시 수업 · 40분 권장",
+      source: "https://djqanrudgns12.github.io/tidy-up/",
+      recommended: true,
+      activities: [{ name: "한 차시 수업", maxMinutes: 40 }]
+    }
   },
   "math-studio": {
+    grade: { label: "초등 1~6학년 · 학년 선택", values: elementaryGrades, source: "https://djqanrudgns12.github.io/math-game-prompt/" },
+    duration: {
+      label: "게임 한 판 · 45·60·90·120초 선택",
+      source: "https://djqanrudgns12.github.io/math-game-prompt/",
+      activities: [45, 60, 90, 120].map(seconds => ({
+        name: "게임 한 판", timeLabel: `${seconds}초`, maxMinutes: seconds / 60
+      }))
+    },
     preparation: { label: "수학 활동지와 생성형 AI 도구를 준비하고, 만든 게임을 수업 전에 점검하세요.", source: "https://djqanrudgns12.github.io/math-game-prompt/" }
   },
   "fire-safety": {
@@ -1855,7 +1878,14 @@ const classroomPlanning = {
       activities: [{ name: "모둠 활동 전 상황 연습", timeLabel: "약 2분", maxMinutes: 2 }]
     }
   },
+  bingo: {
+    grade: { label: "초등 1~6학년 · 학년군별 문제 세트", values: elementaryGrades, source: "https://gmlduqzhd123-lab.github.io/Bingo/" }
+  },
+  worms: {
+    grade: { label: "초등 4~6학년 권장 · 각도", values: ["4", "5", "6"], source: "https://gmlduqzhd123-lab.github.io/Worms/", recommended: true }
+  },
   thinking: {
+    grade: { label: "초등 3학년 권장 · 단위분수 비교", values: ["3"], source: "https://gmlduqzhd123-lab.github.io/Thinking/", recommended: true },
     duration: {
       label: "짝 토론 타이머 · 30초",
       source: "https://gmlduqzhd123-lab.github.io/Thinking/",

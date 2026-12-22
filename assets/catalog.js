@@ -3762,6 +3762,23 @@ function configureLink(link, app, label = app.install ? installGuideLabel(app) :
   link.title = guide ? guide + "가 열립니다" : "외부 사이트에서 열립니다";
 }
 
+function renderRecommendedApps() {
+  document.querySelector("#recommended-list").replaceChildren(...recommendedApps.map(({ id, note }) => {
+    const app = byId.get(id);
+    const item = document.createElement("li");
+    const button = document.createElement("button");
+    const title = document.createElement("strong");
+    const info = document.createElement("span");
+    button.type = "button";
+    button.setAttribute("aria-haspopup", "dialog");
+    title.textContent = app.title.split(" · ")[0];
+    info.textContent = note;
+    button.append(title, " ", info);
+    button.addEventListener("click", () => openCatalogAppDetail(app, undefined, button));
+    item.append(button);
+    return item;
+  }));
+}
 function classroomActivityTime(activity) {
   return activity.timeLabel ?? `${activity.maxMinutes}분`;
 }
@@ -4276,7 +4293,7 @@ function displayPlanningInfo(app) {
     link.rel = "noopener noreferrer";
     link.className = "detail-planning-source";
     link.textContent = field.label;
-    link.setAttribute("aria-label", `${field.label}, 원본 안내 새 탭`);
+    link.setAttribute("aria-label", `${field.label}, ${field.recommended ? "앱 화면" : "원본 안내"} 새 탭`);
     value.append(link);
   }
 }
@@ -5498,6 +5515,7 @@ window.addEventListener("storage", event => {
   }
   update();
 });
+renderRecommendedApps();
 renderQuickApps();
 renderRecentLesson();
 update();

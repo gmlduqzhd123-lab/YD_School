@@ -351,6 +351,30 @@ body:has(dialog[open]) { overflow: hidden; }
   .card { padding: 10px; }
   .card-preview img { width: min(116px, 33vw); }
 }
+@media (max-width: 580px), (max-width: 899px) and (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  /* Slimmer buttons that keep a 44px tap height. */
+  .card-actions > :is(.primary, .secondary), .card .card-favorite { position: relative; min-height: 36px; }
+  .card-actions > :is(.primary, .secondary) { padding-block: .3rem; font-size: .84rem; }
+  .card-actions > :is(.primary, .secondary)::after, .card-favorite::after { content: ""; position: absolute; inset: -6px 0; }
+  /* Two cards a row, or one when text is enlarged. Search results that list activities keep the full width. */
+  #cards:not(:has(.activity-matches:not([hidden]))) { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8.25rem, calc(50% - 5px))), 1fr)); gap: 10px; }
+  #cards:not(:has(.activity-matches:not([hidden]))) .card { position: relative; display: flex; flex-direction: column; padding: 8px 8px 9px; }
+  #cards:not(:has(.activity-matches:not([hidden]))) .card-preview { order: -1; align-self: stretch; width: 100%; min-height: 0; margin: 0 0 6px; padding: 0; }
+  #cards:not(:has(.activity-matches:not([hidden]))) .card-preview img { width: 100%; aspect-ratio: 5 / 3; border-radius: 7px; }
+  #cards:not(:has(.activity-matches:not([hidden]))) .card-title { display: block; container-type: normal; }
+  #cards:not(:has(.activity-matches:not([hidden]))) .card h3 { font-size: .95rem; }
+  #cards:not(:has(.activity-matches:not([hidden]))) .card-facts { display: flex; flex-wrap: wrap; gap: 1px .4rem; margin: 2px 0 0; padding: 0; list-style: none; color: #6c5144; font-size: .78rem; font-weight: 700; line-height: 1.4; }
+  #cards:not(:has(.activity-matches:not([hidden]))) .card-facts[hidden] { display: none; }
+  #cards:not(:has(.activity-matches:not([hidden]))) :is(.desc, .card-share, .card-detail-more) { display: none; }
+  #cards:not(:has(.activity-matches:not([hidden]))) :is(.card-access-notice, .card-planning-gap) { margin: 2px 0 0; font-size: .78rem; line-height: 1.4; }
+  #cards:not(:has(.activity-matches:not([hidden]))) .card-actions { grid-template-columns: minmax(min-content, 1.3fr) minmax(min-content, 1fr); padding-top: 8px; }
+  #cards:not(:has(.activity-matches:not([hidden]))) .card-favorite { position: absolute; z-index: 1; top: 12px; right: 12px; width: 34px; min-height: 34px; height: 34px; border-radius: 50%; font-size: min(1.1rem, 22px); }
+  #cards:not(:has(.activity-matches:not([hidden]))) .card-favorite::after { inset: -6px; border-radius: 50%; }
+  #cards:not(:has(.activity-matches:not([hidden]))) .card:has(.card-preview img[hidden]) .card-title { min-height: 34px; padding-right: 44px; }
+}
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 581px) and (max-width: 899px) and (pointer: coarse) {
+  #cards:not(:has(.activity-matches:not([hidden]))) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
+}
 @media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   .site-header .wrap { min-height: 46px; }
   .hero { grid-template-columns: minmax(0, 1fr) minmax(0, 87px); min-height: 0; margin-top: 7px; padding: 0 14px; border-radius: 12px; }

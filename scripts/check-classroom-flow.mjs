@@ -216,9 +216,30 @@ try {
   await searchField.fill("빙고");
   assert.ok(await firstCard.evaluate(card => {
     const box = selector => card.querySelector(selector).getBoundingClientRect();
-    return box(".card-preview").right <= box("h3").left && box(".card-actions").top >= box(".card-preview").bottom;
-  }), "The mobile card shows its preview beside the title");
+    return box(".card-preview").bottom <= box("h3").top && box(".card-actions").top >= box("h3").bottom;
+  }), "The mobile card shows its preview above the title");
   await searchField.fill("");
+  const cardLayout = () => searchPage.locator("#cards .card").evaluateAll(cards => {
+    const boxes = cards.map(card => card.getBoundingClientRect());
+    return {
+      columns: new Set(boxes.map(box => Math.round(box.left))).size,
+      clipped: cards.filter(card => card.scrollWidth > card.clientWidth || [...card.querySelectorAll(".card-actions > *")].some(button => button.scrollWidth > button.clientWidth))
+        .map(card => card.querySelector("h3").textContent)
+    };
+  });
+  for (const width of [390, 320]) {
+    await searchPage.setViewportSize({ width, height: 844 });
+    assert.deepEqual(await cardLayout(), { columns: 2, clipped: [] }, `Phones show two cards a row at ${width}px`);
+  }
+  await searchPage.setViewportSize({ width: 390, height: 844 });
+  await firstCard.evaluate(card => card.scrollIntoView({ block: "center", behavior: "instant" }));
+  assert.ok(await firstCard.locator(".card-favorite, .card-actions .primary, .card-detail").evaluateAll(buttons => buttons.every(button => {
+    const box = button.getBoundingClientRect();
+    return [box.top - 4, box.bottom + 4].every(y => button.contains(document.elementFromPoint(box.x + box.width / 2, y)));
+  })), "Slim card buttons keep a larger tap area");
+  await searchPage.evaluate(() => document.documentElement.style.fontSize = "200%");
+  assert.deepEqual(await cardLayout(), { columns: 1, clipped: [] }, "Enlarged text shows one card a row");
+  await searchPage.evaluate(() => document.documentElement.style.fontSize = "");
   const recommended = searchPage.getByRole("region", { name: "지금 추천", exact: true });
   await recommended.getByRole("button", { name: /^교실 탈출/ }).click();
   await searchPage.locator("#detail-title").filter({ hasText: /^교실 탈출 · 사라진 우정 열쇠$/ }).waitFor();

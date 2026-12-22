@@ -80,8 +80,16 @@ export async function checkLessonRecovery({ newContext, openPage }) {
     await openActivity(retry, first);
     await selected.filter({ hasText: /1\/2단계/ }).waitFor({ state: "attached" });
     await connection.waitFor({ state: "hidden" });
-    // Opening the activity can already exit native fullscreen.
-    if (await exit.isVisible()) await exit.click();
+    // Opening the activity can end native fullscreen at any moment, and the same button turns it back on.
+    // Find and press it in one step so that a late click cannot re-enter fullscreen.
+    assert.ok(await presentation.evaluate(dialog => {
+      const exit = [...dialog.querySelectorAll("button")].find(button => button.textContent === "전체 화면 나가기");
+      if (!exit) return true;
+      const box = exit.getBoundingClientRect();
+      if (!exit.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))) return false;
+      exit.click();
+      return true;
+    }), "The exit button stays within reach");
     await presentation.getByRole("button", { name: "전자칠판 전체 화면", exact: true }).waitFor();
     const classSelect = presentation.locator(".lesson-class-select");
     await presentation.getByRole("button", { name: "반 추가", exact: true }).click();

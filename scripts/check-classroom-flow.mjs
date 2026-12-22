@@ -228,6 +228,25 @@ try {
     byId.has(id) && studentURL(byId.get(id)) && planningByApp[id]?.grade && planningByApp[id]?.duration)), "Recommended apps have a student link, grade and time");
   await searchField.fill("빙고");
   await recommended.waitFor({ state: "hidden" });
+  await searchField.fill("");
+  await searchPage.evaluate(() => document.documentElement.style.fontSize = "200%");
+  assert.ok(await searchPage.locator("#recommended-list button").evaluateAll(buttons =>
+    buttons.every(button => button.scrollHeight <= button.clientHeight + 1)), "Enlarged text stays inside the recommended apps");
+  assert.ok(await searchPage.locator(".hero h1, .hero .intro, .site-nav > :not([hidden])").evaluateAll(items => items.every(item => {
+    const box = item.getBoundingClientRect();
+    const image = document.querySelector(".hero-visual").getBoundingClientRect();
+    return box.right <= innerWidth && (box.right <= image.left || box.top >= image.bottom || box.bottom <= image.top);
+  })), "Enlarged text stays on screen and clear of the hero picture");
+  await searchPage.evaluate(() => document.documentElement.style.fontSize = "");
+  await searchPage.locator("#scroll-tools").waitFor({ state: "hidden" });
+  await searchPage.locator("#cards .card").nth(20).scrollIntoViewIfNeeded();
+  await searchPage.getByRole("button", { name: "맨 위로", exact: true }).click();
+  await searchPage.waitForFunction(() => scrollY === 0);
+  await searchPage.locator("#cards .card").nth(20).scrollIntoViewIfNeeded();
+  await searchPage.locator("#scroll-search").click();
+  await searchPage.locator("#search:focus").waitFor();
+  assert.ok(await searchField.evaluate(input => input.getBoundingClientRect().top >= 0 && input.getBoundingClientRect().bottom <= innerHeight));
+  await searchPage.locator("#scroll-tools").waitFor({ state: "hidden" });
   await searchPage.close();
   // The link audit exercises the original server. This test controls that response to verify the local flow.
   await context.route(original, route => route.fulfill({ contentType: "text/html; charset=utf-8", body: `<h1>${mission}</h1>` }));

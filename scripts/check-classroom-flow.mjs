@@ -198,6 +198,26 @@ try {
   await searchPage.locator("#empty-message:focus").waitFor();
   await searchPage.keyboard.press("Tab");
   assert.ok(await searchPage.locator("#empty-actions button:focus").isVisible());
+  await searchField.fill("사진");
+  assert.deepEqual(await searchPage.locator("#cards h3").allInnerTexts(), ["상상네컷"], "A match must not join two separate words");
+  await searchField.fill("퀴즈");
+  assert.equal(await searchPage.locator("#cards h3").first().innerText(), "빙고 땅따먹기 퀴즈", "App title matches come first");
+  await searchField.fill("방탈춛");
+  await searchPage.getByRole("button", { name: "방탈출 검색", exact: true }).click();
+  await searchPage.getByRole("heading", { name: "교실 탈출 · 사라진 우정 열쇠", exact: true }).waitFor();
+  await searchField.fill("구구단");
+  await searchPage.getByRole("button", { name: /^수학 앱 보기 \(\d+개\)$/ }).waitFor();
+  await searchPage.getByRole("group", { name: "주제로 찾아보기" }).getByRole("button", { name: "국어", exact: true }).click();
+  assert.equal(new URL(searchPage.url()).searchParams.get("topic"), "국어");
+  assert.ok(await searchPage.locator("#cards .card").count());
+  assert.equal(await searchPage.locator("#empty").isVisible(), false);
+  await searchPage.getByRole("button", { name: "필터 초기화", exact: true }).click();
+  await searchPage.setViewportSize({ width: 390, height: 844 });
+  await searchField.fill("빙고");
+  assert.ok(await firstCard.evaluate(card => {
+    const box = selector => card.querySelector(selector).getBoundingClientRect();
+    return box(".card-preview").right <= box("h3").left && box(".card-actions").top >= box(".card-preview").bottom;
+  }), "The mobile card shows its preview beside the title");
   await searchPage.close();
   // The link audit exercises the original server. This test controls that response to verify the local flow.
   await context.route(original, route => route.fulfill({ contentType: "text/html; charset=utf-8", body: `<h1>${mission}</h1>` }));

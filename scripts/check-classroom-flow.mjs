@@ -234,6 +234,22 @@ try {
   await searchPage.getByRole("button", { name: "선생님용 조건 해제 (앱 1개)", exact: true }).click();
   assert.deepEqual(await foundTitles(), ["빙고 땅따먹기 퀴즈"]);
   await audienceFilter.locator('[aria-pressed="true"]').filter({ hasText: "전체" }).waitFor();
+  await searchField.fill("");
+  const usageToggle = searchPage.getByRole("button", { name: /^이용 조건/ });
+  const groupDevice = searchPage.getByRole("button", { name: "모둠당 기기 한 대", exact: true });
+  const filterRow = () => searchPage.locator("#creators button, #usage-toggle, .catalog-selects select, #student-filter, #favorite-filter")
+    .evaluateAll(items => new Set(items.map(item => Math.round(item.getBoundingClientRect().top))).size);
+  assert.equal(await groupDevice.isVisible(), false);
+  assert.equal(await filterRow(), 1, "The PC filters fit on one row");
+  await usageToggle.click();
+  await groupDevice.click();
+  assert.equal(await usageToggle.innerText(), "이용 조건 1");
+  assert.equal(await filterRow(), 1, "The PC filters stay on one row with a condition chosen");
+  await groupDevice.click();
+  await usageToggle.click();
+  assert.equal(await groupDevice.isVisible(), false);
+  assert.ok(await searchPage.locator("#cards .card-actions").first().evaluate(row => row.getBoundingClientRect().top + scrollY < 940), "The first apps start near the top on a PC");
+  assert.ok(await searchPage.locator("#cards .card-facts").first().isVisible(), "PC cards show the grade and time");
   await searchField.fill("6학년 수학");
   const sixthGradeMaths = await foundTitles();
   assert.ok(sixthGradeMaths.length > 1 && sixthGradeMaths.every(title => ["수학 마블", "수학공작소", "매쓰 서바이벌", "생각의 갈림길 AI", "조준! 각도왕"].includes(title)));
@@ -315,6 +331,14 @@ try {
   await searchField.fill("빙고");
   await recommended.waitFor({ state: "hidden" });
   await searchField.fill("");
+  const listTop = () => searchPage.locator("#cards").evaluate(list => Math.round(list.getBoundingClientRect().top + scrollY));
+  const topBefore = await listTop();
+  for (const index of [0, 1, 2]) await searchPage.locator("#cards .card-favorite").nth(index).click();
+  assert.ok(await searchPage.locator("#quick-list li").evaluateAll(items => items.length === 3
+    && new Set(items.map(item => Math.round(item.getBoundingClientRect().top))).size === 1), "Saved apps share one swipeable row on phones");
+  assert.ok(await listTop() - topBefore <= 100, "Saving apps moves the list by one row");
+  assert.ok(await searchPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  for (const index of [0, 1, 2]) await searchPage.locator("#cards .card-favorite").nth(index).click();
   const cardFacts = title => searchPage.locator("#cards .card").filter({ has: searchPage.getByRole("heading", { name: title, exact: true }) }).locator(".card-facts li:visible").allInnerTexts();
   assert.deepEqual(await cardFacts("화재 탈출 넘버원"), ["1~6학년", "3분 또는 40분", "가로 화면"]);
   assert.deepEqual(await cardFacts("조준! 각도왕"), ["4~6학년 권장", "가로 화면"]);

@@ -218,6 +218,16 @@ try {
     const box = selector => card.querySelector(selector).getBoundingClientRect();
     return box(".card-preview").right <= box("h3").left && box(".card-actions").top >= box(".card-preview").bottom;
   }), "The mobile card shows its preview beside the title");
+  await searchField.fill("");
+  const recommended = searchPage.getByRole("region", { name: "지금 추천", exact: true });
+  await recommended.getByRole("button", { name: /^교실 탈출/ }).click();
+  await searchPage.locator("#detail-title").filter({ hasText: /^교실 탈출 · 사라진 우정 열쇠$/ }).waitFor();
+  await searchPage.keyboard.press("Escape");
+  await searchPage.locator("#recommended-list button:focus").filter({ hasText: "교실 탈출" }).waitFor();
+  assert.ok(await searchPage.evaluate(() => recommendedApps.length > 0 && recommendedApps.every(({ id }) =>
+    byId.has(id) && studentURL(byId.get(id)) && planningByApp[id]?.grade && planningByApp[id]?.duration)), "Recommended apps have a student link, grade and time");
+  await searchField.fill("빙고");
+  await recommended.waitFor({ state: "hidden" });
   await searchPage.close();
   // The link audit exercises the original server. This test controls that response to verify the local flow.
   await context.route(original, route => route.fulfill({ contentType: "text/html; charset=utf-8", body: `<h1>${mission}</h1>` }));

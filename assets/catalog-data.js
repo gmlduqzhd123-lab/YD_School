@@ -1567,7 +1567,7 @@ const thumbnails = {
   "ysschool": "./assets/preview-ysschool.webp",
   "volleyball": "./assets/preview-volleyball.webp"
 };
-// Apps that have a mascot icon at assets/icons/<id>.webp, 96px square on a transparent background.
+// Apps that have a mascot icon at assets/icons/<id>.webp, the whole 186 x 132 drawing on a transparent background.
 const appIcons = new Set([
   "acapella",
   "acapella-maker",

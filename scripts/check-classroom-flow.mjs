@@ -369,10 +369,11 @@ try {
       range.selectNodeContents(title);
       const box = image.getBoundingClientRect();
       const overlaps = [...range.getClientRects()].some(line => line.left < box.right && line.top < box.bottom - 2 && line.bottom > box.top + 2);
-      return { title: title.textContent, alt: image.alt, problem: overlaps || title.scrollWidth > title.clientWidth + 1 };
+      const cropped = image.naturalWidth !== 186 || image.naturalHeight !== 132 || getComputedStyle(image).objectFit !== "contain" || getComputedStyle(image).borderRadius !== "0px";
+      return { title: title.textContent, alt: image.alt, problem: cropped || overlaps || title.scrollWidth > title.clientWidth + 1 };
     })));
     assert.ok(icons.length >= 44 && icons.some(icon => icon.title === "교실 탈출 · 사라진 우정 열쇠"), "Apps with a mascot show it beside the title");
-    assert.deepEqual(icons.filter(icon => icon.problem || icon.alt), [], `Mascot icons leave the whole title readable at ${width}px`);
+    assert.deepEqual(icons.filter(icon => icon.problem || icon.alt), [], `Mascot icons show the whole drawing and leave the title readable at ${width}px`);
   }
   const cardFacts = title => searchPage.locator("#cards .card").filter({ has: searchPage.getByRole("heading", { name: title, exact: true }) }).locator(".card-facts li:visible").allInnerTexts();
   assert.deepEqual(await cardFacts("화재 탈출 넘버원"), ["1~6학년", "3분 또는 40분", "가로 화면"]);

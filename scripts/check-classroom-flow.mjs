@@ -357,6 +357,21 @@ try {
       return label.left >= box.left + parseFloat(getComputedStyle(button).borderInlineStartWidth) && label.right <= box.right && box.height >= 36;
     })), "The plain rice cakes keep their label clear of the cut end");
   }
+  for (const [width, height] of [[1366, 768], [1000, 768], [384, 693]]) {
+    await searchPage.setViewportSize({ width, height });
+    const icons = await searchPage.locator("#cards .card-icon").evaluateAll(images => Promise.all(images.map(async image => {
+      image.loading = "eager";
+      await image.decode();
+      const title = image.parentElement.querySelector("h3");
+      const range = document.createRange();
+      range.selectNodeContents(title);
+      const box = image.getBoundingClientRect();
+      const overlaps = [...range.getClientRects()].some(line => line.left < box.right && line.top < box.bottom - 2 && line.bottom > box.top + 2);
+      return { title: title.textContent, alt: image.alt, problem: overlaps || title.scrollWidth > title.clientWidth + 1 };
+    })));
+    assert.ok(icons.length >= 44 && icons.some(icon => icon.title === "교실 탈출 · 사라진 우정 열쇠"), "Apps with a mascot show it beside the title");
+    assert.deepEqual(icons.filter(icon => icon.problem || icon.alt), [], `Mascot icons leave the whole title readable at ${width}px`);
+  }
   const cardFacts = title => searchPage.locator("#cards .card").filter({ has: searchPage.getByRole("heading", { name: title, exact: true }) }).locator(".card-facts li:visible").allInnerTexts();
   assert.deepEqual(await cardFacts("화재 탈출 넘버원"), ["1~6학년", "3분 또는 40분", "가로 화면"]);
   assert.deepEqual(await cardFacts("쌤유 글방"), ["3~6학년", "40분 권장"]);

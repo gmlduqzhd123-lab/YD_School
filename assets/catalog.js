@@ -3950,7 +3950,7 @@ function makeCard(app, activities, filters, { unlistedFields = [], showPlatform 
   const icon = card.querySelector(".card-icon");
   if (appIcons.has(app.id)) {
     icon.addEventListener("error", () => icon.remove());
-    icon.src = `./assets/icons/${app.id}.webp`;
+    icon.src = `./assets/icons/${app.id}.webp?v=2`;
   } else icon.remove();
   card.querySelector(".desc").textContent = app.desc;
   const facts = card.querySelector(".card-facts");

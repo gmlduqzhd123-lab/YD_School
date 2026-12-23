@@ -20,12 +20,12 @@
 <link rel="icon" href="./icons/favicon-32.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="엽떡스쿨">
-<link rel="stylesheet" href="./assets/styles.css?v=79">
+<link rel="stylesheet" href="./assets/styles.css?v=80">
 <script defer src="./ys-install.js?v=2"></script>
 <script defer src="./ys-qr.js?v=2"></script>
 <script defer src="./assets/catalog-data.js?v=34"></script>
 <script defer src="./assets/lesson-session.js?v=9"></script>
-<script defer src="./assets/catalog.js?v=70"></script>
+<script defer src="./assets/catalog.js?v=71"></script>
 </head>
 <body>
 <a class="skip" href="#catalog">앱 검색으로 건너뛰기</a>
@@ -40,7 +40,7 @@
     </a>
     <nav class="site-nav" aria-label="주 메뉴">
       <a href="#catalog">앱 찾기</a>
-      <button type="button" class="nav-button" id="developer-open" aria-haspopup="dialog" hidden>개발자 소개</button>
+      <button type="button" class="nav-button" id="developer-open" aria-haspopup="dialog" aria-label="개발자 소개"><span class="ys-wide">개발자&nbsp;</span>소개</button>
       <button type="button" class="ys-chip" data-ys-install>📲 <span class="ys-wide">앱&nbsp;</span>설치</button>
       <button type="button" class="ys-chip" data-qr>홈페이지 QR</button>
     </nav>
@@ -226,14 +226,58 @@
   <button class="secondary" id="scroll-top" type="button" aria-label="맨 위로" title="맨 위로"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20V5M5.5 11.5 12 5l6.5 6.5"/></svg></button>
 </nav>
 <footer class="ys-credit"><div class="wrap">© 2026 엽쌤스쿨 × 찰떡쌤. All rights reserved. · <a href="https://gmlduqzhd123-lab.github.io/YScode/">엽쌤의 다른 앱 보기 →</a></div></footer>
-<dialog id="developer-dialog" aria-labelledby="developer-title">
+<dialog id="developer-dialog" class="app-dialog" aria-labelledby="developer-title">
   <div class="dialog-header">
     <h2 id="developer-title">개발자 소개</h2>
     <form method="dialog">
       <button type="submit" class="close" aria-label="개발자 소개 닫기">×</button>
     </form>
   </div>
-  <p>소개 글을 준비 중입니다.</p>
+  <div class="dialog-body">
+    <div class="developer-intro">
+      <img alt="" width="480" height="314" loading="lazy" src="./assets/hero.webp?v=3">
+      <p><strong>교실에서 필요한 앱을 직접 만드는 두 초등교사입니다.</strong> 엽쌤스쿨의 ‘엽’과 찰떡쌤의 ‘떡’이 만나 엽떡스쿨이 되었습니다.</p>
+    </div>
+    <div class="developers">
+      <section class="developer" aria-labelledby="developer-ys">
+        <h3 id="developer-ys">엽쌤</h3>
+        <p class="developer-line">경계를 넘어서는 교육</p>
+        <p>2016년부터 아이들을 가르쳐 온 현직 초등교사입니다. 독서인문교육과 AI·디지털 교육, 발명교육, 아카펠라까지 교실의 울타리를 넓혀 왔습니다. 수업하다 생긴 고민은 바이브코딩으로 앱을 만들어 풀고, 만든 앱은 동료 선생님과 나눕니다.</p>
+        <h4>걸어온 길</h4>
+        <ul class="developer-list">
+          <li><b>2026</b> INAI 국제 AI 어워즈 은상</li>
+          <li><b>2025</b> 전남교육연수원 우수강사 선정</li>
+          <li><b>2024</b> 수업혁신사례연구대회 전국 2등급(교육부장관표창)</li>
+          <li><b>2022·2023</b> 예스24 어린이 독후감 대회 지도교사상</li>
+          <li>출간하거나 지도한 책 15권, 강연과 공연 112회 <small>(2026년 12월 기준)</small></li>
+        </ul>
+        <button type="button" class="secondary" data-developer="엽쌤스쿨"></button>
+        <ul class="developer-links" aria-label="엽쌤 링크">
+          <li><a href="https://ysschool.vercel.app/" target="_blank" rel="noopener noreferrer">엽쌤스쿨 홈페이지<span class="sr-only"> (새 탭)</span></a></li>
+          <li><a href="https://ysschool.vercel.app/portfolio" target="_blank" rel="noopener noreferrer">프로필과 발자취<span class="sr-only"> (새 탭)</span></a></li>
+        </ul>
+      </section>
+      <section class="developer" aria-labelledby="developer-ct">
+        <h3 id="developer-ct">찰떡쌤</h3>
+        <p class="developer-line">초등교사의 우당탕탕 개발일지</p>
+        <p>AI를 활용한 수업을 구상하는 현직 초등교사입니다. 선생님께 도움이 되는 도구와 사이트를 바이브코딩으로 만들어 나누고, 만드는 과정과 새로 익힌 AI 활용법도 쓰레드와 유튜브에 꾸준히 기록합니다.</p>
+        <h4>대표 앱</h4>
+        <ul class="developer-list">
+          <li><b>Tidy Task</b> 할 일 메모와 D-Day, 교실 도구 13가지를 모은 윈도우 앱</li>
+          <li><b>슉쇽</b> 단축키로 화면을 캡처하고 확대하고 판서하는 도구. 스파크쌤과 함께 만들었습니다.</li>
+          <li><b>롤린썬더</b> 레이스와 생존 게임으로 발표자를 뽑는 앱</li>
+          <li><b>쌤유니버스 보카</b> 낱말 문제를 풀며 성문을 지키는 어휘 게임</li>
+        </ul>
+        <button type="button" class="secondary" data-developer="찰떡쌤"></button>
+        <ul class="developer-links" aria-label="찰떡쌤 링크">
+          <li><a href="https://www.threads.com/@chaltteokteach" target="_blank" rel="noopener noreferrer">쓰레드<span class="sr-only"> (새 탭)</span></a></li>
+          <li><a href="https://www.instagram.com/chaltteokteacher/" target="_blank" rel="noopener noreferrer">인스타그램<span class="sr-only"> (새 탭)</span></a></li>
+          <li><a href="https://www.youtube.com/channel/UCjv6N0MMoHqUd_5Ze8AE_9w" target="_blank" rel="noopener noreferrer">유튜브<span class="sr-only"> (새 탭)</span></a></li>
+          <li><a href="https://djqanrudgns12.github.io/Tidy-Task-Local/" target="_blank" rel="noopener noreferrer">Tidy Task<span class="sr-only"> (새 탭)</span></a></li>
+        </ul>
+      </section>
+    </div>
+  </div>
 </dialog>
 <dialog id="saved-search-dialog" class="app-dialog" aria-labelledby="saved-search-title">
   <div class="dialog-header">

@@ -253,6 +253,15 @@ try {
   const reviewTitles = await foundTitles();
   assert.ok(["쌤유니버스 보카", "수다리 · 다섯 세계의 모험"].every(title => reviewTitles.includes(title)), "A lesson situation finds the new apps");
   await searchField.fill("");
+  await searchPage.getByRole("button", { name: "개발자 소개", exact: true }).click();
+  const developers = searchPage.getByRole("dialog", { name: "개발자 소개", exact: true });
+  await developers.getByRole("heading", { name: "엽쌤", exact: true }).waitFor();
+  const creatorTotal = await searchPage.evaluate(() => apps.filter(app => app.creator === "찰떡쌤").length);
+  await developers.getByRole("button", { name: `찰떡쌤 만든 앱 ${creatorTotal}개 보기`, exact: true }).click();
+  await developers.waitFor({ state: "hidden" });
+  await searchPage.locator("#cards .card h3:focus").waitFor();
+  assert.equal((await foundTitles()).length, creatorTotal, "The introduction leads to the apps each developer made");
+  await searchPage.getByRole("button", { name: "필터 초기화", exact: true }).click();
   const usageToggle = searchPage.getByRole("button", { name: /^이용 조건/ });
   const groupDevice = searchPage.getByRole("button", { name: "모둠당 기기 한 대", exact: true });
   const filterRow = () => searchPage.locator("#creators button, #usage-toggle, .catalog-selects select, #student-filter, #favorite-filter")

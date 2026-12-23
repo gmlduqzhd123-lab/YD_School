@@ -5446,6 +5446,23 @@ if (studentQRDialog) closeOnBackdrop(studentQRDialog, () => closeCatalogDialog(s
 const developerDialog = document.querySelector("#developer-dialog");
 document.querySelector("#developer-open").addEventListener("click", () => showCatalogDialog(developerDialog));
 closeOnBackdrop(developerDialog, () => closeCatalogDialog(developerDialog));
+for (const button of developerDialog.querySelectorAll("[data-developer]")) {
+  const creator = button.dataset.developer;
+  button.textContent = `만든 앱 ${apps.filter(app => app.creator === creator).length}개 보기`;
+  button.setAttribute("aria-label", `${creator} ${button.textContent}`);
+  button.addEventListener("click", () => closeCatalogDialog(developerDialog, () => {
+    setFilterExpanded(false);
+    setParams({ ...clearFilters, q: "", creator });
+    update();
+    // Closing the dialog returns focus to the menu in the next frame; move to the list after that.
+    requestAnimationFrame(() => {
+      const title = document.querySelector("#cards .card h3");
+      title.tabIndex = -1;
+      title.focus({ preventScroll: true });
+      (resultsHead ?? title).scrollIntoView({ block: "start", behavior: "instant" });
+    });
+  }));
+}
 if (sharedLessonDialog) closeOnBackdrop(sharedLessonDialog, closeSharedLesson);
 
 for (const dialog of document.querySelectorAll("dialog")) {

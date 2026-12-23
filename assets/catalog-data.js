@@ -1072,37 +1072,6 @@ const apps = [
     }
   },
   {
-    "id": "teacher-test",
-    "title": "초등교직논술 모의고사",
-    "creator": "엽쌤스쿨",
-    "topics": [
-      "교사 업무"
-    ],
-    "desc": "교육 키워드로 초등 교직논술을 연습하는 모의고사",
-    "access": "웹앱",
-    "note": "자세한 이용 조건은 원본 앱에서 확인하세요.",
-    "tip": "뽑은 키워드 하나로 개요를 만들고 빠뜨린 논점을 확인해 보세요.",
-    "keys": [
-      "기타"
-    ],
-    "url": "https://gmlduqzhd123-lab.github.io/teacher-test/",
-    "art": "writing",
-    "icon": "≡",
-    "palette": [
-      "#d7cced",
-      "#5a4b85",
-      "#9a8ab8"
-    ],
-    "tags": [
-      "교직논술 준비"
-    ],
-    "linkAudit": {
-      "result": "checked",
-      "checkedAt": "2026-11-22",
-      "lastSuccessAt": "2026-11-22"
-    }
-  },
-  {
     "id": "nicehelperys",
     "title": "담임노트",
     "creator": "엽쌤스쿨",
@@ -1519,6 +1488,288 @@ const apps = [
         "url": "https://gmlduqzhd123-lab.github.io/Volleyball/#/videos"
       }
     ]
+  },
+  {
+    "id": "art-gallery",
+    "title": "우리들의 아트 갤러리",
+    "creator": "찰떡쌤",
+    "topics": [
+      "미술"
+    ],
+    "desc": "우리 반 작품을 3D 전시관에 걸고 함께 둘러보는 온라인 갤러리 워크",
+    "access": "교사 Google 로그인 · 학생 관람은 가입 없음",
+    "note": "전시와 작품은 만든 날부터 30일 뒤 자동으로 삭제됩니다. 작품 원본은 따로 보관하세요.",
+    "tip": "마음에 드는 작품을 하나 골라 어떤 점이 좋았는지 한 줄로 남겨 보게 하세요.",
+    "keys": [
+      "갤러리 워크",
+      "갤러리워크",
+      "작품 전시",
+      "전시회",
+      "작품 감상",
+      "미술관",
+      "온라인 전시",
+      "3D 전시관",
+      "방명록"
+    ],
+    "url": "https://gallery.ssamuniverse.com/",
+    "art": "art",
+    "icon": "▣",
+    "palette": [
+      "#dcc7a1",
+      "#5b4630",
+      "#a0815a"
+    ],
+    "tags": [
+      "작품 전시",
+      "학급 활동"
+    ],
+    "steps": [
+      "교사는 ‘교사로 입장하기’에서 Google로 로그인해 학급과 전시를 만드세요.",
+      "작품을 올리고 ‘전시 열기’를 선택한 뒤 전시 코드 숫자 6자리를 학생에게 알려 주세요.",
+      "학생은 ‘전시 관람하기’에서 코드를 입력하고 작품을 둘러보세요.",
+      "학생이 작품을 직접 올리려면 동의서 승인을 마친 뒤 학급 암호와 학생 PIN으로 입장하세요."
+    ],
+    "studentNote": "선생님에게 받은 전시 코드 숫자 6자리를 입력해 전시관에 들어가세요.",
+    "shortcuts": [{
+      "label": "전시 관람하기",
+      "url": "https://gallery.ssamuniverse.com/join",
+      "note": "전시 코드 6자리 필요 · 가입 없음",
+      "student": true
+    }],
+    "linkAudit": {
+      "result": "checked",
+      "checkedAt": "2026-12-23",
+      "lastSuccessAt": "2026-12-23"
+    }
+  },
+  {
+    "id": "voca",
+    "title": "쌤유니버스 보카",
+    "creator": "찰떡쌤",
+    "topics": [
+      "국어"
+    ],
+    "desc": "낱말 문제를 풀고 타워로 성문을 지키며 어휘를 익히는 게임",
+    "access": "3~6학년 · 가입 없음",
+    "note": "별명과 점수는 공개 순위에 올라가니 실명을 쓰지 않게 하세요. 순위에 기록이 남는 활동은 보호자 동의를 먼저 확인하세요.",
+    "tip": "모르는 낱말은 찍지 말고 ‘모르겠어요’를 눌러 뜻을 확인하게 하세요.",
+    "keys": [
+      "어휘",
+      "낱말",
+      "문해력",
+      "보카",
+      "비슷한 말",
+      "반대말",
+      "맞춤법",
+      "아침 활동"
+    ],
+    "url": "https://voca.ssamuniverse.com/",
+    "art": "writing",
+    "icon": "낱",
+    "palette": [
+      "#c9d8ae",
+      "#48603a",
+      "#83985f"
+    ],
+    "tags": [
+      "3~6학년 국어",
+      "학생 개별 활동"
+    ],
+    "steps": [
+      "학년과 난이도를 고르고 실명 대신 별명을 정하세요.",
+      "낱말 문제를 풀어 골드를 모으고 타워를 놓아 성문을 지키세요.",
+      "마친 뒤 오답 노트에서 틀린 낱말을 다시 살펴보세요."
+    ],
+    "studentNote": "학년과 난이도를 고르고 별명을 정한 뒤 ‘새로 시작’을 누르세요. 실명은 쓰지 마세요.",
+    "linkAudit": {
+      "result": "checked",
+      "checkedAt": "2026-12-23",
+      "lastSuccessAt": "2026-12-23"
+    }
+  },
+  {
+    "id": "writing-contest",
+    "title": "엽쌤스쿨배 글쓰기 대회",
+    "creator": "엽쌤스쿨",
+    "topics": [
+      "국어"
+    ],
+    "desc": "글감 고르기부터 상호 심사, 시상식, 작품집까지 우리 반 글쓰기 대회를 여는 도구",
+    "access": "3~6학년 · 교사 계정과 학생 참가 코드",
+    "note": "작품에 실명과 연락처를 적지 않게 하세요. 공용 기기에서는 활동 뒤 로그아웃하세요.",
+    "tip": "대회를 열기 전에 ‘선생님 체험하기’로 진행 순서를 먼저 살펴보세요.",
+    "keys": [
+      "글쓰기",
+      "글쓰기 대회",
+      "백일장",
+      "문학제",
+      "작품집",
+      "시상식",
+      "상호 심사"
+    ],
+    "url": "https://writing-contest-ys.vercel.app/",
+    "art": "writing",
+    "icon": "✎",
+    "palette": [
+      "#c3cee8",
+      "#2f416f",
+      "#7488b8"
+    ],
+    "tags": [
+      "학생 글쓰기",
+      "학급 활동"
+    ],
+    "steps": [
+      "교사는 계정을 만들고 학급 이름과 인원을 정하세요.",
+      "대회 양식과 글감을 고른 뒤 학생에게 참가 코드와 개인 입장번호를 알려 주세요.",
+      "학생이 필명으로 쓴 작품을 서로 심사하고, 교사가 확인한 뒤 결과를 공개하세요."
+    ],
+    "studentNote": "‘학생 참가하기’를 누르고 참가 코드와 개인 입장번호를 입력하세요.",
+    "linkAudit": {
+      "result": "checked",
+      "checkedAt": "2026-12-23",
+      "lastSuccessAt": "2026-12-23"
+    }
+  },
+  {
+    "id": "math-bridge",
+    "title": "수다리 · 다섯 세계의 모험",
+    "creator": "엽쌤스쿨",
+    "topics": [
+      "수학"
+    ],
+    "desc": "숫자 타일 다섯 장으로 가로와 세로 규칙을 맞춰 다리를 놓는 수학 퍼즐",
+    "access": "3~6학년 · 웹앱",
+    "note": "인터넷 없이 쓰려면 설정에서 모든 세계와 소리를 미리 저장하세요.",
+    "tip": "‘교사 시연’으로 첫 다리를 함께 풀고 규칙을 말로 설명해 보게 하세요.",
+    "keys": [
+      "수다리",
+      "수학 퍼즐",
+      "덧셈",
+      "뺄셈",
+      "곱셈",
+      "나눗셈",
+      "약수와 배수",
+      "규칙"
+    ],
+    "url": "https://gmlduqzhd123-lab.github.io/Math-Bridge/",
+    "art": "math",
+    "icon": "＋",
+    "palette": [
+      "#b5dcc8",
+      "#2f6650",
+      "#74a78f"
+    ],
+    "tags": [
+      "3~6학년 수학",
+      "학생 개별 활동"
+    ],
+    "steps": [
+      "‘혼자 하기’나 ‘짝과 도전’을 고르세요.",
+      "가로 규칙과 세로 규칙을 읽고 숫자 타일을 빈칸에 놓으세요.",
+      "‘다리 확인’을 눌러 두 규칙이 모두 맞는지 살펴보세요."
+    ],
+    "studentNote": "‘혼자 하기’나 ‘짝과 도전’을 고른 뒤 첫 번째 세계부터 시작하세요.",
+    "linkAudit": {
+      "result": "checked",
+      "checkedAt": "2026-12-23",
+      "lastSuccessAt": "2026-12-23"
+    }
+  },
+  {
+    "id": "moonlight-voyage",
+    "title": "달빛 항로",
+    "creator": "엽쌤스쿨",
+    "topics": [
+      "놀이·생활"
+    ],
+    "desc": "보석을 모아 건물을 짓고 별을 얻는 2~4인 전략 보드게임",
+    "access": "2~4인 · AI와 혼자서도 이용",
+    "note": "공용 기기를 다음 학생에게 넘기기 전에는 수업 기록을 지우세요.",
+    "tip": "‘수업 시작하기’에서 학년과 활동 방식을 고르면 시간에 맞춰 마칠 수 있어요.",
+    "keys": [
+      "보드게임",
+      "전략 게임",
+      "협동",
+      "보석",
+      "하늘 왕국"
+    ],
+    "url": "https://gmlduqzhd123-lab.github.io/Splender/",
+    "art": "",
+    "icon": "☾",
+    "palette": [
+      "#bccbe8",
+      "#2d4270",
+      "#7189b9"
+    ],
+    "tags": [
+      "보드게임",
+      "짝·모둠 활동"
+    ],
+    "steps": [
+      "‘수업 시작하기’에서 학년, 활동 방식, 마칠 때를 고르세요.",
+      "내 차례에 보석을 가져오거나 건물을 지으세요.",
+      "가장 잘한 한 수를 고르고 이유를 나눠 보세요."
+    ],
+    "studentNote": "‘첫 모험 시작’을 누르세요. 처음이면 ‘게임 배우기’부터 해 보세요.",
+    "linkAudit": {
+      "result": "checked",
+      "checkedAt": "2026-12-23",
+      "lastSuccessAt": "2026-12-23"
+    }
+  },
+  {
+    "id": "yeosu-2050",
+    "title": "2050 뒤틀린 여수",
+    "creator": "엽쌤스쿨",
+    "topics": [
+      "놀이·생활",
+      "사회"
+    ],
+    "desc": "2050년 여수에서 사진 단서를 찾아 마지막 배에 오르는 3D 생존 게임",
+    "access": "1인 · 교실 탐험은 전투 없음",
+    "note": "본 게임에는 전투 장면이 있습니다. 수업에서는 전투와 시간제한이 없는 ‘교실 탐험’을 사용하세요.",
+    "tip": "‘교실 탐험’에서 여수의 실제 사진과 상상한 2050년 풍경을 비교하고 근거를 말해 보게 하세요.",
+    "keys": [
+      "여수",
+      "여수 기억 탐험대",
+      "지역",
+      "이순신광장",
+      "진남관",
+      "생존 게임",
+      "3D 게임"
+    ],
+    "url": "https://gmlduqzhd123-lab.github.io/2050ys/",
+    "art": "",
+    "icon": "⚓",
+    "palette": [
+      "#ecc9ab",
+      "#6b4a38",
+      "#b08468"
+    ],
+    "tags": [
+      "여수 지역",
+      "사진 비교"
+    ],
+    "steps": [
+      "수업에서는 ‘교실 탐험’을 열고 살펴볼 장소를 고르세요.",
+      "기록 사진과 2050년 풍경을 비교하며 근거를 찾으세요.",
+      "찾은 근거를 활동지에 적고 친구에게 설명하세요."
+    ],
+    "studentNote": "살펴볼 장소를 확인하고 ‘선택한 장소 탐험’을 누르세요. 활동지에 이름은 쓰지 마세요.",
+    "shortcuts": [
+      {
+        "label": "교실 탐험",
+        "url": "https://gmlduqzhd123-lab.github.io/2050ys/?class=1&sites=ABCDE",
+        "note": "전투와 시간제한 없음",
+        "student": true
+      }
+    ],
+    "linkAudit": {
+      "result": "checked",
+      "checkedAt": "2026-12-23",
+      "lastSuccessAt": "2026-12-23"
+    }
   }
 ];
 const thumbnails = {
@@ -1551,7 +1802,6 @@ const thumbnails = {
   "math-marvel": "./assets/preview-math-marvel.webp",
   "everything-class": "./assets/preview-everything-class.webp",
   "for-teacher": "./assets/preview-for-teacher.webp",
-  "teacher-test": "./assets/preview-teacher-test.webp",
   "nicehelperys": "./assets/preview-nicehelperys.webp",
   "padlet": "./assets/preview-padlet.webp",
   "hwp": "./assets/preview-hwp.webp",
@@ -1565,7 +1815,13 @@ const thumbnails = {
   "life-photo": "./assets/preview-life-photo.webp",
   "acapella-maker": "./assets/preview-acapella-maker.webp",
   "ysschool": "./assets/preview-ysschool.webp",
-  "volleyball": "./assets/preview-volleyball.webp"
+  "volleyball": "./assets/preview-volleyball.webp",
+  "art-gallery": "./assets/preview-art-gallery.webp",
+  "voca": "./assets/preview-voca.webp",
+  "writing-contest": "./assets/preview-writing-contest.webp",
+  "math-bridge": "./assets/preview-math-bridge.webp",
+  "moonlight-voyage": "./assets/preview-moonlight-voyage.webp",
+  "yeosu-2050": "./assets/preview-yeosu-2050.webp"
 };
 // Apps that have a mascot icon at assets/icons/<id>.webp, the whole 186 x 132 drawing on a transparent background.
 const appIcons = new Set([
@@ -1602,7 +1858,6 @@ const appIcons = new Set([
   "shookshok",
   "sweat-expedition",
   "teacher-game",
-  "teacher-test",
   "thinking",
   "tidy-task",
   "tidy-up",
@@ -1636,7 +1891,13 @@ const studentQRs = {
   "escape-class": "./assets/qr-escape-class.png",
   "history": "./assets/qr-history.png",
   "vibe-for-u": "./assets/qr-vibe-for-u.png",
-  "code-cart": "./assets/qr-code-cart.png"
+  "code-cart": "./assets/qr-code-cart.png",
+  "art-gallery": "./assets/qr-art-gallery.png",
+  "voca": "./assets/qr-voca.png",
+  "writing-contest": "./assets/qr-writing-contest.png",
+  "math-bridge": "./assets/qr-math-bridge.png",
+  "moonlight-voyage": "./assets/qr-moonlight-voyage.png",
+  "yeosu-2050": "./assets/qr-yeosu-2050.png"
 };
 const studentFirstScreens = {
   "sweat-expedition": "모둠 비밀번호 입력",
@@ -1647,7 +1908,13 @@ const studentFirstScreens = {
   "escape-class": "새 게임 시작 화면",
   history: "새 탐험 또는 이어하기",
   "vibe-for-u": "뚝딱이 인사 화면",
-  "code-cart": "레이서 선택"
+  "code-cart": "레이서 선택",
+  "art-gallery": "전시 코드 입력",
+  "voca": "학년과 별명 정하기",
+  "writing-contest": "대회 첫 화면",
+  "math-bridge": "놀이 방식 선택",
+  "moonlight-voyage": "게임 첫 화면",
+  "yeosu-2050": "여수 기억 탐험대"
 };
 const studentActivityFirstScreens = {
   "reading-forest": "활동 읽기",
@@ -1664,7 +1931,13 @@ const studentQRInstructions = {
   "escape-class": "모둠당 한 대로 새 게임을 시작하세요.",
   history: "새 탐험을 시작하거나 이어하기 코드를 입력하세요.",
   "vibe-for-u": "처음이면 ‘건너뛰기’를 누른 뒤 ‘학생으로 시작’에서 체험을 시작하세요.",
-  "code-cart": "레이서를 선택하세요."
+  "code-cart": "레이서를 선택하세요.",
+  "art-gallery": "안내받은 전시 코드 숫자 6자리를 입력하세요.",
+  "voca": "학년을 고르고 실명 대신 별명을 정한 뒤 시작하세요.",
+  "writing-contest": "‘학생 참가하기’를 누르고 참가 코드와 개인 입장번호를 입력하세요.",
+  "math-bridge": "‘혼자 하기’나 ‘짝과 도전’을 고르세요.",
+  "moonlight-voyage": "‘첫 모험 시작’을 누르세요.",
+  "yeosu-2050": "장소를 확인하고 ‘선택한 장소 탐험’을 누르세요."
 };
 
 const studentActivityQRInstructions = {
@@ -1720,7 +1993,7 @@ const recommendedApps = ["escape-class", "math-survival", "fire-safety", "histor
 // Apps for lesson preparation, school work and teachers' own free time. Every other app is one to use with students.
 const teacherApps = [
   "math-studio", "lesson-plan", "everything-class", "translation", "shookshok", "class-acave",
-  "tidy-task", "for-teacher", "nicehelperys", "padlet", "hwp", "making-film", "teacher-test",
+  "tidy-task", "for-teacher", "nicehelperys", "padlet", "hwp", "making-film",
   "hand-free-game", "ysk-food", "volleyball", "acapella-maker", "ysschool"
 ];
 
@@ -1997,14 +2270,6 @@ const classroomPlanning = {
       ]
     }
   },
-  "teacher-test": {
-    duration: {
-      label: "모의고사 1회 · 30·40·50·60분 선택",
-      short: "30~60분",
-      source: "https://gmlduqzhd123-lab.github.io/teacher-test/",
-      activities: [30, 40, 50, 60].map(maxMinutes => ({ name: "모의고사 1회", maxMinutes }))
-    }
-  },
   "teacher-game": {
     grade: { label: "초등 5~6학년 · 금융교육 수업안", values: ["5", "6"], source: "https://gmlduqzhd123-lab.github.io/teacher-game/" },
     duration: {
@@ -2082,6 +2347,46 @@ const classroomPlanning = {
       source: "https://gmlduqzhd123-lab.github.io/Acapella/",
       recommended: true,
       activities: [{ name: "파트별 녹음과 발표", maxMinutes: 40 }]
+    }
+  },
+  "art-gallery": {
+    preparation: { label: "전시를 연 뒤 학생에게 전시 코드 숫자 6자리를 알려 주세요.", source: "https://gallery.ssamuniverse.com/guide" },
+    grade: { label: "초등 1~6학년 권장", values: elementaryGrades, source: "https://gallery.ssamuniverse.com/", recommended: true },
+    duration: {
+      label: "전시 둘러보고 감상 나누기 · 40분 권장",
+      short: "40분",
+      source: "https://gallery.ssamuniverse.com/",
+      recommended: true,
+      activities: [{ name: "전시 둘러보고 감상 나누기", maxMinutes: 40 }]
+    }
+  },
+  "yeosu-2050": {
+    grade: { label: "교실 탐험 · 초등 3~6학년 권장", values: ["3", "4", "5", "6"], source: "https://gmlduqzhd123-lab.github.io/2050ys/?class=1&sites=ABCDE", recommended: true },
+    duration: {
+      label: "교실 탐험 · 40분 권장",
+      short: "40분",
+      source: "https://gmlduqzhd123-lab.github.io/2050ys/?class=1&sites=ABCDE",
+      recommended: true,
+      activities: [{ name: "교실 탐험", maxMinutes: 40 }]
+    }
+  },
+  "voca": {
+    grade: { label: "초등 3~6학년 · 학년 선택", values: ["3", "4", "5", "6"], source: "https://voca.ssamuniverse.com/classroom/" }
+  },
+  "writing-contest": {
+    preparation: { label: "교사 계정으로 학급과 대회를 만들고 학생에게 참가 코드와 개인 입장번호를 알려 주세요.", source: "https://writing-contest-ys.vercel.app/" },
+    grade: { label: "초등 3~6학년", values: ["3", "4", "5", "6"], source: "https://gmlduqzhd123-lab.github.io/YScode/" }
+  },
+  "math-bridge": {
+    grade: { label: "초등 3~6학년", values: ["3", "4", "5", "6"], source: "https://gmlduqzhd123-lab.github.io/Math-Bridge/" }
+  },
+  "moonlight-voyage": {
+    grade: { label: "초등 1~6학년 · 학년군 선택", values: elementaryGrades, source: "https://gmlduqzhd123-lab.github.io/Splender/" },
+    duration: {
+      label: "40분 수업 예시",
+      short: "40분",
+      source: "https://gmlduqzhd123-lab.github.io/Splender/",
+      activities: [{ name: "40분 수업 예시", maxMinutes: 40 }]
     }
   }
 };
@@ -2162,6 +2467,11 @@ const usageConditions = [
       "history": "새 탐험은 가입 없이 시작",
       "code-cart": "가입 없이 시작",
       "fire-safety": "가입 없이 시작",
+      "art-gallery": "학생은 전시 코드로 가입 없이 관람",
+      "voca": "가입 없이 시작 · 별명 사용",
+      "math-bridge": "가입 없이 시작",
+      "moonlight-voyage": "가입 없이 시작",
+      "yeosu-2050": "가입 없이 시작",
       "shookshok": "PC 설치 후 가입 없이 사용"
     }
   },
@@ -2172,6 +2482,8 @@ const usageConditions = [
       "sweat-expedition": "모둠 비밀번호 필요",
       "reading-forest": "학급 활동 시 교사 로그인과 학생 계정 준비",
       "rollin-thunder": "교사 로그인",
+      "art-gallery": "교사가 Google로 로그인해 전시 만들기",
+      "writing-contest": "교사 계정과 학생 참가 코드 준비",
       "shookshok": "수업 전에 교사 PC에 설치"
     }
   },
@@ -2187,7 +2499,7 @@ const relatedTopicKeywords = {
   국어: ["받아쓰기", "맞춤법", "글쓰기", "독후감", "일기"],
   체육: ["준비운동", "스트레칭", "피구", "축구", "농구", "발야구", "운동회"],
   음악: ["리코더", "동요", "합주"],
-  미술: ["그리기", "색칠"],
+  미술: ["그리기", "색칠", "작품 감상"],
   사회: ["역사", "유물", "문화재", "한국사", "임진왜란"],
   "실과·안전": ["실과", "안전교육", "대피 훈련", "지진"],
   "학급 운영": ["학급회의", "모둠 편성", "1인 1역", "친구 관계"],

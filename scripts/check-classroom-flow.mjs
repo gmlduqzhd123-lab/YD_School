@@ -201,7 +201,7 @@ try {
   await searchPage.keyboard.press("Tab");
   assert.ok(await searchPage.locator("#empty-actions button:focus").isVisible());
   await searchField.fill("사진");
-  assert.deepEqual(await searchPage.locator("#cards h3").allInnerTexts(), ["상상네컷"], "A match must not join two separate words");
+  assert.deepEqual(await searchPage.locator("#cards h3").allInnerTexts(), ["2050 뒤틀린 여수", "상상네컷"], "A match must not join two separate words");
   await searchField.fill("퀴즈");
   assert.equal(await searchPage.locator("#cards h3").first().innerText(), "빙고 땅따먹기 퀴즈", "App title matches come first");
   const foundTitles = () => searchPage.locator("#cards h3").allInnerTexts();
@@ -252,7 +252,7 @@ try {
   assert.ok(await searchPage.locator("#cards .card-facts").first().isVisible(), "PC cards show the grade and time");
   await searchField.fill("6학년 수학");
   const sixthGradeMaths = await foundTitles();
-  assert.ok(sixthGradeMaths.length > 1 && sixthGradeMaths.every(title => ["수학 마블", "수학공작소", "매쓰 서바이벌", "생각의 갈림길 AI", "조준! 각도왕"].includes(title)));
+  assert.ok(sixthGradeMaths.length > 1 && sixthGradeMaths.every(title => ["수학 마블", "수학공작소", "매쓰 서바이벌", "생각의 갈림길 AI", "수다리 · 다섯 세계의 모험", "조준! 각도왕"].includes(title)));
   await searchField.fill("4시 40분");
   assert.deepEqual(await foundTitles(), ["4시 40분의 용사"], "A clock time is not a lesson length");
   for (const text of ["도덕", "인성", "학교폭력", "친구 관계"]) {
@@ -374,7 +374,7 @@ try {
       const cropped = image.naturalWidth !== 186 || image.naturalHeight !== 132 || getComputedStyle(image).objectFit !== "contain" || getComputedStyle(image).borderRadius !== "0px";
       return { title: title.textContent, alt: image.alt, problem: cropped || overlaps || title.scrollWidth > title.clientWidth + 1 };
     })));
-    assert.ok(icons.length >= 44 && icons.some(icon => icon.title === "교실 탈출 · 사라진 우정 열쇠"), "Apps with a mascot show it beside the title");
+    assert.ok(icons.length === await searchPage.evaluate(() => appIcons.size) && icons.some(icon => icon.title === "교실 탈출 · 사라진 우정 열쇠"), "Apps with a mascot show it beside the title");
     assert.deepEqual(icons.filter(icon => icon.problem || icon.alt), [], `Mascot icons show the whole drawing and leave the title readable at ${width}px`);
   }
   const cardFacts = title => searchPage.locator("#cards .card").filter({ has: searchPage.getByRole("heading", { name: title, exact: true }) }).locator(".card-facts li:visible").allInnerTexts();

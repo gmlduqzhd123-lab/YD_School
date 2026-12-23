@@ -19,7 +19,13 @@ const studentScreens = {
   "reading-forest": ["내 교실로 들어가기"],
   history: ["새 탐험가로 시작하기", "이어하기 코드로 계속하기"],
   "vibe-for-u": ["나는 뚝딱이예요", "좋아요!"],
-  "code-cart": ["내 레이서 고르기", "출발하기"]
+  "code-cart": ["내 레이서 고르기", "출발하기"],
+  "art-gallery": ["전시 코드 숫자 6자리", "전시관 입장하기"],
+  voca: ["실명은 적지 말고", "새로 시작"],
+  "writing-contest": ["학생 참가하기", "참가 코드로 작가실에 입장해요."],
+  "math-bridge": ["혼자 하기", "짝과 도전"],
+  "moonlight-voyage": ["첫 모험 시작", "게임 배우기"],
+  "yeosu-2050": ["여수 기억 탐험대", "선택한 장소 탐험"]
 };
 const activityScreens = {
   "sweat-expedition": ["오늘 수업 · 한 번에 진행"],

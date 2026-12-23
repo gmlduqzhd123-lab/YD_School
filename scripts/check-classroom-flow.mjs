@@ -369,7 +369,7 @@ try {
       const overlaps = [...range.getClientRects()].some(line => line.left < box.right && line.top < box.bottom - 2 && line.bottom > box.top + 2);
       return { title: title.textContent, alt: image.alt, problem: overlaps || title.scrollWidth > title.clientWidth + 1 };
     })));
-    assert.ok(icons.length >= 10 && icons.some(icon => icon.title === "교실 탈출 · 사라진 우정 열쇠"), "Apps with a mascot show it beside the title");
+    assert.ok(icons.length >= 30 && icons.some(icon => icon.title === "교실 탈출 · 사라진 우정 열쇠"), "Apps with a mascot show it beside the title");
     assert.deepEqual(icons.filter(icon => icon.problem || icon.alt), [], `Mascot icons leave the whole title readable at ${width}px`);
   }
   const cardFacts = title => searchPage.locator("#cards .card").filter({ has: searchPage.getByRole("heading", { name: title, exact: true }) }).locator(".card-facts li:visible").allInnerTexts();

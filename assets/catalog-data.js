@@ -1570,15 +1570,35 @@ const thumbnails = {
 // Apps that have a mascot icon at assets/icons/<id>.webp, 96px square on a transparent background.
 const appIcons = new Set([
   "acapella",
+  "asian-game",
+  "bingo",
+  "code-cart",
+  "cooking",
+  "destiny",
   "escape-class",
+  "fire-safety",
+  "halloween",
+  "hand-free-game",
   "heart-connecting",
   "history",
   "life-photo",
+  "math-marvel",
   "math-studio",
+  "math-survival",
+  "odyssey-run",
+  "old-game",
   "reading-forest",
+  "rollin-thunder",
+  "runrun",
+  "sweat-expedition",
+  "teacher-game",
+  "thinking",
   "tidy-task",
+  "tidy-up",
   "vibe-for-u",
-  "volleyball"
+  "volleyball",
+  "worms",
+  "writing-room"
 ]);
 
 const desktopPreviewRevisions = {

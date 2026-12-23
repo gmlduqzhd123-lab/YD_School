@@ -2,7 +2,8 @@
   "name": "yd-school",
   "private": true,
   "scripts": {
-    "audit:catalog": "node scripts/audit-catalog.mjs",
+    "build:search": "node scripts/build-search-files.mjs",
+    "audit:catalog": "node scripts/build-search-files.mjs --check && node scripts/audit-catalog.mjs",
     "check:classroom": "node scripts/check-classroom-flow.mjs"
   },
   "devDependencies": {

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#fbf7ef">
+<meta name="theme-color" content="#c5391b">
 <title>엽떡스쿨 — 수업에 바로 쓰는 바이브코딩 앱</title>
 <meta name="description" content="엽쌤스쿨과 찰떡쌤이 만든 수업, 학급 운영, 교사 업무용 바이브코딩 앱 모음">
 <meta property="og:type" content="website">
@@ -17,12 +17,12 @@
 <link rel="icon" href="./icons/favicon-32.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="엽떡스쿨">
-<link rel="stylesheet" href="./assets/styles.css?v=75">
+<link rel="stylesheet" href="./assets/styles.css?v=76">
 <script defer src="./ys-install.js?v=2"></script>
 <script defer src="./ys-qr.js?v=2"></script>
 <script defer src="./assets/catalog-data.js?v=31"></script>
 <script defer src="./assets/lesson-session.js?v=9"></script>
-<script defer src="./assets/catalog.js?v=68"></script>
+<script defer src="./assets/catalog.js?v=69"></script>
 </head>
 <body>
 <a class="skip" href="#catalog">앱 검색으로 건너뛰기</a>
@@ -43,18 +43,18 @@
     </nav>
   </div>
 </header>
-<main class="wrap">
+<main>
   <section class="hero" aria-labelledby="hero-title">
-    <div class="hero-copy">
-      <p class="partners">엽쌤스쿨 × 찰떡쌤</p>
-      <h1 id="hero-title">엽떡스쿨</h1>
+    <div class="wrap">
+      <p class="partners"><b>엽쌤스쿨</b> × <b>찰떡쌤</b></p>
+      <h1 id="hero-title" aria-label="엽떡스쿨"><i>엽</i><i>떡</i><i>스</i><i>쿨</i></h1>
       <p class="intro">수업과 학급 운영에 쓰는 바이브코딩 앱 모음</p>
+      <figure class="hero-visual" aria-hidden="true">
+        <img alt="" width="480" height="314" fetchpriority="high" src="./assets/hero.webp?v=3">
+      </figure>
     </div>
-    <figure class="hero-visual" aria-hidden="true">
-      <img alt="" width="1152" height="768" fetchpriority="high" src="./assets/hero.webp?v=2">
-    </figure>
   </section>
-  <section class="catalog" id="catalog" aria-labelledby="catalog-title">
+  <section class="catalog wrap" id="catalog" aria-labelledby="catalog-title">
     <div class="catalog-head">
       <div class="catalog-title-row">
         <h2 id="catalog-title">앱 찾아보기</h2>
@@ -85,7 +85,7 @@
     </section>
     <script>if (/[?&](q|creator|topic|grade|duration|launch|student|account-free|teacher-setup|group-device)=[^&]/.test(location.search)) document.querySelector(".catalog").classList.add("is-filtering");</script>
     <section class="recommended-apps" aria-labelledby="recommended-title">
-      <h3 id="recommended-title">지금 추천</h3>
+      <h3 id="recommended-title"><span aria-hidden="true">🔥</span> 지금 추천</h3>
       <ul id="recommended-list"></ul>
     </section>
     <div class="filters">

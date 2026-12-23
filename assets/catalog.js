@@ -3813,6 +3813,15 @@ function renderRecommendedApps(list, shown) {
     button.setAttribute("aria-haspopup", "dialog");
     title.textContent = app.title.split(" · ")[0];
     info.textContent = planningSummary(app).join(" · ");
+    if (appIcons.has(app.id)) {
+      const icon = document.createElement("img");
+      icon.addEventListener("error", () => icon.remove());
+      icon.alt = "";
+      icon.width = 186;
+      icon.height = 132;
+      icon.src = `./assets/icons/${app.id}.webp?v=2`;
+      button.append(icon);
+    }
     button.append(title, " ", info);
     button.addEventListener("click", () => openCatalogAppDetail(app, undefined, button));
     item.append(button);

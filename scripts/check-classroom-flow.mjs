@@ -339,6 +339,17 @@ try {
   assert.ok(await listTop() - topBefore <= 100, "Saving apps moves the list by one row");
   assert.ok(await searchPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   for (const index of [0, 1, 2]) await searchPage.locator("#cards .card-favorite").nth(index).click();
+  for (const width of [320, 384]) {
+    await searchPage.setViewportSize({ width, height: 693 });
+    assert.ok(await searchPage.locator("#cards .tteok").evaluateAll(links => links.every(link => {
+      const range = document.createRange();
+      range.selectNodeContents(link);
+      const label = range.getBoundingClientRect();
+      const box = link.getBoundingClientRect();
+      const cutEnd = parseFloat(getComputedStyle(link).getPropertyValue("--end")) * 2 + 4;
+      return label.left >= box.left + cutEnd && label.right <= box.right && (link.textContent !== "앱 열기" || label.height < 30);
+    })), "The open label fits on the rice cake beside its white end");
+  }
   const cardFacts = title => searchPage.locator("#cards .card").filter({ has: searchPage.getByRole("heading", { name: title, exact: true }) }).locator(".card-facts li:visible").allInnerTexts();
   assert.deepEqual(await cardFacts("화재 탈출 넘버원"), ["1~6학년", "3분 또는 40분", "가로 화면"]);
   assert.deepEqual(await cardFacts("쌤유 글방"), ["3~6학년", "40분 권장"]);

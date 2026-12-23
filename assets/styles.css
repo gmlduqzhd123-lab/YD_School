@@ -155,6 +155,28 @@ h2 { margin: 0; font-size: clamp(1.3rem, 2.7vw, 1.8rem); line-height: 1.2; lette
 .card-actions > :is(.primary, .secondary) { padding-inline: .25rem; text-align: center; }
 .primary { background: var(--brick); color: #fffaf0; border-color: var(--brick); }
 .primary:hover { background: var(--brick-dark); border-color: var(--brick-dark); }
+/* The open-app button is a tteokbokki rice cake: a sauced tube with a white cut end, sesame and green onion.
+   The label starts after the cut end and the sauce behind it stays dark enough to read on. */
+.tteok {
+  --end: 7px; --sauce-light: #c93a1c; --sauce: #bf3116; --sauce-deep: #9c220f;
+  border: 0; border-radius: 12px / 50%; padding-inline: calc(var(--end) * 2 + 8px) 10px; color: #fffaf0;
+  background:
+    radial-gradient(var(--end) 37% at calc(var(--end) + 4px) 50%, #fffdf6 0 58%, #fdebd2 86%, #f6b98d 97%, transparent),
+    radial-gradient(2.2px 1.3px at 36% 17%, #ffe7b0 92%, transparent),
+    radial-gradient(2.2px 1.3px at 60% 87%, #ffe7b0 92%, transparent),
+    radial-gradient(2.2px 1.3px at 82% 18%, #ffe7b0 92%, transparent),
+    radial-gradient(4px 3px at calc(100% - 13px) 81%, transparent 34%, #d8efa6 40% 62%, #5f9a3a 70% 94%, transparent),
+    radial-gradient(34% 5% at 58% 10%, #ffffffa6 20%, transparent),
+    linear-gradient(#ea6a3c, var(--sauce-light) 26%, var(--sauce) 66%, var(--sauce-deep));
+  box-shadow: inset 0 0 0 1px #8f1f0e, 0 2px 0 #8f1f0e40;
+}
+.card-actions > .tteok, #cards[data-view="list"] .card-actions > .tteok { padding-inline: calc(var(--end) * 2 + 7px) 7px; }
+.tteok:hover { --sauce-light: #b03014; --sauce: #a5270f; --sauce-deep: #83190a; }
+@media (prefers-reduced-motion: no-preference) {
+  .tteok { transition: transform .12s; }
+  .tteok:active { transform: scale(1.03, .9); }
+}
+@media (forced-colors: active) { .tteok { border: 1px solid; background: none; } }
 .secondary { background: var(--paper); border-color: #e0d3c7; color: var(--ink); }
 .secondary:hover { background: #f6ede1; }
 .segmented-control { display: inline-flex; width: fit-content; max-width: 100%; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: #f4ecdf; }
@@ -373,6 +395,8 @@ body:has(dialog[open]) { overflow: hidden; }
   /* Slimmer buttons that keep a 44px tap height. */
   .card-actions > :is(.primary, .secondary), .card .card-favorite { position: relative; min-height: 36px; }
   .card-actions > :is(.primary, .secondary) { padding-block: .3rem; font-size: .84rem; }
+  .tteok { --end: 5px; }
+  .card-actions > .tteok { padding-inline: calc(var(--end) * 2 + 6px) 5px; }
   .card-actions > :is(.primary, .secondary)::after, .card-favorite::after { content: ""; position: absolute; inset: -6px 0; }
   /* Two cards a row, or one when text is enlarged. Search results that list activities keep the full width. */
   #cards:not(:has(.activity-matches:not([hidden]))) { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8.25rem, calc(50% - 5px))), 1fr)); gap: 10px; }

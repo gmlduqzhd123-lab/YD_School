@@ -227,6 +227,20 @@ try {
   assert.ok(studentTitles.length && teacherTitles.length);
   assert.deepEqual(allTitles, [...studentTitles, ...teacherTitles], "Every app is in one group, and apps for students come first");
   assert.ok(await searchPage.evaluate(() => teacherApps.length === new Set(teacherApps).size && teacherApps.every(id => byId.has(id))));
+  assert.ok(await searchPage.evaluate(() => newApps.ids.every(id => byId.has(id) && !teacherAppIds.has(id))));
+  const lastNewDay = Date.parse(await searchPage.evaluate(() => `${newApps.until}T23:59:00+09:00`));
+  for (const [time, isNew] of [[lastNewDay, true], [lastNewDay + 120000, false]]) {
+    const datedContext = await newContext();
+    const datedPage = await datedContext.newPage();
+    await datedPage.clock.setFixedTime(new Date(time));
+    await datedPage.goto(searchPage.url().split("?")[0], { waitUntil: "domcontentloaded" });
+    await datedPage.locator("#cards .card").first().waitFor();
+    const expected = await datedPage.evaluate(isNew => [...recommendedApps, ...(isNew ? newApps.ids : [])].map(id => byId.get(id).title), isNew);
+    const shown = await datedPage.locator("#cards h3").allInnerTexts();
+    assert.deepEqual(shown.slice(0, expected.length), expected, "Recommended apps come first, then new apps");
+    assert.equal(await datedPage.locator("#cards .card-new").count(), isNew ? await datedPage.evaluate(() => newApps.ids.length) : 0, "The new label ends on its date");
+    await datedContext.close();
+  }
   assert.equal(await searchPage.locator("#active-filters, #reset").evaluateAll(items => items.every(item => item.hidden)), true);
   await searchPage.reload({ waitUntil: "domcontentloaded" });
   assert.equal(await audienceFilter.locator('[aria-pressed="true"]').innerText(), `선생님용 ${teacherTitles.length}`);
@@ -234,6 +248,10 @@ try {
   await searchPage.getByRole("button", { name: "선생님용 조건 해제 (앱 1개)", exact: true }).click();
   assert.deepEqual(await foundTitles(), ["빙고 땅따먹기 퀴즈"]);
   await audienceFilter.locator('[aria-pressed="true"]').filter({ hasText: "전체" }).waitFor();
+  await searchField.fill("");
+  await searchField.fill("단원 복습");
+  const reviewTitles = await foundTitles();
+  assert.ok(["쌤유니버스 보카", "수다리 · 다섯 세계의 모험"].every(title => reviewTitles.includes(title)), "A lesson situation finds the new apps");
   await searchField.fill("");
   const usageToggle = searchPage.getByRole("button", { name: /^이용 조건/ });
   const groupDevice = searchPage.getByRole("button", { name: "모둠당 기기 한 대", exact: true });

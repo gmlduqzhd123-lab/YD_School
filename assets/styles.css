@@ -139,6 +139,7 @@ h2 { margin: 0; font-size: clamp(1.3rem, 2.7vw, 1.8rem); line-height: 1.2; lette
 }
 .card-facts { grid-area: 2 / 1; display: flex; flex-wrap: wrap; gap: 2px .4rem; margin: 0; padding: 0; list-style: none; color: #6c5144; font-size: .81rem; font-weight: 700; line-height: 1.4; }
 .card-facts .card-audience { padding: 0 .4rem; border-radius: 5px; background: #f6ded3; color: var(--brick-dark); }
+.card-facts .card-new { padding: 0 .4rem; border-radius: 5px; background: var(--brick-dark); color: #fff; }
 .card-facts .card-screen { padding: 0 .4rem; border: 1px solid #d9bfa8; border-radius: 5px; background: #f6eee2; }
 .card-list-meta, #catalog-view-options { display: none; }
 .secondary.star { flex: none; width: 44px; padding: 0; font-size: 1.2rem; line-height: 1; }

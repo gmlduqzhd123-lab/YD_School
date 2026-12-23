@@ -346,16 +346,18 @@ try {
       range.selectNodeContents(link);
       const label = range.getBoundingClientRect();
       const box = link.getBoundingClientRect();
-      const cutEnd = parseFloat(getComputedStyle(link).getPropertyValue("--end")) * 2 + 4;
-      return label.left >= box.left + cutEnd && label.right <= box.right && (link.textContent !== "앱 열기" || label.height < 30);
-    })), "The open label fits on the rice cake beside its white end");
+      const side = parseFloat(getComputedStyle(link).borderInlineStartWidth);
+      return getComputedStyle(link).borderImageSource.startsWith("url(") && label.left >= box.left + side && label.right <= box.right - side
+        && (link.textContent !== "앱 열기" || label.height < 30);
+    })), "The open label fits on the rice cake");
     assert.ok(await searchPage.locator("#cards .card-detail").evaluateAll(buttons => buttons.every(button => {
       const range = document.createRange();
       range.selectNodeContents(button);
       const label = range.getBoundingClientRect();
       const box = button.getBoundingClientRect();
-      return label.left >= box.left + parseFloat(getComputedStyle(button).borderInlineStartWidth) && label.right <= box.right && box.height >= 36;
-    })), "The plain rice cakes keep their label clear of the cut end");
+      const side = parseFloat(getComputedStyle(button).borderInlineStartWidth);
+      return label.left >= box.left + side && label.right <= box.right - side && box.height >= 36;
+    })), "The plain rice cakes keep their label clear of the rounded ends");
   }
   for (const [width, height] of [[1366, 768], [1000, 768], [384, 693]]) {
     await searchPage.setViewportSize({ width, height });

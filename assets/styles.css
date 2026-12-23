@@ -168,38 +168,32 @@ h2 { margin: 0; font-size: clamp(1.3rem, 2.7vw, 1.8rem); line-height: 1.2; lette
 .secondary { background: var(--paper); border-color: #e0d3c7; color: var(--ink); }
 .secondary:is(.star:not([aria-pressed="true"]), .card-preview, .detail-preview, .scroll-tools > *):hover { background: #f6ede1; }
 .primary { color: #fffaf0; }
-/* Buttons are rice cakes: a tube with a white cut end. .secondary is plain, .primary wears tteokbokki sauce,
-   and .tteok, the open-app button, adds sesame and green onion. .student-link is a green mugwort cake.
-   Buttons that hold a picture or one symbol are not tubes.
-   A transparent start border keeps the label clear of the cut end whatever the padding is. */
+/* Buttons are soft rice cakes with a slight waist, drawn like the mascots. .secondary is plain, .primary wears
+   tteokbokki sauce, and .tteok, the open-app button, adds sesame and green onion. .student-link is a green mugwort cake.
+   A deep waist looks pinched on a short button, so only the card buttons (--cake-waist, --cake-tteokbokki) have one.
+   Buttons that hold a picture or one symbol are not cakes.
+   Each --cake is one 100 x 44 drawing: its ends, gloss and toppings keep their shape and only the middle stretches with the label.
+   The flat --body colour sits hidden behind the label in case a drawing does not load. */
+:root {
+  --cake-rice: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='44'%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%23fffaf0'/%3E%3Cstop offset='.34' stop-color='%23fbeed8'/%3E%3Cstop offset='.7' stop-color='%23fbeed8'/%3E%3Cstop offset='1' stop-color='%23efd6b3'/%3E%3C/linearGradient%3E%3Cpath d='M20 1C34 1 38 1.5 50 1.5S68 1 80 1C93 1 99 9 99 20.5S92.5 42 79 42C67 42 63 41.5 50 41.5S33 42 20.5 42C7 42 1 34 1 22.5S6.5 1 20 1Z' transform='translate(0 1)' fill='%23b07a50' opacity='.35'/%3E%3Cpath d='M20 1C34 1 38 1.5 50 1.5S68 1 80 1C93 1 99 9 99 20.5S92.5 42 79 42C67 42 63 41.5 50 41.5S33 42 20.5 42C7 42 1 34 1 22.5S6.5 1 20 1Z' fill='url(%23g)' stroke='%23b07a50' stroke-width='1.6'/%3E%3Cpath d='M14 9.5Q20 6.6 38 7.4' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' opacity='.9'/%3E%3Cellipse cx='89' cy='10.5' rx='3.6' ry='1.8' transform='rotate(28 89 10.5)' fill='%23fff' opacity='.9'/%3E%3C/svg%3E");
+  --cake-pressed: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='44'%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%23fdeee2'/%3E%3Cstop offset='.34' stop-color='%23f9dfcd'/%3E%3Cstop offset='.7' stop-color='%23f9dfcd'/%3E%3Cstop offset='1' stop-color='%23f0c6ae'/%3E%3C/linearGradient%3E%3Cpath d='M20 1C34 1 38 1.5 50 1.5S68 1 80 1C93 1 99 9 99 20.5S92.5 42 79 42C67 42 63 41.5 50 41.5S33 42 20.5 42C7 42 1 34 1 22.5S6.5 1 20 1Z' transform='translate(0 1)' fill='%23a4503c' opacity='.35'/%3E%3Cpath d='M20 1C34 1 38 1.5 50 1.5S68 1 80 1C93 1 99 9 99 20.5S92.5 42 79 42C67 42 63 41.5 50 41.5S33 42 20.5 42C7 42 1 34 1 22.5S6.5 1 20 1Z' fill='url(%23g)' stroke='%23a4503c' stroke-width='1.6'/%3E%3Cpath d='M14 9.5Q20 6.6 38 7.4' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' opacity='.9'/%3E%3Cellipse cx='89' cy='10.5' rx='3.6' ry='1.8' transform='rotate(28 89 10.5)' fill='%23fff' opacity='.9'/%3E%3C/svg%3E");
+  --cake-mugwort: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='44'%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%23f4faf0'/%3E%3Cstop offset='.34' stop-color='%23dfeedb'/%3E%3Cstop offset='.7' stop-color='%23dfeedb'/%3E%3Cstop offset='1' stop-color='%23bfd9ba'/%3E%3C/linearGradient%3E%3Cpath d='M20 1C34 1 38 1.5 50 1.5S68 1 80 1C93 1 99 9 99 20.5S92.5 42 79 42C67 42 63 41.5 50 41.5S33 42 20.5 42C7 42 1 34 1 22.5S6.5 1 20 1Z' transform='translate(0 1)' fill='%236f9670' opacity='.35'/%3E%3Cpath d='M20 1C34 1 38 1.5 50 1.5S68 1 80 1C93 1 99 9 99 20.5S92.5 42 79 42C67 42 63 41.5 50 41.5S33 42 20.5 42C7 42 1 34 1 22.5S6.5 1 20 1Z' fill='url(%23g)' stroke='%236f9670' stroke-width='1.6'/%3E%3Cpath d='M14 9.5Q20 6.6 38 7.4' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' opacity='.9'/%3E%3Cellipse cx='89' cy='10.5' rx='3.6' ry='1.8' transform='rotate(28 89 10.5)' fill='%23fff' opacity='.9'/%3E%3C/svg%3E");
+  --cake-sauce: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='44'%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%23e9683c'/%3E%3Cstop offset='.34' stop-color='%23c4351a'/%3E%3Cstop offset='.7' stop-color='%23c4351a'/%3E%3Cstop offset='1' stop-color='%23a22610'/%3E%3C/linearGradient%3E%3Cpath d='M20 1C34 1 38 1.5 50 1.5S68 1 80 1C93 1 99 9 99 20.5S92.5 42 79 42C67 42 63 41.5 50 41.5S33 42 20.5 42C7 42 1 34 1 22.5S6.5 1 20 1Z' transform='translate(0 1)' fill='%237d1f0f' opacity='.35'/%3E%3Cpath d='M20 1C34 1 38 1.5 50 1.5S68 1 80 1C93 1 99 9 99 20.5S92.5 42 79 42C67 42 63 41.5 50 41.5S33 42 20.5 42C7 42 1 34 1 22.5S6.5 1 20 1Z' fill='url(%23g)' stroke='%237d1f0f' stroke-width='1.6'/%3E%3Cpath d='M14 9.5Q20 6.6 38 7.4' fill='none' stroke='%23ffb596' stroke-width='3.2' stroke-linecap='round' opacity='.9'/%3E%3Cellipse cx='89' cy='10.5' rx='3.6' ry='1.8' transform='rotate(28 89 10.5)' fill='%23ffb596' opacity='.9'/%3E%3C/svg%3E");
+  --cake-waist: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='44'%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%23fffaf0'/%3E%3Cstop offset='.34' stop-color='%23fbeed8'/%3E%3Cstop offset='.7' stop-color='%23fbeed8'/%3E%3Cstop offset='1' stop-color='%23efd6b3'/%3E%3C/linearGradient%3E%3Cpath d='M20 1C34 1 38 2.5 50 2.5S68 1 80 1C93 1 99 9 99 20.5S92.5 42 79 42C67 42 63 40.5 50 40.5S33 42 20.5 42C7 42 1 34 1 22.5S6.5 1 20 1Z' transform='translate(0 1)' fill='%23b07a50' opacity='.35'/%3E%3Cpath d='M20 1C34 1 38 2.5 50 2.5S68 1 80 1C93 1 99 9 99 20.5S92.5 42 79 42C67 42 63 40.5 50 40.5S33 42 20.5 42C7 42 1 34 1 22.5S6.5 1 20 1Z' fill='url(%23g)' stroke='%23b07a50' stroke-width='1.6'/%3E%3Cpath d='M14 9.5Q20 6.6 38 7.4' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' opacity='.9'/%3E%3Cellipse cx='89' cy='10.5' rx='3.6' ry='1.8' transform='rotate(28 89 10.5)' fill='%23fff' opacity='.9'/%3E%3C/svg%3E");
+  --cake-tteokbokki: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='44'%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%23e9683c'/%3E%3Cstop offset='.34' stop-color='%23c4351a'/%3E%3Cstop offset='.7' stop-color='%23c4351a'/%3E%3Cstop offset='1' stop-color='%23a22610'/%3E%3C/linearGradient%3E%3Cpath d='M20 1C34 1 38 2.5 50 2.5S68 1 80 1C93 1 99 9 99 20.5S92.5 42 79 42C67 42 63 40.5 50 40.5S33 42 20.5 42C7 42 1 34 1 22.5S6.5 1 20 1Z' transform='translate(0 1)' fill='%237d1f0f' opacity='.35'/%3E%3Cpath d='M20 1C34 1 38 2.5 50 2.5S68 1 80 1C93 1 99 9 99 20.5S92.5 42 79 42C67 42 63 40.5 50 40.5S33 42 20.5 42C7 42 1 34 1 22.5S6.5 1 20 1Z' fill='url(%23g)' stroke='%237d1f0f' stroke-width='1.6'/%3E%3Cpath d='M14 9.5Q20 6.6 38 7.4' fill='none' stroke='%23ffb596' stroke-width='3.2' stroke-linecap='round' opacity='.9'/%3E%3Cellipse cx='89' cy='10.5' rx='3.6' ry='1.8' transform='rotate(28 89 10.5)' fill='%23ffb596' opacity='.9'/%3E%3Cg fill='%23ffe9bd' stroke='%23c98a45' stroke-width='.5'%3E%3Cellipse cx='17' cy='37' rx='2.4' ry='1.4' transform='rotate(24 17 37)'/%3E%3Cellipse cx='81' cy='6.5' rx='2.4' ry='1.4' transform='rotate(-20 81 6.5)'/%3E%3C/g%3E%3Cg transform='rotate(-12 84 36)'%3E%3Cellipse cx='84' cy='36' rx='4.6' ry='3.3' fill='%236fae3f' stroke='%233f7a26' stroke-width='.7'/%3E%3Cellipse cx='84' cy='36' rx='2.4' ry='1.6' fill='%23e9f6cf'/%3E%3C/g%3E%3C/svg%3E");
+}
 :is(.primary, .secondary, .student-link):where(:not(.star, .card-preview, .detail-preview, .scroll-tools > *)) {
-  --end: 6px; --lead: calc(var(--end) * 2 + 5px);
-  --light: #fffefa; --body: #fbf3e6; --deep: #f0dfca; --edge: #dac6b1; --rim: #dcc5ad;
-  padding-inline-start: .3rem; border: 0; border-inline-start: var(--lead) solid transparent; border-radius: 12px / 50%;
-  background:
-    radial-gradient(var(--end) 37% at calc(var(--end) + 4px) 50%, #fffefa 0 62%, var(--rim) 90% 97%, transparent) border-box,
-    var(--topping, linear-gradient(#0000, #0000)),
-    radial-gradient(34% 5% at 58% 10%, #ffffffa6 20%, transparent) border-box,
-    linear-gradient(var(--light), var(--body) 30% 62%, var(--deep)) border-box;
-  box-shadow: 0 0 0 1px var(--edge), 0 2px 0 1px color-mix(in srgb, var(--edge) 40%, transparent);
+  --side: 8px; --cake: var(--cake-rice); --body: #fbeed8;
+  padding-inline: .54rem; border: solid transparent; border-width: 0 var(--side); border-radius: 18px / 50%;
+  border-image: var(--cake) 12 22 fill / 12px 20px; background: var(--body) content-box;
 }
-.secondary:hover { --body: #f6e9d7; --deep: #e9d3b8; }
-.secondary[aria-pressed="true"]:not(.star) { --light: #fdeee2; --body: #f9dfcd; --deep: #f0c6ae; --edge: #ac5946; color: var(--brick-dark); }
-.student-link { --light: #f6fbf3; --body: #dfeedb; --deep: #c3dbbf; --edge: #8fae94; --rim: #a9c6a8; }
-.student-link:hover { --body: #d2e6cd; --deep: #b3d0ae; }
-/* The sauce behind the label stays dark enough to read on. */
-.primary { --light: #ea6a3c; --body: #c4351a; --deep: #9c220f; --edge: #8f1f0e; --rim: #f6b98d; }
-.primary:hover { --body: #aa2b11; --deep: #83190a; }
-.tteok {
-  --end: 7px;
-  --topping:
-    radial-gradient(2.2px 1.3px at 36% 17%, #ffe7b0 92%, transparent) border-box,
-    radial-gradient(2.2px 1.3px at 60% 87%, #ffe7b0 92%, transparent) border-box,
-    radial-gradient(2.2px 1.3px at 82% 18%, #ffe7b0 92%, transparent) border-box,
-    radial-gradient(4px 3px at calc(100% - 13px) 81%, transparent 34%, #d8efa6 40% 62%, #5f9a3a 70% 94%, transparent) border-box;
-}
-.card-actions > :is(.primary, .secondary) { padding-inline: .15rem .3rem; text-align: center; }
-.search .search-submit { box-shadow: 0 0 0 1px var(--edge); }
+.secondary[aria-pressed="true"]:not(.star) { --cake: var(--cake-pressed); --body: #f9dfcd; color: var(--brick-dark); }
+.student-link { --cake: var(--cake-mugwort); --body: #dfeedb; }
+.primary { --cake: var(--cake-sauce); --body: #c4351a; }
+.tteok { --cake: var(--cake-tteokbokki); }
+:is(.primary, .secondary, .student-link):where(:not(.star, .card-preview, .detail-preview, .scroll-tools > *)):hover { filter: brightness(.94) saturate(1.1); }
+.card-actions > :is(.primary, .secondary) { padding-inline: .2rem; text-align: center; line-height: 1.3; }
+.card-actions > .secondary { --cake: var(--cake-waist); }
 .star, .close { border-radius: 50%; box-shadow: inset 0 -4px 6px -3px #cfae8a73; }
 :is(.filter, .topic-select, .quick-apps a, .segmented-control button[aria-pressed="true"]) { box-shadow: inset 0 -4px 6px -4px #c49a7080; }
 @media (prefers-reduced-motion: no-preference) {
@@ -207,7 +201,7 @@ h2 { margin: 0; font-size: clamp(1.3rem, 2.7vw, 1.8rem); line-height: 1.2; lette
   :is(.primary, .secondary):not(.card-preview, .detail-preview):active { transform: scale(1.03, .9); }
 }
 @media (forced-colors: active) {
-  :is(.primary, .secondary, .student-link):where(:not(.star, .card-preview, .detail-preview, .scroll-tools > *)) { border: 1px solid; background: none; }
+  :is(.primary, .secondary, .student-link):where(:not(.star, .card-preview, .detail-preview, .scroll-tools > *)) { border: 1px solid; border-image: none; }
 }
 .segmented-control { display: inline-flex; width: fit-content; max-width: 100%; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 14px / 50%; background: #f4ecdf; }
 .segmented-control button { min-height: 44px; padding: .38rem .7rem; border: 1px solid transparent; border-radius: 12px / 50%; background: transparent; color: var(--muted); font-size: .86rem; font-weight: 800; }
@@ -425,12 +419,11 @@ body:has(dialog[open]) { overflow: hidden; }
 @media (max-width: 580px), (max-width: 899px) and (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   /* Slimmer buttons that keep a 44px tap height. */
   .card-actions > :is(.primary, .secondary), .card .card-favorite { position: relative; min-height: 36px; }
-  .card-actions > :is(.primary, .secondary) { padding-block: .3rem; font-size: .84rem; }
+  .card-actions > :is(.primary, .secondary) { padding-block: .5rem; font-size: .84rem; }
   .card .card-favorite { width: 36px; }
-  .card-actions > .primary { --end: 5px; }
-  .card-actions > .secondary { --end: 4px; }
-  .card-actions > :is(.primary, .secondary) { --lead: calc(var(--end) * 2 + 4px); }
-  .card-actions > :is(.primary, .secondary)::after, .card-favorite::after { content: ""; position: absolute; inset: -6px 0 -6px calc(var(--lead) * -1); }
+  .card-actions > :is(.primary, .secondary) { --side: 6px; border-image-width: 10px 17px; }
+  .card-actions > .card-detail { --cake: var(--cake-rice); }
+  .card-actions > :is(.primary, .secondary)::after, .card-favorite::after { content: ""; position: absolute; inset: -6px 0 -6px calc(var(--side) * -1); }
   .card-favorite::after { inset: -4px; }
   /* Two cards a row, or one when text is enlarged. Search results that list activities keep the full width. */
   #cards:not(:has(.activity-matches:not([hidden]))) { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8.25rem, calc(50% - 5px))), 1fr)); gap: 10px; }
@@ -449,9 +442,9 @@ body:has(dialog[open]) { overflow: hidden; }
   #cards:not(:has(.activity-matches:not([hidden]))) .card-favorite::after { inset: -6px; border-radius: 50%; }
   #cards:not(:has(.activity-matches:not([hidden]))) .card:has(.card-preview img[hidden]) .card-title { min-height: 34px; padding-right: 44px; }
 }
-/* The long install label needs a smaller cut end beside it on the narrowest phones. */
+/* The long install label needs the whole cake on the narrowest phones. */
 @media (max-width: 359px) {
-  .card-actions-install > :is(.primary, .secondary) { --end: 3px; padding-inline: 2px; }
+  .card-actions-install > :is(.primary, .secondary) { --side: 4px; padding-inline: 1px; }
 }
 @media (orientation: landscape) and (max-height: 500px) and (min-width: 581px) and (max-width: 899px) and (pointer: coarse) {
   #cards:not(:has(.activity-matches:not([hidden]))) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
@@ -499,7 +492,7 @@ body:has(dialog[open]) { overflow: hidden; }
   /* One swipeable row, as in the recommended apps, so saving apps moves the list less. */
   .quick-apps { gap: 0 12px; margin: 0 0 .3rem; }
   .quick-apps .quick-edit { position: relative; min-height: 32px; margin-inline-start: auto; padding-block: .2rem; font-size: .82rem; }
-  .quick-apps .quick-edit::after { content: ""; position: absolute; inset: -6px 0 -6px calc(var(--lead) * -1); }
+  .quick-apps .quick-edit::after { content: ""; position: absolute; inset: -6px 0 -6px calc(var(--side) * -1); }
   .quick-apps ul { flex: 1 1 100%; width: auto; min-width: 0; flex-wrap: nowrap; margin-inline: -14px; padding: 6px 14px; overflow-x: auto; overscroll-behavior-x: contain; scroll-padding-inline: 14px; scroll-snap-type: x proximity; scrollbar-width: none; }
   .quick-apps ul::-webkit-scrollbar { display: none; }
   .quick-apps li { flex: none; max-width: 80%; scroll-snap-align: start; }

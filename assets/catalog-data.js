@@ -1567,6 +1567,20 @@ const thumbnails = {
   "ysschool": "./assets/preview-ysschool.webp",
   "volleyball": "./assets/preview-volleyball.webp"
 };
+// Apps that have a mascot icon at assets/icons/<id>.webp, 96px square on a transparent background.
+const appIcons = new Set([
+  "acapella",
+  "escape-class",
+  "heart-connecting",
+  "history",
+  "life-photo",
+  "math-studio",
+  "reading-forest",
+  "tidy-task",
+  "vibe-for-u",
+  "volleyball"
+]);
+
 const desktopPreviewRevisions = {
   "class-acave": 2,
   "destiny": 2,

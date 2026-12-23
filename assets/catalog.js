@@ -3947,6 +3947,11 @@ function makeCard(app, activities, filters, { unlistedFields = [], showPlatform 
   heading.textContent = app.title;
   heading.title = app.title;
   heading.classList.toggle("long-title", app.title.length >= 14);
+  const icon = card.querySelector(".card-icon");
+  if (appIcons.has(app.id)) {
+    icon.addEventListener("error", () => icon.remove());
+    icon.src = `./assets/icons/${app.id}.webp`;
+  } else icon.remove();
   card.querySelector(".desc").textContent = app.desc;
   const facts = card.querySelector(".card-facts");
   facts.replaceChildren(...[

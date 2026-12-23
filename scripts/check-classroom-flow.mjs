@@ -386,7 +386,7 @@ try {
   await searchPage.evaluate(() => document.documentElement.style.fontSize = "200%");
   assert.ok(await searchPage.locator("#recommended-list button").evaluateAll(buttons =>
     buttons.every(button => button.scrollHeight <= button.clientHeight + 1)), "Enlarged text stays inside the recommended apps");
-  assert.ok(await searchPage.locator(".hero h1, .hero .intro, .site-nav > :not([hidden])").evaluateAll(items => items.every(item => {
+  assert.ok(await searchPage.locator(".hero h1, .hero .partners, .hero .intro, .site-nav > :not([hidden])").evaluateAll(items => items.every(item => {
     const box = item.getBoundingClientRect();
     const image = document.querySelector(".hero-visual").getBoundingClientRect();
     return box.right <= innerWidth && (box.right <= image.left || box.top >= image.bottom || box.bottom <= image.top);

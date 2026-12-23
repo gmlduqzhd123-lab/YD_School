@@ -349,6 +349,13 @@ try {
       const cutEnd = parseFloat(getComputedStyle(link).getPropertyValue("--end")) * 2 + 4;
       return label.left >= box.left + cutEnd && label.right <= box.right && (link.textContent !== "앱 열기" || label.height < 30);
     })), "The open label fits on the rice cake beside its white end");
+    assert.ok(await searchPage.locator("#cards .card-detail").evaluateAll(buttons => buttons.every(button => {
+      const range = document.createRange();
+      range.selectNodeContents(button);
+      const label = range.getBoundingClientRect();
+      const box = button.getBoundingClientRect();
+      return label.left >= box.left + parseFloat(getComputedStyle(button).borderInlineStartWidth) && label.right <= box.right && box.height >= 36;
+    })), "The plain rice cakes keep their label clear of the cut end");
   }
   const cardFacts = title => searchPage.locator("#cards .card").filter({ has: searchPage.getByRole("heading", { name: title, exact: true }) }).locator(".card-facts li:visible").allInnerTexts();
   assert.deepEqual(await cardFacts("화재 탈출 넘버원"), ["1~6학년", "3분 또는 40분", "가로 화면"]);

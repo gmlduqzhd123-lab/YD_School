@@ -931,3 +931,4 @@ body:has(dialog[open]) { overflow: hidden; }
   .site-nav { gap: 4px; }
   .ys-chip { padding-inline: 5px; }
 }
+noscript a { color: #a82f16; text-decoration: underline; }

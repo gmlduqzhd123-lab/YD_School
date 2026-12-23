@@ -1827,6 +1827,7 @@ const thumbnails = {
 const appIcons = new Set([
   "acapella",
   "acapella-maker",
+  "art-gallery",
   "asian-game",
   "bingo",
   "class-acave",
@@ -1845,9 +1846,11 @@ const appIcons = new Set([
   "lesson-plan",
   "life-photo",
   "making-film",
+  "math-bridge",
   "math-marvel",
   "math-studio",
   "math-survival",
+  "moonlight-voyage",
   "nicehelperys",
   "odyssey-run",
   "old-game",
@@ -1863,9 +1866,12 @@ const appIcons = new Set([
   "tidy-up",
   "translation",
   "vibe-for-u",
+  "voca",
   "volleyball",
   "worms",
+  "writing-contest",
   "writing-room",
+  "yeosu-2050",
   "ysk-food",
   "ysschool"
 ]);

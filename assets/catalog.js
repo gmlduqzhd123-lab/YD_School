@@ -3858,7 +3858,7 @@ function versionedPreview(source, revision) {
 }
 
 function setThumbnail(image, app, desktopSource = null) {
-  const src = versionedPreview(thumbnails[app.id], app.previewRevision);
+  const src = versionedPreview(thumbnails[app.id], previewRevisions[app.id]);
   image.hidden = !src;
   image.onerror = () => {
     if (desktopSource?.hasAttribute("srcset") && matchMedia(desktopSource.media).matches) {
@@ -3868,8 +3868,7 @@ function setThumbnail(image, app, desktopSource = null) {
     image.hidden = true;
   };
   if (desktopSource && src) {
-    const revision = app.previewRevision ?? desktopPreviewRevisions[app.id];
-    desktopSource.srcset = versionedPreview(`./assets/previews-desktop/${app.id}.webp`, revision);
+    desktopSource.srcset = versionedPreview(`./assets/previews-desktop/${app.id}.webp`, previewRevisions[app.id]);
   }
   if (src) image.src = src;
   else image.removeAttribute("src");
@@ -4221,7 +4220,7 @@ function movePreview(offset) {
 }
 
 function previewSource(app) {
-  return versionedPreview(`./assets/previews-hd/${app.id}.webp`, app.previewRevision);
+  return versionedPreview(`./assets/previews-hd/${app.id}.webp`, previewRevisions[app.id]);
 }
 
 function preloadPreviewNeighbors(sources) {
@@ -4288,7 +4287,7 @@ function displayPreview() {
   image.alt = app.title + " " + (app.previewCaption ?? "앱 화면");
   image.draggable = false;
   image.fetchPriority = "high";
-  let fallback = versionedPreview(thumbnails[app.id], app.previewRevision);
+  let fallback = versionedPreview(thumbnails[app.id], previewRevisions[app.id]);
   image.onload = () => {
     if (!previewDialog.open || previewImage !== image) return;
     image.onload = null;

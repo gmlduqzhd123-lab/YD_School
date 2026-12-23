@@ -292,8 +292,13 @@ function containsPhrase(words, phrase) {
 const titleOrder = new Intl.Collator("ko", { numeric: true });
 const equivalentPhrases = searchEquivalentPhrases.map(group => group.map(normalizedWords));
 const audienceOf = app => teacherAppIds.has(app.id) ? "teacher" : "student";
-// Apps to use with students come first, then each group follows title order.
+const newAppIds = new Set(Date.now() < Date.parse(`${newApps.until}T24:00:00+09:00`) ? newApps.ids : []);
+const leadingApps = [...new Set([...recommendedApps, ...newAppIds])];
+const leadingRank = app => leadingApps.includes(app.id) ? leadingApps.indexOf(app.id) : leadingApps.length;
+
+// Apps to use with students come first. Each group starts with the recommended and new apps, then follows title order.
 const appIndex = [...apps].sort((a, b) => teacherAppIds.has(a.id) - teacherAppIds.has(b.id)
+  || leadingRank(a) - leadingRank(b)
   || titleOrder.compare(a.title, b.title)).map(app => {
   const situations = classroomSituations
     .filter(situation => situation.appIds.includes(app.id))
@@ -3964,6 +3969,7 @@ function makeCard(app, activities, filters, { unlistedFields = [], showPlatform 
   card.querySelector(".desc").textContent = app.desc;
   const facts = card.querySelector(".card-facts");
   facts.replaceChildren(...[
+    ...(newAppIds.has(app.id) ? [["새 앱", "card-new"]] : []),
     ...(teacherAppIds.has(app.id) ? [["선생님용", "card-audience"]] : []),
     ...planningSummary(app).map(text => [text, ""]),
     ...(app.install ? [["PC용", "card-screen"]] : app.landscapeOnly ? [["가로 화면", "card-screen"]] : [])
@@ -3992,6 +3998,7 @@ function makeCard(app, activities, filters, { unlistedFields = [], showPlatform 
     : [classroomActivityGrade(app, selected), selected ? classroomActivityTime(selected) : planningByApp[app.id]?.duration?.label];
   if ((filters.launch === "install" || showPlatform) && app.installPlatforms) listDetails.unshift(app.installPlatforms);
   if (teacherAppIds.has(app.id)) listDetails.unshift(audienceOptions.get("teacher"));
+  if (newAppIds.has(app.id)) listDetails.unshift("새 앱");
   listMeta.textContent = listDetails.filter(Boolean).join(" · ");
   listMeta.hidden = !listMeta.textContent;
   const actions = card.querySelector(".card-actions");

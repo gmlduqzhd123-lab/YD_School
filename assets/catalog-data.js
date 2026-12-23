@@ -1497,7 +1497,7 @@ const apps = [
       "미술"
     ],
     "desc": "우리 반 작품을 3D 전시관에 걸고 함께 둘러보는 온라인 갤러리 워크",
-    "access": "교사 Google 로그인 · 학생 관람은 가입 없음",
+    "access": "웹앱",
     "note": "전시와 작품은 만든 날부터 30일 뒤 자동으로 삭제됩니다. 작품 원본은 따로 보관하세요.",
     "tip": "마음에 드는 작품을 하나 골라 어떤 점이 좋았는지 한 줄로 남겨 보게 하세요.",
     "keys": [
@@ -1533,7 +1533,7 @@ const apps = [
     "shortcuts": [{
       "label": "전시 관람하기",
       "url": "https://gallery.ssamuniverse.com/join",
-      "note": "전시 코드 6자리 필요 · 가입 없음",
+      "note": "전시 코드 6자리 필요",
       "student": true
     }],
     "linkAudit": {
@@ -1550,7 +1550,7 @@ const apps = [
       "국어"
     ],
     "desc": "낱말 문제를 풀고 타워로 성문을 지키며 어휘를 익히는 게임",
-    "access": "3~6학년 · 가입 없음",
+    "access": "3~6학년",
     "note": "별명과 점수는 공개 순위에 올라가니 실명을 쓰지 않게 하세요. 순위에 기록이 남는 활동은 보호자 동의를 먼저 확인하세요.",
     "tip": "모르는 낱말은 찍지 말고 ‘모르겠어요’를 눌러 뜻을 확인하게 하세요.",
     "keys": [
@@ -1595,7 +1595,7 @@ const apps = [
       "국어"
     ],
     "desc": "글감 고르기부터 상호 심사, 시상식, 작품집까지 우리 반 글쓰기 대회를 여는 도구",
-    "access": "3~6학년 · 교사 계정과 학생 참가 코드",
+    "access": "3~6학년",
     "note": "작품에 실명과 연락처를 적지 않게 하세요. 공용 기기에서는 활동 뒤 로그아웃하세요.",
     "tip": "대회를 열기 전에 ‘선생님 체험하기’로 진행 순서를 먼저 살펴보세요.",
     "keys": [
@@ -1727,7 +1727,7 @@ const apps = [
       "사회"
     ],
     "desc": "2050년 여수에서 사진 단서를 찾아 마지막 배에 오르는 3D 생존 게임",
-    "access": "1인 · 교실 탐험은 전투 없음",
+    "access": "1인 · 본 게임에는 전투 장면",
     "note": "본 게임에는 전투 장면이 있습니다. 수업에서는 전투와 시간제한이 없는 ‘교실 탐험’을 사용하세요.",
     "tip": "‘교실 탐험’에서 여수의 실제 사진과 상상한 2050년 풍경을 비교하고 근거를 말해 보게 하세요.",
     "keys": [
@@ -1761,7 +1761,7 @@ const apps = [
       {
         "label": "교실 탐험",
         "url": "https://gmlduqzhd123-lab.github.io/2050ys/?class=1&sites=ABCDE",
-        "note": "전투와 시간제한 없음",
+        "note": "교실 탐험은 전투와 시간제한 없음",
         "student": true
       }
     ],
@@ -1962,7 +1962,7 @@ const classroomSituations = [
   {
     label: "단원 복습",
     keywords: ["단원 정리", "수업 마무리", "복습 퀴즈", "복습 게임", "배운 내용 확인"],
-    appIds: ["math-studio", "math-survival", "history", "bingo", "math-marvel"],
+    appIds: ["math-studio", "math-survival", "history", "bingo", "math-marvel", "voca", "math-bridge"],
     quickSearch: true
   },
   {
@@ -1975,6 +1975,11 @@ const classroomSituations = [
     label: "모둠 활동",
     keywords: ["모둠 수업", "모둠별 활동", "조별 활동", "팀 활동", "팀 대항"],
     appIds: ["sweat-expedition", "escape-class", "bingo"]
+  },
+  {
+    label: "작품 감상",
+    keywords: ["미술 감상", "작품 전시", "전시회", "갤러리 워크", "작품 발표"],
+    appIds: ["art-gallery"]
   },
   {
     label: "수업 자료 준비",
@@ -1995,6 +2000,12 @@ const classroomSituations = [
 
 // Shown above the app list while nothing is searched or filtered. Update with the school calendar.
 const recommendedApps = ["escape-class", "math-survival", "fire-safety", "history"];
+
+// Shown right after the recommended apps with a "새 앱" label until this day (Korean time).
+const newApps = {
+  until: "2027-01-23",
+  ids: ["voca", "math-bridge", "art-gallery", "writing-contest", "moonlight-voyage", "yeosu-2050"]
+};
 
 // Apps for lesson preparation, school work and teachers' own free time. Every other app is one to use with students.
 const teacherApps = [
@@ -2478,6 +2489,29 @@ const usageConditions = [
       "math-bridge": "가입 없이 시작",
       "moonlight-voyage": "가입 없이 시작",
       "yeosu-2050": "가입 없이 시작",
+      "old-game": "가입 없이 시작",
+      "cooking": "가입 없이 시작 · 즐겨찾기와 식단은 브라우저에 저장",
+      "ysk-food": "가입 없이 이용",
+      "asian-game": "가입 없이 시작",
+      "halloween": "가입 없이 시작",
+      "translation": "가입 없이 이용",
+      "heart-connecting": "가입 없이 시작 · 기록은 기기에 저장",
+      "runrun": "가입 없이 시작",
+      "bingo": "가입 없이 시작 · 실시간 방은 방 코드 필요",
+      "math-marvel": "가입 없이 시작",
+      "everything-class": "가입 없이 영상 재생",
+      "for-teacher": "가입 없이 이용",
+      "padlet": "가입 없이 이용 · 자료는 브라우저에서 처리",
+      "making-film": "가입 없이 시작 · 프로젝트는 브라우저에 저장",
+      "teacher-game": "가입 없이 시작",
+      "destiny": "가입 없이 시작",
+      "hand-free-game": "가입 없이 시작",
+      "worms": "가입 없이 시작",
+      "odyssey-run": "가입 없이 시작",
+      "life-photo": "가입 없이 시작 · 사진은 기기에서만 처리",
+      "volleyball": "가입 없이 이용",
+      "lesson-plan": "가입 없이 찾아보기 · 다운로드 인증은 비밀번호 필요",
+      "nicehelperys": "가상 학급은 가입 없이 체험 · 계정 백업은 로그인 필요",
       "shookshok": "PC 설치 후 가입 없이 사용"
     }
   },

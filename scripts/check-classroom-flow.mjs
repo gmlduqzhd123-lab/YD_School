@@ -361,6 +361,8 @@ try {
   }
   for (const [width, height] of [[1366, 768], [1000, 768], [384, 693]]) {
     await searchPage.setViewportSize({ width, height });
+    assert.ok(await searchPage.evaluate(() => document.querySelector(".catalog-title-row").getBoundingClientRect().top
+      >= document.querySelector(".hero").getBoundingClientRect().bottom), `The list title sits below the wavy edge at ${width}px`);
     const icons = await searchPage.locator("#cards .card-icon").evaluateAll(images => Promise.all(images.map(async image => {
       image.loading = "eager";
       await image.decode();

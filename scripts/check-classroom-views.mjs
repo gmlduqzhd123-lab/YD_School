@@ -42,6 +42,13 @@ export async function checkClassroomViews({ newContext, openPage }) {
     await page.getByLabel("정리 시간(분)", { exact: true }).fill("2");
     await library.getByRole("button", { name: "여러 개 선택", exact: true }).click();
     const search = page.locator("#lesson-search");
+    const choiceKeys = () => page.locator("#lesson-choices [data-step-key]").evaluateAll(items => items.map(item => item.dataset.stepKey));
+    await search.fill("3학년");
+    const thirdGrade = await choiceKeys();
+    assert.ok(thirdGrade.includes("math-survival") && thirdGrade.includes("reading-forest:empathy-34-question"), "The bundle search understands a grade");
+    assert.equal(thirdGrade.some(key => key.startsWith("reading-forest:") && key.includes("-56-")), false, "Only activities for that grade are listed");
+    await search.fill("책숲");
+    assert.ok((await choiceKeys()).some(key => key.includes("-56-")), "An app name lists all of its activities");
     for (const [index, title] of ["그때 어떤 마음이었을까?", "주인공에게 보내는 응원 편지"].entries()) {
       await search.fill(title);
       await page.locator(`#lesson-choices input[data-step-key="reading-forest:${questions[index]}"]`).check();

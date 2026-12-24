@@ -111,6 +111,9 @@ for (const app of apps) {
     jobs.push({ kind: "학생 입장", id: app.id, title: app.title, url });
     jobs.push({ kind: "학생 QR", id: app.id, title: app.title, url });
   }
+  for (const { label, url } of app.materials ?? []) {
+    jobs.push({ kind: "수업 자료", id: app.id, title: `${app.title} · ${label}`, url });
+  }
   for (const activity of classroomPlanning[app.id]?.duration?.activities ?? []) {
     if (!activity.url) continue;
     jobs.push({ kind: "활동 화면", id: app.id, title: `${app.title} · ${activity.name}`, url: activity.url, activity });
@@ -133,7 +136,7 @@ async function worker() {
     const item = { kind, title, id, url };
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
-        const destination = kind === "앱 주소" ? await checkApp(url)
+        const destination = ["앱 주소", "수업 자료"].includes(kind) ? await checkApp(url)
           : isQR ? await checkQR(jobs[index]) : await checkScreen(context, jobs[index]);
         results[index] = { ...item, ok: true, destination };
         break;

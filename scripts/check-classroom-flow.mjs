@@ -226,6 +226,14 @@ try {
     const found = await foundTitles();
     assert.ok(filtered.length > 1 && filtered.every(title => found.includes(title)), `Typing ${text} finds every app the filter finds`);
   }
+  await searchField.fill("수학");
+  for (const name of [/^학생과 함께 \d+$/, /^선생님용 \d+$/, /^찰떡쌤 \d+$/]) {
+    const button = searchPage.locator(".filters, #audience-filters").getByRole("button", { name });
+    const promised = Number((await button.innerText()).match(/\d+$/)[0]);
+    await button.click();
+    assert.equal((await foundTitles()).length, promised, "The number on a button matches what it finds in the current search");
+    await button.locator("xpath=../button[1]").click();
+  }
   await searchField.fill("");
   const audienceFilter = searchPage.getByRole("group", { name: "쓰는 사람" });
   const audienceButton = name => audienceFilter.getByRole("button", { name });
@@ -383,6 +391,53 @@ try {
   await searchPage.evaluate(() => document.documentElement.style.fontSize = "200%");
   assert.deepEqual(await cardLayout(), { columns: 1, clipped: [] }, "Enlarged text shows one card a row");
   await searchPage.evaluate(() => document.documentElement.style.fontSize = "");
+  const subjects = searchPage.getByRole("group", { name: "과목·주제로 찾기", exact: true });
+  const sports = subjects.getByRole("button", { name: "체육", exact: true });
+  assert.equal(await searchPage.locator("#results").evaluate(text => text.offsetWidth), 1, "The total is not repeated before a condition is set");
+  await searchPage.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+  assert.ok(await sports.evaluate(button => button.getBoundingClientRect().bottom < innerHeight), "The subjects are on the first phone screen");
+  await sports.click();
+  assert.equal(await sports.getAttribute("aria-pressed"), "true");
+  assert.deepEqual((await foundTitles()).sort(), (await searchPage.evaluate(() => apps.filter(app => app.topics.includes("체육")).map(app => app.title))).sort(), "One tap shows the apps of a subject");
+  assert.ok(await searchPage.locator("#results").evaluate(text => text.offsetWidth) > 1);
+  await searchPage.locator("#filter-toggle").click();
+  await searchPage.locator("#grade-filter").selectOption("4");
+  await subjects.getByRole("button", { name: "수학", exact: true }).click();
+  assert.deepEqual(["topic", "grade"].map(key => new URL(searchPage.url()).searchParams.get(key)), ["수학", "4"], "A subject keeps the choices made in the open filter panel");
+  await searchPage.getByRole("button", { name: "필터 초기화", exact: true }).click();
+  for (const width of [360, 384, 412]) {
+    await searchPage.setViewportSize({ width, height: 844 });
+    assert.ok(await searchPage.locator("#topic-buttons, #recommended-list").evaluateAll(async rows => {
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      return rows.every(row => row.scrollWidth > row.clientWidth && getComputedStyle(row).maskImage.includes("gradient"));
+    }), `The swipeable rows fade where more buttons follow at ${width}px`);
+  }
+  await searchPage.setViewportSize({ width: 390, height: 844 });
+  await searchField.fill("수학");
+  await subjects.getByRole("button", { name: "국어", exact: true }).click();
+  await searchPage.getByRole("button", { name: /^국어 앱 보기 \(\d+개\)$/ }).click();
+  assert.equal((await foundTitles()).length, await searchPage.evaluate(() => apps.filter(app => app.topics.includes("국어")).length), "A subject with no match for the typed word offers all of its apps");
+  await searchPage.getByRole("button", { name: "필터 초기화", exact: true }).click();
+  const landscape = await browser.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
+  const landscapePage = await landscape.newPage();
+  await landscapePage.goto(searchPage.url().split("?")[0], { waitUntil: "domcontentloaded" });
+  await landscapePage.locator("#topic-buttons.has-more").waitFor();
+  assert.ok(await landscapePage.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "A phone on its side shows the whole page width");
+  await landscape.close();
+  await searchPage.locator("#recommended-list").evaluate(row => { row.scrollLeft = row.scrollWidth; });
+  await searchPage.locator("#recommended-list:not(.has-more)").waitFor();
+  await searchPage.locator("#recommended-list").evaluate(row => { row.scrollLeft = 0; });
+  assert.ok(await searchPage.evaluate(() => apps.every(app => app.steps?.length >= 2 && !/^자세한 이용 조건은 원본/.test(app.note ?? ""))), "Every app explains how to start");
+  await searchField.fill("건물주");
+  await searchPage.getByRole("button", { name: "건물주가 되고 싶은 선생님 활용 보기", exact: true }).click();
+  const detail = searchPage.locator("#detail");
+  const lessonFile = detail.getByRole("region", { name: "수업 자료", exact: true }).getByRole("link", { name: /^지도안·활동지/ });
+  assert.match(await lessonFile.getAttribute("href"), /\.docx$/, "Lesson files have a named button");
+  assert.equal(await detail.locator("#detail-grade a, #detail-duration a").count(), 0);
+  assert.ok(await detail.locator("#detail-tip").evaluate(tip => tip.getBoundingClientRect().top < document.querySelector("#detail-steps").getBoundingClientRect().top), "The classroom idea comes before the first steps");
+  await searchPage.keyboard.press("Escape");
+  await detail.waitFor({ state: "hidden" });
+  await searchField.fill("");
   const recommended = searchPage.getByRole("region", { name: "지금 추천", exact: true });
   await recommended.getByRole("button", { name: /^교실 탈출/ }).click();
   await searchPage.locator("#detail-title").filter({ hasText: /^교실 탈출 · 사라진 우정 열쇠$/ }).waitFor();

@@ -20,12 +20,12 @@
 <link rel="icon" href="./icons/favicon-32.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="엽떡스쿨">
-<link rel="stylesheet" href="./assets/styles.css?v=83">
+<link rel="stylesheet" href="./assets/styles.css?v=84">
 <script defer src="./ys-install.js?v=2"></script>
 <script defer src="./ys-qr.js?v=2"></script>
-<script defer src="./assets/catalog-data.js?v=38"></script>
-<script defer src="./assets/lesson-session.js?v=9"></script>
-<script defer src="./assets/catalog.js?v=75"></script>
+<script defer src="./assets/catalog-data.js?v=39"></script>
+<script defer src="./assets/lesson-session.js?v=10"></script>
+<script defer src="./assets/catalog.js?v=76"></script>
 </head>
 <body>
 <a class="skip" href="#catalog">앱 검색으로 건너뛰기</a>
@@ -72,6 +72,7 @@
           <button class="primary search-submit" type="submit">검색</button>
         </form>
         <div class="situation-search" id="situation-search" role="group" aria-label="수업 상황으로 검색"></div>
+        <div class="topic-buttons" id="topic-buttons" role="group" aria-label="과목·주제로 찾기"></div>
       </div>
     </div>
     <section class="recent-lesson" id="recent-lesson" aria-label="최근 수업" hidden>
@@ -86,7 +87,7 @@
       <button id="quick-edit" class="secondary quick-edit" type="button">고정 순서 편집</button>
       <ul id="quick-list"></ul>
     </section>
-    <script>if (/[?&](q|creator|topic|grade|duration|launch|student|account-free|teacher-setup|group-device)=[^&]/.test(location.search)) document.querySelector(".catalog").classList.add("is-filtering");</script>
+    <script>if (/[?&](q|creator|topic|grade|duration|launch|student|account-free|teacher-setup|group-device)=[^&]/.test(location.search)) document.querySelector(".catalog").classList.add("is-filtering", "has-conditions");</script>
     <section class="recommended-apps" aria-labelledby="recommended-title">
       <h3 id="recommended-title"><span aria-hidden="true">🔥</span> 지금 추천</h3>
       <ul id="recommended-list"></ul>
@@ -309,9 +310,9 @@
   <p>즐겨찾기에서 최대 3개를 골라 순서를 정하세요. 모두 비우면 최근에 저장한 앱이 표시됩니다.</p>
   <form id="quick-form">
     <div class="quick-order">
-      <label>첫 번째 <select class="topic-select"></select></label>
-      <label>두 번째 <select class="topic-select"></select></label>
-      <label>세 번째 <select class="topic-select"></select></label>
+      <label>첫 번째 <span class="topic-picker"><select class="topic-select"></select></span></label>
+      <label>두 번째 <span class="topic-picker"><select class="topic-select"></select></span></label>
+      <label>세 번째 <span class="topic-picker"><select class="topic-select"></select></span></label>
     </div>
     <div class="detail-actions">
       <button class="primary" type="submit">고정 순서 저장</button>
@@ -596,7 +597,9 @@
       <output class="lesson-timer-time" aria-label="남은 시간">00:00</output>
       <div class="detail-actions">
         <button type="button" class="secondary lesson-timer-toggle">타이머 시작</button>
-        <button type="button" class="secondary lesson-timer-add">1분 추가</button>
+        <button type="button" class="secondary lesson-timer-add" data-minutes="1">1분 추가</button>
+        <button type="button" class="secondary lesson-timer-add" data-minutes="5">5분 추가</button>
+        <button type="button" class="secondary lesson-timer-add" data-minutes="10">10분 추가</button>
         <button type="button" class="secondary lesson-timer-reset">타이머 초기화</button>
       </div>
       <p class="lesson-timer-status copy-state" role="status"></p>
@@ -668,6 +671,7 @@
   </div>
   <div class="dialog-body">
     <p id="detail-desc"></p>
+    <p class="detail-example"><strong>활용 예시</strong> <span id="detail-tip"></span></p>
     <div class="detail-actions detail-main-actions">
       <div class="detail-launch">
         <a class="primary tteok" id="detail-link" target="_blank" rel="noopener noreferrer"></a>
@@ -687,6 +691,10 @@
       <dl id="detail-install-list"></dl>
     </section>
     <div id="detail-activity" hidden></div>
+    <section id="detail-materials" aria-labelledby="materials-title" hidden>
+      <h3 id="materials-title">수업 자료</h3>
+      <div class="detail-actions" id="material-links"></div>
+    </section>
     <button type="button" class="secondary detail-preview" id="detail-preview" aria-haspopup="dialog">
       <img id="detail-thumbnail" alt="" width="128" height="72" decoding="async" hidden>
       <span>화면 미리보기</span>
@@ -698,11 +706,10 @@
     <dl class="detail-terms">
       <dt id="detail-grade-label" hidden>대상 학년</dt><dd id="detail-grade" hidden></dd>
       <dt id="detail-duration-label" hidden>예상 소요 시간</dt><dd id="detail-duration" hidden></dd>
-      <dt>이용 조건</dt><dd id="detail-requirements"></dd>
-      <dt>이용 방법</dt><dd id="detail-access"></dd>
       <dt id="detail-steps-label" hidden>처음 쓰는 순서</dt>
       <dd id="detail-steps-block" hidden><ol class="detail-steps" id="detail-steps"></ol></dd>
-      <dt>활용 예시</dt><dd id="detail-tip"></dd>
+      <dt>이용 조건</dt><dd id="detail-requirements"></dd>
+      <dt id="detail-access-label">알아 두기</dt><dd id="detail-access"></dd>
     </dl>
     <p class="link-check" id="detail-link-check"></p>
   </div>

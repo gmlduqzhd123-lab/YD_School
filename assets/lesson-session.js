@@ -285,7 +285,6 @@ function makeLessonTimer(run, lesson, onClosingChange, onTimerStatusChange) {
   const timer = run.querySelector(".lesson-timer");
   const output = timer.querySelector("output");
   const toggle = timer.querySelector(".lesson-timer-toggle");
-  const add = timer.querySelector(".lesson-timer-add");
   const reset = timer.querySelector(".lesson-timer-reset");
   const status = timer.querySelector(".lesson-timer-status");
   const closingToggle = run.querySelector(".lesson-closing-toggle");
@@ -322,7 +321,7 @@ function makeLessonTimer(run, lesson, onClosingChange, onTimerStatusChange) {
     toggle.textContent = running ? "타이머 일시정지" : showingClosing ? "정리 타이머 시작" : "타이머 시작";
     toggle.disabled = !seconds;
     const ended = showingClosing ? "정리 시간이 끝났어요." : "활동 시간이 끝났어요.";
-    const message = notice || (!seconds ? (state.started ? ended : "1분 추가로 시간을 설정하세요.") : "");
+    const message = notice || (!seconds ? (state.started ? ended : "시간 추가 버튼으로 활동 시간을 맞추세요.") : "");
     if (status.textContent !== message) status.textContent = message;
   }
 
@@ -350,9 +349,9 @@ function makeLessonTimer(run, lesson, onClosingChange, onTimerStatusChange) {
     const left = remainingLessonTime(state);
     if (left) save(left, !state.endsAt);
   });
-  add.addEventListener("click", () => {
+  for (const add of timer.querySelectorAll(".lesson-timer-add")) add.addEventListener("click", () => {
     const left = remainingLessonTime(state);
-    save(left + 60000, Boolean(state.endsAt && left), state.started);
+    save(left + add.dataset.minutes * 60000, Boolean(state.endsAt && left), state.started);
   });
   reset.addEventListener("click", () => save(planned * 1000, false, false));
   function showClock(timers, closing) {

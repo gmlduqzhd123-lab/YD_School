@@ -3784,7 +3784,7 @@ function installGuideLabel(app) {
   return app.installLabel ?? "Windows 설치 안내";
 }
 
-function configureLink(link, app, label = app.install ? installGuideLabel(app) : "앱 열기", target = "_blank") {
+function configureLink(link, app, label = app.install ? installGuideLabel(app) : app.openLabel ?? "앱 열기", target = "_blank") {
   const guide = app.install ? installGuideLabel(app) : "";
   const destination = guide && label !== guide ? guide : "외부 사이트";
   const tab = target === "_self" ? "현재 탭" : "새 탭";
@@ -3971,7 +3971,8 @@ function makeCard(app, activities, filters, { unlistedFields = [], showPlatform 
     ...(newAppIds.has(app.id) ? [["새 앱", "card-new"]] : []),
     ...(teacherAppIds.has(app.id) ? [["선생님용", "card-audience"]] : []),
     ...planningSummary(app).map(text => [text, ""]),
-    ...(app.install ? [["PC용", "card-screen"]] : app.landscapeOnly ? [["가로 화면", "card-screen"]] : [])
+    ...(app.install ? [["PC용", "card-screen"]] : app.landscapeOnly ? [["가로 화면", "card-screen"]] : []),
+    ...(cardNotices[app.id] ? [[cardNotices[app.id], "card-screen"]] : [])
   ].map(([text, className]) => {
     const item = document.createElement("li");
     item.className = className;
@@ -3998,11 +3999,12 @@ function makeCard(app, activities, filters, { unlistedFields = [], showPlatform 
   if ((filters.launch === "install" || showPlatform) && app.installPlatforms) listDetails.unshift(app.installPlatforms);
   if (teacherAppIds.has(app.id)) listDetails.unshift(audienceOptions.get("teacher"));
   if (newAppIds.has(app.id)) listDetails.unshift("새 앱");
+  if (cardNotices[app.id]) listDetails.push(cardNotices[app.id]);
   listMeta.textContent = listDetails.filter(Boolean).join(" · ");
   listMeta.hidden = !listMeta.textContent;
   const actions = card.querySelector(".card-actions");
   actions.classList.toggle("card-actions-install", Boolean(app.install));
-  configureLink(actions.querySelector(".primary"), app);
+  configureLink(actions.querySelector(".primary"), app, app.install ? undefined : "앱 열기");
 
   const favorite = card.querySelector(".card-favorite");
   favorite.id = "card-favorite-" + app.id;
@@ -4579,7 +4581,8 @@ function openShare(app, opener = null, activity = null) {
   if (activity?.studentQR) shareStudentTarget.value = `${app.id}:${activity.id}`;
   document.querySelector("#share-target-field").hidden = !activities.length;
   document.querySelector("#share-app-name").textContent = app.title;
-  studentShare.hidden = !options.length;
+  studentShare.hidden = !options.length && audienceOf(app) !== "student";
+  document.querySelector("#share-student-missing").hidden = options.length > 0;
   document.querySelector("#share-student-more").open = !mobileScreen.matches;
   const installURL = app.install ? app.installUrl ?? app.url : null;
   copyPCInstall.hidden = !installURL;
@@ -4716,7 +4719,7 @@ function matchesFilters(entry, filters, allowUnlisted = false) {
   const app = entry.app;
   const planning = planningByApp[app.id];
   const activities = matchingActivities(entry, filters, allowUnlisted);
-  const needsActivity = entry.matchedActivities?.length || (filters.duration && (!allowUnlisted || planning?.duration));
+  const needsActivity = entry.matchedActivities?.length || (filters.duration && (!allowUnlisted || planning?.duration?.activities));
   const matchesPlanning = needsActivity ? activities.length > 0
     : !filters.grade || includesGrade(planning?.grade?.values, filters.grade) || (allowUnlisted && !planning?.grade);
   return (!filters.audience || audienceOf(app) === filters.audience)
@@ -4731,7 +4734,7 @@ function matchesFilters(entry, filters, allowUnlisted = false) {
 
 function unlistedPlanningFields(app, filters) {
   const { grade, duration } = planningByApp[app.id] ?? {};
-  return [filters.grade && !grade ? "학년" : "", filters.duration && !duration ? "시간" : ""].filter(Boolean);
+  return [filters.grade && !grade ? "학년" : "", filters.duration && !duration?.activities ? "시간" : ""].filter(Boolean);
 }
 
 function topicSuggestion(topic, filters) {
@@ -5313,9 +5316,18 @@ function setFilterExpanded(expanded) {
     planningResultsBack?.hidden === false ? 0 : catalogResults.length);
 }
 
+// Choices made in the open panel count even when it is closed without the "앱 N개 보기" button.
+function applyFilterDraft(changes) {
+  if (!Object.keys(changes ?? {}).length) return false;
+  setParams({ ...changes, unlisted: "" });
+  return true;
+}
+
 function toggleFilter() {
   const expanded = filterToggle.getAttribute("aria-expanded") === "true";
+  const changes = draftFilterChanges;
   setFilterExpanded(!expanded);
+  if (expanded && applyFilterDraft(changes)) update();
   if (!expanded) {
     filterToggle.focus({ preventScroll: true });
     filterToggle.scrollIntoView({ block: "start", behavior: "instant" });
@@ -5380,7 +5392,9 @@ search.addEventListener("input", event => {
 search.addEventListener("compositionend", applySearch);
 document.querySelector("#search-form").addEventListener("submit", event => {
   event.preventDefault();
+  const changes = draftFilterChanges;
   setFilterExpanded(false);
+  applyFilterDraft(changes);
   applySearch();
   if (mobileScreen.matches) {
     revealResults();

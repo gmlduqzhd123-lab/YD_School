@@ -157,6 +157,16 @@ try {
   await filterToggle.click();
   await launchFilter.selectOption("web");
   await applyFilters.click();
+  await filterToggle.click();
+  await compactPage.locator("#grade-filter").selectOption("2");
+  await filterToggle.click();
+  assert.equal(new URL(compactPage.url()).searchParams.get("grade"), "2", "Closing the filter panel keeps the choices made in it");
+  await filterToggle.click();
+  await compactPage.locator("#grade-filter").selectOption("3");
+  await catalogSearch.fill("수학");
+  await catalogSearch.press("Enter");
+  assert.deepEqual(["q", "grade"].map(key => new URL(compactPage.url()).searchParams.get(key)), ["수학", "3"], "Searching keeps the choices made in the open filter panel");
+  await compactPage.evaluate(() => { setParams({ grade: "", q: "수업서랍" }); update(); });
   await compactPage.locator("#cards .card-access-notice").filter({ hasText: /^초대받은 교사 전용$/ }).waitFor();
   await compactPage.getByRole("button", { name: "필터 초기화", exact: true }).click();
   await catalogSearch.fill("5학년 역사 25분");
@@ -407,6 +417,10 @@ try {
   const cardFacts = title => searchPage.locator("#cards .card").filter({ has: searchPage.getByRole("heading", { name: title, exact: true }) }).locator(".card-facts li:visible").allInnerTexts();
   assert.deepEqual(await cardFacts("화재 탈출 넘버원"), ["1~6학년", "3분 또는 40분", "가로 화면"]);
   assert.deepEqual(await cardFacts("쌤유 글방"), ["3~6학년", "40분 권장"]);
+  assert.deepEqual(await cardFacts("롤린썬더"), ["1~6학년", "한 판 1분 이내 권장", "교사 로그인"], "Cards warn about a sign-in before the app is opened");
+  assert.deepEqual(await searchPage.evaluate(() => Object.keys(cardNotices).filter(id => !byId.has(id))), []);
+  assert.ok(await searchPage.evaluate(() => !searchApps("").some(entry => ["math-marvel", "thinking", "math-studio"].includes(entry.app.id)
+    && matchesFilters(entry, readCatalogFilters(new URLSearchParams("duration=5"))))), "A time limit for one question is not a five minute activity");
   assert.deepEqual(await cardFacts("조준! 각도왕"), ["4~6학년 권장", "가로 화면"]);
   assert.deepEqual(await cardFacts("슉쇽"), ["선생님용", "PC용"]);
   assert.deepEqual(await cardFacts("담임노트"), ["선생님용"]);

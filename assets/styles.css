@@ -571,6 +571,11 @@ body:has(dialog[open]) { overflow: hidden; }
   max-width: max(5rem, calc(100vh - 9.5rem));
   max-width: max(5rem, calc(100dvh - 9.5rem));
 }
+/* A classroom TV shows the code as large as the screen allows. */
+@media (min-width: 760px) {
+  #lesson-qr-dialog { width: min(46rem, calc(100% - 28px)); }
+  #lesson-qr-dialog .student-qr { width: min(42rem, 100%); max-width: max(5rem, calc(100dvh - 11.5rem)); }
+}
 @media (max-width: 580px) {
   dialog { padding: 15px; }
   .app-dialog { padding: 0; }

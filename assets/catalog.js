@@ -284,8 +284,13 @@ function compact(text) {
   return normalizedWords(text).join("");
 }
 
+// A school trip ("수학여행") is not a maths app, and a letter home ("가정통신문") is not a newspaper.
+const unrelatedWords = { 수학: "수학여행", 사회: "사회정서", 신문: "가정통신문", 통신: "가정통신문", 통일: "통일신라", 설문: "논설문" };
+
 // Ignore spacing, but do not join the end of one word to the next ("교사 진행" is not "사진").
 function containsPhrase(words, phrase) {
+  const unrelated = unrelatedWords[phrase];
+  if (unrelated) words = words.filter(word => !word.startsWith(unrelated));
   return words.some((word, index) => word.includes(phrase) || words.slice(index).join("").startsWith(phrase));
 }
 
@@ -322,19 +327,36 @@ function matchesSearch(entry, words, query) {
 }
 
 // Lower is closer: app title, then activity name, then description and keywords, then usage notes.
-function searchDistance({ rankedFields: [title, about], matchedActivities }, words, query) {
+function searchDistance({ app, rankedFields: [title, about], matchedActivities }, words, query) {
   const activities = matchedActivities.map(({ name }) => normalizedWords(name));
   const levels = [title, activities, about];
   const level = text => {
-    const index = levels.findIndex(fields => fields.some(field => containsPhrase(field, text)));
-    return index < 0 ? levels.length : index;
+    // A subject name inside another word does not make a title match ("다국어" for "국어").
+    const start = topics.includes(text) && !app.topics.includes(text) ? 1 : 0;
+    const index = levels.findIndex((fields, position) => position >= start && fields.some(field => containsPhrase(field, text)));
+    // Apps registered under a searched subject come before apps that only cover it in part.
+    return (index < 0 ? levels.length : index) + start / 2;
   };
-  return Math.min(level(query), words.reduce((total, word) => total + level(word), 0) / words.length);
+  // The whole phrase counts for more than the same words found apart. Words such as "수업" say little about an app.
+  const telling = words.filter(word => !generalWords.test(word));
+  const counted = telling.length ? telling : words;
+  const apart = 2 + counted.reduce((total, word) => total + level(word), 0) / counted.length;
+  const whole = level(query);
+  return whole < levels.length ? Math.min(whole, apart) : apart;
 }
 
-function searchText(words) {
+const generalWords = /^(게임|퀴즈|놀이|활동|수업|도구|앱)$/u;
+
+// "수학게임" is also read as "수학 게임".
+function splitJoinedWords(words) {
+  return words.flatMap(word => {
+    const [, start, end] = word.match(/^(.{2,})(게임|퀴즈|놀이|활동|수업|도구|앱)$/u) ?? [];
+    return start ? [start, end] : [word];
+  });
+}
+
+function findWords(words) {
   const query = words.join("");
-  if (!query) return appIndex;
   return appIndex.flatMap(entry => {
     const appTitle = normalizedWords(entry.app.title);
     const activities = planningByApp[entry.app.id]?.duration?.activities ?? [];
@@ -348,6 +370,24 @@ function searchText(words) {
     .sort((a, b) => a.distance - b.distance).map(({ entry }) => entry);
 }
 
+function searchText(words) {
+  if (!words.length) return appIndex;
+  const found = findWords(words);
+  const add = entries => found.push(...entries.filter(({ app }) => !found.some(entry => entry.app === app)));
+  const split = splitJoinedWords(words);
+  if (split.length > words.length) add(findWords(split));
+  // "글쓰기 수업" and "미술 앱" also find the apps that never use the last word.
+  const subjects = split.filter(word => topics.includes(word));
+  const shorter = split.slice(0, -1);
+  if (shorter.length && /^(수업|활동|도구|앱)$/u.test(split.at(-1)) && (!found.length || (shorter.length === 1 && subjects.length))) add(findWords(shorter));
+  // A subject lists its own apps before the apps that only cover it in part.
+  if (split.length > 1 && subjects.length) {
+    const ofSubject = ({ app }) => subjects.some(subject => app.topics.includes(subject));
+    return [...found.filter(ofSubject), ...found.filter(entry => !ofSubject(entry))];
+  }
+  return found;
+}
+
 // A typed grade or time also finds apps by their registered grade and time, as the filters do.
 function searchApps(text) {
   const written = searchText(normalizedWords(text));
@@ -356,7 +396,7 @@ function searchApps(text) {
   const { grade, duration } = terms;
   const planned = searchText(normalizedWords(terms.keywords))
     .filter(entry => matchesFilters(entry, { grade, duration }))
-    .map(entry => ({ ...entry, matchedActivities: matchingActivities(entry, { grade, duration }) }));
+    .map(entry => ({ ...entry, planned: true, matchedActivities: matchingActivities(entry, { grade, duration }) }));
   const plannedIds = new Set(planned.map(({ app }) => app.id));
   const writtenIds = new Set(written.map(({ app }) => app.id));
   // Apps that also name the grade themselves come first. Apps without registered details come last.
@@ -2929,11 +2969,11 @@ function renderLessonList(openId = lessonList.querySelector(".lesson-bundle[open
 function renderLessonChoices() {
   const words = normalizedWords(lessonSearch.value);
   const query = words.join("");
-  const matches = appIndex.flatMap(entry => {
-    const { app, fields } = entry;
-    const appMatches = matchesSearch(entry, words, query);
-    const activities = lessonActivities(app.id).filter(activity => appMatches
-      || matchesSearch({ fields: [normalizedWords(activity.name), ...fields] }, words, query));
+  const matches = searchApps(lessonSearch.value).flatMap(entry => {
+    const { app, planned, matchedActivities = [] } = entry;
+    // Results found by a grade or time list only the activities that fit it.
+    const appMatches = planned || !matchedActivities.length || matchesSearch(entry, words, query);
+    const activities = lessonActivities(app.id).filter(activity => (appMatches && !planned) || matchedActivities.includes(activity));
     return [
       ...(appMatches ? [{ app, activity: null, key: app.id }] : []),
       ...activities.map(activity => ({ app, activity, key: `${app.id}:${activity.id}` }))
@@ -2944,7 +2984,7 @@ function renderLessonChoices() {
   const selecting = lessonSelectMultiple.getAttribute("aria-pressed") === "true";
   if (choices.length) lessonSearchStatus.textContent = `추가할 수 있는 앱·활동 ${choices.length}개`;
   else if (matches.length) lessonSearchStatus.textContent = "검색 결과는 이미 묶음에 들어 있어요.";
-  else lessonSearchStatus.textContent = "검색 결과가 없어요. 앱 이름, 활동 이름, 수업 상황으로 검색해 보세요.";
+  else lessonSearchStatus.textContent = "검색 결과가 없어요. 앱 이름, 활동 이름, 수업 상황, 학년으로 검색해 보세요.";
   lessonChoices.replaceChildren(...choices.map(step => {
     const item = document.createElement("li");
     const title = document.createElement("span");
@@ -3544,14 +3584,32 @@ lessonFile.addEventListener("change", async () => {
     lessonImport.disabled = false;
   }
 });
+// While a Korean letter is still being composed, search after a short pause so the last letter counts too.
+function searchWhileTyping(input, apply) {
+  let timer;
+  let applied = null;
+  const run = () => {
+    clearTimeout(timer);
+    if (applied === input.value) return;
+    applied = input.value;
+    apply();
+  };
+  input.addEventListener("input", event => {
+    clearTimeout(timer);
+    applied = null;
+    if (!event.isComposing) return run();
+    if (/[ㄱ-ㅎㅏ-ㅣ]$/u.test(input.value)) return;
+    // A half-typed word often finds nothing, so wait longer before showing the empty screen.
+    timer = setTimeout(run, searchApps(input.value).length ? 150 : 700);
+  });
+  input.addEventListener("compositionend", run);
+}
+
 function applyLessonSearch() {
   renderLessonChoices();
   lessonChoices.scrollTop = 0;
 }
-lessonSearch.addEventListener("input", event => {
-  if (!event.isComposing) applyLessonSearch();
-});
-lessonSearch.addEventListener("compositionend", applyLessonSearch);
+searchWhileTyping(lessonSearch, applyLessonSearch);
 lessonSearch.addEventListener("keydown", event => {
   if (event.key !== "Enter" || event.isComposing || event.keyCode === 229) return;
   event.preventDefault();
@@ -4774,9 +4832,22 @@ function updateDurationSelect(duration, appliedDuration) {
   durationSelect.value = duration;
 }
 
+// "3~4학년", "초3" and "삼학년" are read as the grades in the filter.
+function readGradeWords(input) {
+  const bands = { "1-2": "저", "3-4": "중", "5-6": "고" };
+  return input
+    .replace(/(^|[\s(]|초등?\s*)([1-6])\s*(?:학년)?\s*[~〜～∼–—,·\u119e\u30fb\-]\s*([1-6])\s*학년[군용]?(?=$|[\s,·:)])/gu,
+      (text, before, first, last) => bands[`${first}-${last}`] ? `${before}${bands[`${first}-${last}`]}학년` : text)
+    .replace(/(^|[\s(])초(?:등)?\s*([1-6])\s*[~〜～∼–—,·\u119e\u30fb]\s*([1-6])(?=$|[\s:)])/gu,
+      (text, before, first, last) => bands[`${first}-${last}`] ? `${before}${bands[`${first}-${last}`]}학년` : text)
+    .replace(/(^|[\s,·:(])초(?:등)?\s*([1-6])(?=$|[\s,·:)])(?!\s*[,·\u119e\u30fb]\s*[1-6](?=$|[\s,·:)]))/gu, "$1$2학년")
+    .replace(/(^|[\s,·:(]|초등\s*)([일이삼사오육])학년(?=$|[\s,·:)])/gu,
+      (_, before, number) => `${before}${"일이삼사오육".indexOf(number) + 1}학년`);
+}
+
 function parsePlanningTerms(query) {
   if (!query) return null;
-  const input = query.normalize("NFKC");
+  const input = readGradeWords(query.normalize("NFKC"));
   const gradePattern = /(^|[\s,·:(])(?:(초(?:등(?:학교)?)?|중(?:등|학교)?|고(?:등(?:학교)?|교)?)\s*)?(?:(\d+)\s*|([저중고]))학년용?(?=$|[\s,·:)])/gu;
   const durationPattern = /(^|[\s,·:(])(\d+)\s*분(?:\s*(이내|이하|안에|미만|이상|초과|전|후))?(?=$|[\s,·:)])/gu;
   const grades = [...input.matchAll(gradePattern)];
@@ -4790,10 +4861,13 @@ function parsePlanningTerms(query) {
   if (durationTerm && (!duration || (durationTerm[3] && !["이내", "이하", "안에"].includes(durationTerm[3])))) return null;
   for (const term of [gradeTerm, durationTerm].filter(Boolean)) {
     const previous = input.slice(0, term.index + term[1].length);
-    if (/\d\s*(?:[~〜～–—,·\-]|에서|부터|시간|시)\s*$/u.test(previous)) return null;
+    if (/\d\s*(?:[~〜～∼–—,·\u119e\u30fb\-]|에서|부터|시간|시)\s*$/u.test(previous)) return null;
   }
 
-  const keywords = input.replace(gradePattern, (_, separator) => separator)
+  // The term is not registered, so "3학년 1학기" is searched as the grade.
+  const semesterPattern = /(^|[\s,·:(])[12]\s*학기(?=$|[\s,·:)])/gu;
+  const keywords = (gradeTerm ? input.replace(semesterPattern, (_, separator) => separator) : input)
+    .replace(gradePattern, (_, separator) => separator)
     .replace(durationPattern, (_, separator) => separator)
     .replace(/\([\s,·:]*\)/g, " ")
     .replace(/([,·:])(?:\s*[,·:])+/g, "$1")
@@ -5386,10 +5460,7 @@ function applySearch() {
   }
   update();
 }
-search.addEventListener("input", event => {
-  if (!event.isComposing) applySearch();
-});
-search.addEventListener("compositionend", applySearch);
+searchWhileTyping(search, applySearch);
 document.querySelector("#search-form").addEventListener("submit", event => {
   event.preventDefault();
   const changes = draftFilterChanges;

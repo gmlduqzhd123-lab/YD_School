@@ -289,28 +289,67 @@ try {
   assert.ok(await searchPage.locator("#cards .card-facts").first().isVisible(), "PC cards show the grade and time");
   await searchField.fill("6학년 수학");
   const sixthGradeMaths = await foundTitles();
-  assert.ok(sixthGradeMaths.length > 1 && sixthGradeMaths.every(title => ["수학 마블", "수학공작소", "매쓰 서바이벌", "생각의 갈림길 AI", "수다리 · 다섯 세계의 모험", "조준! 각도왕"].includes(title)));
+  assert.ok(sixthGradeMaths.length > 1 && sixthGradeMaths.every(title => ["수학 마블", "수학공작소", "매쓰 서바이벌", "생각의 갈림길 AI", "수다리 · 다섯 세계의 모험", "조준! 각도왕",
+    "빙고 땅따먹기 퀴즈", "지도안 대백과", "초등 수업 대백과"].includes(title)));
   await searchField.fill("4시 40분");
   assert.deepEqual(await foundTitles(), ["4시 40분의 용사"], "A clock time is not a lesson length");
   for (const text of ["도덕", "인성", "학교폭력", "친구 관계"]) {
     await searchField.fill(text);
-    assert.deepEqual((await foundTitles()).sort(), ["교실 탈출 · 사라진 우정 열쇠", "마음잇기 AI"], `${text} finds the friendship apps`);
+    const titles = await foundTitles();
+    assert.deepEqual(titles.slice(0, 2).sort(), ["교실 탈출 · 사라진 우정 열쇠", "마음잇기 AI"], `${text} finds the friendship apps first`);
+    // 도덕 and 학교폭력 are also covered by the teachers' libraries.
+    if (["인성", "친구 관계"].includes(text)) assert.equal(titles.length, 2);
   }
+  const found = text => searchPage.evaluate(text => searchApps(text).map(({ app }) => app.title), text);
+  for (const [text, title] of [["핼러윈", "신나는 할로윈 안전 놀이터"], ["룰렛", "엽쌤스쿨 쉬는시간 오락실 100"], ["학폭", "교직백서 1000"], ["모둠 편성", "롤린썬더"], ["심폐소생술", "땀방울 원정대"], ["조선시대", "역사 탐험 퀘스트"], ["행동특성 및 종합의견", "담임노트"], ["신문 만들기", "쌤유 글방"], ["짝 바꾸기", "교직백서 1000"],
+    ["단어", "쌤유니버스 보카"], ["학급경영", "교직백서 1000"], ["빙고게임", "빙고 땅따먹기 퀴즈"], ["글쓰기수업", "쌤유 글방"], ["회원가입 없는", "매쓰 서바이벌"],
+    ["과학", "초등 수업 대백과"], ["영어", "빙고 땅따먹기 퀴즈"], ["나이스", "담임노트"], ["구석기", "역사 탐험 퀘스트"], ["경제", "건물주가 되고 싶은 선생님"], ["점수판", "엽쌤의 아시안게임 체육 수업"]]) {
+    assert.ok((await found(text)).includes(title), `${text} finds ${title}`);
+  }
+  assert.ok((await found("국어")).indexOf("쌤유 글방") < (await found("국어")).indexOf("다국어 수업자료 변환기"), "A subject comes before a title that only contains its letters");
+  assert.deepEqual(await searchPage.evaluate(() => {
+    const generic = new Set(["수업용", "업무용", "여가용", "기타"]);
+    return apps.filter(app => app.keys.filter(key => !generic.has(key)).length < 3).map(app => app.title);
+  }), [], "Every app has search words of its own");
+  assert.equal((await found("국어")).at(-1), "초등 수업 대백과", "Apps that only cover a subject in part come after its own apps");
+  assert.ok((await found("수학여행")).includes("전국 맛집 지도") && !(await found("수학")).includes("전국 맛집 지도"), "A school trip is not a maths app");
+  assert.ok(["지도안 대백과", "초등 수업 대백과", "수학공작소", "다국어 수업자료 변환기"].includes((await found("수업 준비"))[0]), "The whole phrase comes before its words found apart");
+  assert.equal((await found("수업 지도안"))[0], "지도안 대백과");
+  assert.deepEqual((await found("미술 수업")).slice(0, 2).sort(), ["상상네컷", "우리들의 아트 갤러리"], "A subject lesson lists the subject's own apps first");
+  assert.deepEqual((await found("랜덤 뽑기")).slice(0, 2).sort(), ["달리기 뽑기", "롤린썬더"]);
+  assert.equal((await found("사회")).includes("마음잇기 AI"), false, "Social and emotional learning is not social studies");
+  assert.ok(await searchPage.evaluate(() => { const start = performance.now(); searchApps(`쿵쿵${"앱".repeat(30)}`); return performance.now() - start < 1000; }), "Repeated words do not freeze the page");
+  const thirdGrade = await found("3학년");
+  for (const text of ["삼학년", "초3", "3학년 1학기"]) assert.deepEqual((await found(text)).sort(), [...thirdGrade].sort(), `${text} means the third grade`);
+  for (const text of ["3~4학년", "3~4학년용", "3ㆍ4학년", "초3,4"]) assert.deepEqual(await found(text), await found("중학년"), `${text} means both grades`);
+  assert.deepEqual(await found("5-6학년 수학"), await found("고학년 수학"));
+  assert.deepEqual(await found("3-4-5학년"), [], "An unclear grade range is not guessed");
+  await searchField.fill("");
+  const typing = await searchPage.context().newCDPSession(searchPage);
+  await searchField.focus();
+  await typing.send("Input.imeSetComposition", { text: "배", selectionStart: 1, selectionEnd: 1 });
+  await typing.send("Input.imeSetComposition", { text: "배구", selectionStart: 2, selectionEnd: 2 });
+  await searchPage.waitForFunction(() => document.querySelector("#results").textContent === "앱 1개");
+  assert.deepEqual(await foundTitles(), ["우리 모두 배구왕"], "The last Korean letter counts while it is still being typed");
+  assert.equal(await searchField.inputValue(), "배구");
+  await typing.send("Input.insertText", { text: "배구" });
+  assert.equal(await searchField.inputValue(), "배구");
+  await typing.detach();
   await searchField.fill("생기부");
-  assert.deepEqual(await foundTitles(), ["담임노트"]);
-  await searchField.fill("과학");
+  assert.deepEqual((await foundTitles()).sort(), ["교직백서 1000", "담임노트"]);
+  await searchField.fill("크리스마스");
   const alternatives = searchPage.getByRole("group", { name: "이런 앱은 어때요?" });
   assert.equal(await alternatives.getByRole("button").count(), await searchPage.evaluate(() => recommendedApps.length));
   await alternatives.getByRole("button", { name: /^역사 탐험/ }).click();
   await searchPage.locator("#detail-title").filter({ hasText: /^역사 탐험 퀘스트$/ }).waitFor();
   await searchPage.keyboard.press("Escape");
   await searchPage.locator("#empty-recommended button:focus").filter({ hasText: "역사 탐험" }).waitFor();
-  assert.equal(await searchField.inputValue(), "과학");
+  assert.equal(await searchField.inputValue(), "크리스마스");
   await searchField.fill("방탈춛");
   await searchPage.getByRole("button", { name: "방탈출 검색", exact: true }).click();
   await searchPage.getByRole("heading", { name: "교실 탈출 · 사라진 우정 열쇠", exact: true }).waitFor();
-  await searchField.fill("구구단");
-  await searchPage.getByRole("button", { name: /^수학 앱 보기 \(\d+개\)$/ }).waitFor();
+  await searchField.fill("피구");
+  await searchPage.getByRole("button", { name: /^체육 앱 보기 \(\d+개\)$/ }).waitFor();
   await searchPage.getByRole("group", { name: "주제로 찾아보기" }).getByRole("button", { name: "국어", exact: true }).click();
   assert.equal(new URL(searchPage.url()).searchParams.get("topic"), "국어");
   assert.ok(await searchPage.locator("#cards .card").count());

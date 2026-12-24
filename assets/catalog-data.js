@@ -1725,9 +1725,9 @@ const apps = [
       "놀이·생활",
       "사회"
     ],
-    "desc": "2050년 여수에서 사진 단서를 찾아 마지막 배에 오르는 3D 생존 게임",
+    "desc": "2050년 여수에서 사진 단서를 찾는 교실 탐험과 마지막 배에 오르는 3D 생존 게임",
     "access": "1인 · 본 게임에는 전투 장면",
-    "note": "본 게임에는 전투 장면이 있습니다. 수업에서는 전투와 시간제한이 없는 ‘교실 탐험’을 사용하세요.",
+    "note": "전투와 시간제한이 없는 ‘교실 탐험’이 먼저 열립니다. 본 게임에는 전투 장면이 있으니 선생님이 먼저 확인하세요.",
     "tip": "‘교실 탐험’에서 여수의 실제 사진과 상상한 2050년 풍경을 비교하고 근거를 말해 보게 하세요.",
     "keys": [
       "여수",
@@ -1738,7 +1738,8 @@ const apps = [
       "생존 게임",
       "3D 게임"
     ],
-    "url": "https://gmlduqzhd123-lab.github.io/2050ys/",
+    "url": "https://gmlduqzhd123-lab.github.io/2050ys/?class=1&sites=ABCDE",
+    "openLabel": "교실 탐험 열기",
     "art": "",
     "icon": "⚓",
     "palette": [
@@ -1751,7 +1752,7 @@ const apps = [
       "사진 비교"
     ],
     "steps": [
-      "수업에서는 ‘교실 탐험’을 열고 살펴볼 장소를 고르세요.",
+      "‘교실 탐험’에서 살펴볼 장소를 고르세요.",
       "기록 사진과 2050년 풍경을 비교하며 근거를 찾으세요.",
       "찾은 근거를 활동지에 적고 친구에게 설명하세요."
     ],
@@ -1762,6 +1763,11 @@ const apps = [
         "url": "https://gmlduqzhd123-lab.github.io/2050ys/?class=1&sites=ABCDE",
         "note": "교실 탐험은 전투와 시간제한 없음",
         "student": true
+      },
+      {
+        "label": "본 게임 열기",
+        "url": "https://gmlduqzhd123-lab.github.io/2050ys/",
+        "note": "전투 장면 있음"
       }
     ],
     "linkAudit": {
@@ -2103,11 +2109,7 @@ const classroomPlanning = {
     grade: { label: "초등 1~6학년 · 학년 선택", values: elementaryGrades, source: "https://djqanrudgns12.github.io/math-game-prompt/" },
     duration: {
       label: "게임 한 판 · 45·60·90·120초 선택",
-      short: "한 판 45~120초",
-      source: "https://djqanrudgns12.github.io/math-game-prompt/",
-      activities: [45, 60, 90, 120].map(seconds => ({
-        name: "게임 한 판", timeLabel: `${seconds}초`, maxMinutes: seconds / 60
-      }))
+      source: "https://djqanrudgns12.github.io/math-game-prompt/"
     },
     preparation: { label: "수학 활동지와 생성형 AI 도구를 준비하고, 만든 게임을 수업 전에 점검하세요.", source: "https://djqanrudgns12.github.io/math-game-prompt/" }
   },
@@ -2263,8 +2265,7 @@ const classroomPlanning = {
     grade: { label: "초등 3학년 권장 · 단위분수 비교", values: ["3"], source: "https://gmlduqzhd123-lab.github.io/Thinking/", recommended: true },
     duration: {
       label: "짝 토론 타이머 · 30초",
-      source: "https://gmlduqzhd123-lab.github.io/Thinking/",
-      activities: [{ name: "짝 토론", timeLabel: "30초", maxMinutes: .5 }]
+      source: "https://gmlduqzhd123-lab.github.io/Thinking/"
     }
   },
   "vibe-for-u": {
@@ -2299,10 +2300,7 @@ const classroomPlanning = {
     },
     duration: {
       label: "문제 풀이 제한 시간 · 20·30·45초 선택",
-      source: "https://gmlduqzhd123-lab.github.io/Math-Marvel/",
-      activities: [20, 30, 45].map(seconds => ({
-        name: "문제 풀이 제한 시간", timeLabel: `${seconds}초`, maxMinutes: seconds / 60
-      }))
+      source: "https://gmlduqzhd123-lab.github.io/Math-Marvel/"
     }
   },
   "everything-class": {
@@ -2505,6 +2503,18 @@ const classroomLessonTemplates = [
     }
   }
 ];
+
+// Shown on the card only when an app needs a sign-in or password first, or is not finished yet.
+const cardNotices = {
+  "sweat-expedition": "모둠 비밀번호",
+  "reading-forest": "교사 로그인",
+  "rollin-thunder": "교사 로그인",
+  "art-gallery": "교사 로그인",
+  "writing-contest": "교사 로그인",
+  "thinking": "개발판",
+  "hwp": "시험판",
+  "acapella-maker": "일부 개발 중"
+};
 
 const usageConditions = [
   {

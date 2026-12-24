@@ -112,6 +112,7 @@ const usageToggle = document.querySelector("#usage-toggle");
 const usageCount = document.querySelector("#usage-count");
 const studentFilter = document.querySelector("#student-filter");
 const situationSearch = document.querySelector("#situation-search");
+const topicButtons = document.querySelector("#topic-buttons");
 const favoriteFilter = document.querySelector("#favorite-filter");
 const favoriteStatus = document.querySelector("#favorite-status");
 const copyButton = document.querySelector("#copy-link");
@@ -4418,17 +4419,25 @@ function displayPlanningInfo(app) {
     if (!label || !value) continue;
     const field = planningByApp[app.id]?.[key];
     label.hidden = value.hidden = !field;
-    value.replaceChildren();
-    if (!field) continue;
-    const link = document.createElement("a");
-    link.href = field.source;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    link.className = "detail-planning-source";
-    link.textContent = field.label;
-    link.setAttribute("aria-label", `${field.label}, ${field.recommended ? "앱 화면" : "원본 안내"} 새 탭`);
-    value.append(link);
+    value.textContent = field?.label ?? "";
   }
+}
+
+function detailLink({ label, url, note }) {
+  const link = document.createElement("a");
+  link.className = "secondary";
+  link.href = url;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  link.textContent = label;
+  if (note) {
+    const detailNote = document.createElement("span");
+    detailNote.className = "shortcut-note";
+    detailNote.textContent = " (" + note + ")";
+    link.append(detailNote);
+  }
+  link.setAttribute("aria-label", [label, note, "외부 사이트 새 탭"].filter(Boolean).join(", "));
+  return link;
 }
 
 function renderDetailLinkCheck(app) {
@@ -4485,7 +4494,8 @@ function displayDetail(app, activity, fromCard = false) {
   document.querySelector("#detail-desc").textContent = app.desc;
   displayPlanningInfo(app);
   document.querySelector("#detail-requirements").textContent = accessLabels(app).join(" · ") || app.access;
-  document.querySelector("#detail-access").textContent = app.note;
+  document.querySelector("#detail-access").textContent = app.note ?? "";
+  document.querySelector("#detail-access").hidden = document.querySelector("#detail-access-label").hidden = !app.note;
   document.querySelector("#detail-tip").textContent = app.tip;
   configureLink(document.querySelector("#detail-link"), app);
   const installOptions = app.installOptions ?? [];
@@ -4511,23 +4521,10 @@ function displayDetail(app, activity, fromCard = false) {
 
   const shortcuts = app.shortcuts?.filter(shortcut => !shortcut.student) || [];
   document.querySelector("#detail-shortcuts").hidden = shortcuts.length === 0;
-  document.querySelector("#shortcut-links").replaceChildren(...shortcuts.map(shortcut => {
-    const link = document.createElement("a");
-    link.className = "secondary";
-    link.href = shortcut.url;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    link.textContent = shortcut.label;
-    link.setAttribute("aria-label", shortcut.label + ", 외부 사이트 새 탭");
-    if (shortcut.note) {
-      const note = document.createElement("span");
-      note.className = "shortcut-note";
-      note.textContent = " (" + shortcut.note + ")";
-      link.append(note);
-      link.setAttribute("aria-label", shortcut.label + ", " + shortcut.note + ", 외부 사이트 새 탭");
-    }
-    return link;
-  }));
+  document.querySelector("#shortcut-links").replaceChildren(...shortcuts.map(detailLink));
+  const materials = app.materials ?? [];
+  document.querySelector("#detail-materials").hidden = materials.length === 0;
+  document.querySelector("#material-links").replaceChildren(...materials.map(detailLink));
   detail.scrollTop = 0;
   if (fromCard) showCatalogDialog(detail, { appId: app.id, stepKey: detailActivityKey }, { app: app.id });
   else if (!detail.open) detail.showModal();
@@ -4574,7 +4571,7 @@ function sharedStudentStep() {
 
 function sharedStudentNote(step) {
   if (!step.activity) return step.app.studentNote;
-  const guide = planningByApp[step.app.id]?.studentClassroomNote ?? step.app.studentNote ?? step.app.note;
+  const guide = planningByApp[step.app.id]?.studentClassroomNote ?? step.app.studentNote;
   return [classroomActivityTime(step.activity), guide].filter(Boolean).join(" · ");
 }
 
@@ -4665,11 +4662,11 @@ function shareURL(app) {
 }
 
 function teacherMessage(app) {
-  const guide = ["[엽떡스쿨] " + app.title, app.desc, "이용 안내 — " + app.note];
+  const guide = ["[엽떡스쿨] " + app.title, app.desc, "이용 안내 — " + [accessLabels(app).join(" · ") || app.access, app.note].filter(Boolean).join(" · ")];
   if (app.steps?.length) {
     guide.push("처음 쓰는 순서", ...app.steps.map((step, i) => (i + 1) + ". " + step));
   }
-  guide.push("활용 예시 — " + app.tip);
+  guide.push("활용 예시 — " + app.tip, ...(app.materials ?? []).map(({ label, url }) => label + " — " + url));
   if (hosted) guide.push("상세 안내 — " + shareURL(app));
   if (app.install && app.installUrl && app.installUrl !== app.url) guide.push("공식 설치 안내 — " + app.installUrl);
   guide.push("원본 앱 — " + app.url);
@@ -4797,7 +4794,7 @@ function unlistedPlanningFields(app, filters) {
 
 function topicSuggestion(topic, filters) {
   const count = appIndex.filter(entry => matchesFilters(entry, { ...filters, topic })).length;
-  return { label: `${topic} 앱 보기 (${count}개)`, changes: { q: "", topic } };
+  return { label: `${topic} 앱 보기 (${count}개)`, count, changes: { q: "", topic } };
 }
 
 function relatedTopicSuggestions(query, filters) {
@@ -5029,6 +5026,10 @@ function showSearchRecovery(queryMatches, filters, active, query, unlisted) {
     suggestions.push(...similarSearchSuggestions(query, filters));
     suggestions.push(...relatedTopicSuggestions(query, filters));
   }
+  if (queryMatches.length && query && filters.topic) {
+    const topicOnly = topicSuggestion(filters.topic, filters);
+    if (topicOnly.count) suggestions.unshift(topicOnly);
+  }
   if (query && (!queryMatches.length || !suggestions.length)) suggestions.push({ label: "검색어만 지우기", changes: { q: "" } });
   const planning = planningSearchSuggestion(query, filters);
   if (planning) suggestions.unshift(planning);
@@ -5120,6 +5121,7 @@ function readSavedSearches() {
 
 function renderSavedSearches() {
   const entries = readSavedSearches();
+  catalog.classList.toggle("has-saved-searches", entries.length > 0);
   document.querySelector("#saved-search-empty").hidden = entries.length > 0;
   document.querySelector("#saved-search-current").textContent = "현재 조건 · " + savedSearchDescription(paramsNow());
   savedSearchList.replaceChildren(...entries.map(({ key, name, conditions }) => {
@@ -5198,6 +5200,9 @@ savedSearchForm.addEventListener("submit", event => {
 
 function renderFilterControls(filters, count, appliedDuration = filters.duration) {
   topicSelect.value = filters.topic;
+  for (const button of topicButtons.children) {
+    button.setAttribute("aria-pressed", String(button.dataset.topic === filters.topic));
+  }
   if (gradeSelect) gradeSelect.value = filters.grade;
   updateDurationSelect(filters.duration, appliedDuration);
   launchSelect.value = filters.launch;
@@ -5217,11 +5222,23 @@ function renderFilterControls(filters, count, appliedDuration = filters.duration
   if (filterResults) filterResults.textContent = `앱 ${count}개 보기`;
 }
 
+// Each count shows what that button would find with the current search and the other filters.
+function renderFilterCounts(queryMatches, filters) {
+  for (const [group, key] of [[audienceFilters, "audience"], [creatorFilters, "creator"]]) {
+    for (const button of group.children) {
+      const count = button.querySelector(".filter-count");
+      const value = button.dataset.audience ?? button.dataset.value;
+      if (count) count.textContent = String(queryMatches.filter(entry => matchesFilters(entry, { ...filters, [key]: value })).length);
+    }
+  }
+}
+
 function renderFilterPreview(queryMatches = searchApps(paramsNow().get("q") || "")) {
   const applied = paramsNow();
   const draft = readCatalogFilters(applyParamChanges(new URLSearchParams(applied), draftFilterChanges));
   const count = queryMatches.filter(entry => matchesFilters(entry, draft)).length;
   renderFilterControls(draft, count, parseDuration(applied.get("duration")));
+  renderFilterCounts(queryMatches, draft);
 }
 
 function changeFilter(key, value) {
@@ -5270,6 +5287,7 @@ function update() {
   if (search.value !== q) search.value = q;
   clear.hidden = q.length === 0;
   catalog.classList.toggle("is-filtering", Boolean(q.trim() || filterTotal || studentOnly));
+  catalog.classList.toggle("has-conditions", Boolean(q.trim() || filterTotal || studentOnly || savedOnly || filters.audience));
   filterCount.textContent = filterTotal ? " " + filterTotal : "";
 
   const words = normalizedWords(q);
@@ -5285,7 +5303,10 @@ function update() {
   const showingUnlisted = params.get("unlisted") === "1" && unlisted.length > 0;
   const shown = showingUnlisted ? unlisted : matching;
   if (draftFilterChanges) renderFilterPreview(queryMatches);
-  else renderFilterControls(filters, matching.length);
+  else {
+    renderFilterControls(filters, matching.length);
+    renderFilterCounts(queryMatches, filters);
+  }
   catalogResults = shown.map(({ app }) => app);
   const showPlatform = words.some(word => /^(?:(?:윈도우|windows)(?:10|11)?|맥|맥북|macbook|macos)$/.test(word));
   cards.replaceChildren(...shown.map(entry => makeCard(entry.app, catalogActivities(entry, filters, showingUnlisted), filters, {
@@ -5336,11 +5357,13 @@ for (const creator of ["", ...creators]) {
   button.type = "button";
   button.className = "filter";
   button.dataset.value = creator;
-  button.textContent = creator || "전체";
-  const count = document.createElement("span");
-  count.className = "filter-count";
-  count.textContent = String(creator ? apps.filter(app => app.creator === creator).length : apps.length);
-  button.append(" ", count);
+  button.textContent = creator || "모두";
+  if (!creator) button.setAttribute("aria-label", "두 선생님 모두");
+  else {
+    const count = document.createElement("span");
+    count.className = "filter-count";
+    button.append(" ", count);
+  }
   button.addEventListener("click", () => changeFilter("creator", creator));
   creatorFilters.append(button);
 }
@@ -5382,12 +5405,42 @@ for (const { label } of classroomSituations.filter(situation => situation.quickS
   situationSearch.append(button);
 }
 
+for (const topic of topics.filter(topic => topic !== "기타")) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "filter";
+  button.dataset.topic = topic;
+  button.textContent = topic;
+  button.addEventListener("click", () => {
+    const selected = button.getAttribute("aria-pressed") === "true";
+    const changes = draftFilterChanges;
+    setFilterExpanded(false);
+    setParams({ ...changes, topic: selected ? "" : topic, unlisted: "" });
+    update();
+  });
+  topicButtons.append(button);
+}
+
+// Fades the edge of a swipeable row while more buttons wait beyond it.
+for (const row of document.querySelectorAll("#topic-buttons, #recommended-list, .quick-apps ul")) {
+  const mark = () => row.classList.toggle("has-more", row.scrollWidth - row.clientWidth - row.scrollLeft > 8);
+  row.addEventListener("scroll", mark, { passive: true });
+  new ResizeObserver(mark).observe(row);
+  new MutationObserver(mark).observe(row, { childList: true });
+  row.addEventListener("focusin", ({ target }) => {
+    if (target.matches(":focus-visible")) target.scrollIntoView({ block: "nearest", inline: "nearest" });
+  });
+}
+
 function setFilterExpanded(expanded) {
   const hadDraft = draftFilterChanges !== null;
   draftFilterChanges = expanded ? {} : null;
   filterToggle.setAttribute("aria-expanded", String(expanded));
-  if (!expanded && hadDraft) renderFilterControls(readCatalogFilters(paramsNow()),
-    planningResultsBack?.hidden === false ? 0 : catalogResults.length);
+  if (expanded || !hadDraft) return;
+  const params = paramsNow();
+  const filters = readCatalogFilters(params);
+  renderFilterControls(filters, planningResultsBack?.hidden === false ? 0 : catalogResults.length);
+  renderFilterCounts(searchApps(params.get("q") || ""), filters);
 }
 
 // Choices made in the open panel count even when it is closed without the "앱 N개 보기" button.
@@ -5444,7 +5497,6 @@ for (const button of audienceFilters.children) {
   const { audience } = button.dataset;
   const count = document.createElement("span");
   count.className = "filter-count";
-  count.textContent = String(audience ? apps.filter(app => audienceOf(app) === audience).length : apps.length);
   button.append(" ", count);
   button.addEventListener("click", () => changeFilter("audience", audience));
 }
@@ -5524,6 +5576,10 @@ closeOnBackdrop(detail, closeAppDetail);
 if (detailLessonDialog) closeOnBackdrop(detailLessonDialog, () => closeCatalogDialog(detailLessonDialog));
 closeOnBackdrop(lessonTemplatesDialog, () => closeCatalogDialog(lessonTemplatesDialog));
 closeOnBackdrop(savedSearchDialog, () => closeCatalogDialog(savedSearchDialog));
+savedSearchDialog.addEventListener("close", () => {
+  // Phones hide the button that opened the window once no saved search is left.
+  if (document.activeElement === document.body) results.focus({ preventScroll: true });
+});
 closeOnBackdrop(previewDialog, () => closeCatalogDialog(previewDialog));
 closeOnBackdrop(previewDemoDialog, () => closeCatalogDialog(previewDemoDialog));
 if (studentQRDialog) closeOnBackdrop(studentQRDialog, () => closeCatalogDialog(studentQRDialog));
@@ -5671,7 +5727,7 @@ window.addEventListener("popstate", syncCatalogHistory);
 window.addEventListener("storage", event => {
   const { key } = event;
   if (key?.startsWith(savedSearchPrefix)) {
-    if (savedSearchDialog.open) renderSavedSearches();
+    renderSavedSearches();
     return;
   }
   if (key?.startsWith(lessonDraftPrefix)) {
@@ -5740,6 +5796,7 @@ window.addEventListener("storage", event => {
 renderRecommendedApps(document.querySelector("#recommended-list"), recommendedApps.map(id => byId.get(id)));
 renderQuickApps();
 renderRecentLesson();
+renderSavedSearches();
 update();
 prepareSavedLessonQRCodes();
 window.addEventListener("online", () => prepareSavedLessonQRCodes());

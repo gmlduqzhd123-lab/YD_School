@@ -147,6 +147,12 @@ export async function checkLessonRecovery({ newContext, openPage }) {
     assert.ok(await presentation.getByRole("button", { name: "타이머 시작", exact: true }).isVisible());
     await openActivity(next, second);
     await presentation.getByRole("button", { name: "1분 추가", exact: true }).click();
+    await presentation.getByRole("button", { name: "5분 추가", exact: true }).click();
+    assert.equal(await clock.innerText(), "21:00");
+    await presentation.getByRole("button", { name: "10분 추가", exact: true }).click();
+    assert.equal(await clock.innerText(), "31:00");
+    await presentation.getByRole("button", { name: "타이머 초기화", exact: true }).click();
+    await presentation.getByRole("button", { name: "1분 추가", exact: true }).click();
     await presentation.getByRole("button", { name: "타이머 시작", exact: true }).click();
     await page.waitForFunction(() => document.querySelector("#lesson-presentation-dialog .lesson-timer-time").value !== "16:00");
     const undoFinish = presentation.getByRole("button", { name: "방금 완료 취소", exact: true });

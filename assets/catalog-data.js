@@ -2035,7 +2035,7 @@ const classroomSituations = [
 // Shown above the app list while nothing is searched or filtered. Update with the school calendar.
 const recommendedApps = ["escape-class", "math-survival", "fire-safety", "history"];
 
-// Shown right after the recommended apps with a "새 앱" label until this day (Korean time).
+// Shown first in the app list with a "새 앱" label until this day (Korean time).
 const newApps = {
   until: "2027-01-23",
   ids: ["voca", "math-bridge", "art-gallery", "writing-contest", "moonlight-voyage", "yeosu-2050"]

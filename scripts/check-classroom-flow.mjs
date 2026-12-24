@@ -235,9 +235,9 @@ try {
     await datedPage.clock.setFixedTime(new Date(time));
     await datedPage.goto(searchPage.url().split("?")[0], { waitUntil: "domcontentloaded" });
     await datedPage.locator("#cards .card").first().waitFor();
-    const expected = await datedPage.evaluate(isNew => [...recommendedApps, ...(isNew ? newApps.ids : [])].map(id => byId.get(id).title), isNew);
+    const expected = await datedPage.evaluate(isNew => [...(isNew ? newApps.ids : []), ...recommendedApps].map(id => byId.get(id).title), isNew);
     const shown = await datedPage.locator("#cards h3").allInnerTexts();
-    assert.deepEqual(shown.slice(0, expected.length), expected, "Recommended apps come first, then new apps");
+    assert.deepEqual(shown.slice(0, expected.length), expected, "New apps come first, then recommended apps");
     assert.equal(await datedPage.locator("#cards .card-new").count(), isNew ? await datedPage.evaluate(() => newApps.ids.length) : 0, "The new label ends on its date");
     await datedContext.close();
   }

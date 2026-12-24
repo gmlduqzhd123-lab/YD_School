@@ -293,10 +293,10 @@ const titleOrder = new Intl.Collator("ko", { numeric: true });
 const equivalentPhrases = searchEquivalentPhrases.map(group => group.map(normalizedWords));
 const audienceOf = app => teacherAppIds.has(app.id) ? "teacher" : "student";
 const newAppIds = new Set(Date.now() < Date.parse(`${newApps.until}T24:00:00+09:00`) ? newApps.ids : []);
-const leadingApps = [...new Set([...recommendedApps, ...newAppIds])];
+const leadingApps = [...new Set([...newAppIds, ...recommendedApps])];
 const leadingRank = app => leadingApps.includes(app.id) ? leadingApps.indexOf(app.id) : leadingApps.length;
 
-// Apps to use with students come first. Each group starts with the recommended and new apps, then follows title order.
+// Apps to use with students come first. Each group starts with the new and recommended apps, then follows title order.
 const appIndex = [...apps].sort((a, b) => teacherAppIds.has(a.id) - teacherAppIds.has(b.id)
   || leadingRank(a) - leadingRank(b)
   || titleOrder.compare(a.title, b.title)).map(app => {

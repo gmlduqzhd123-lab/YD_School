@@ -5466,9 +5466,10 @@ filterToggle.addEventListener("click", toggleFilter);
 const music = document.querySelector("#music");
 const musicStatus = document.querySelector("#music-status");
 let musicOn = false;
-const musicCanPlay = () => musicOn && !document.hidden && !lessonPresentationDialog.open;
+const videoDialog = document.querySelector("#video-dialog");
+const musicCanPlay = () => musicOn && !document.hidden && !lessonPresentationDialog.open && !videoDialog.open;
 
-// The music starts only from its button. It rests while another tab or a lesson screen is open.
+// The music starts only from its button. It rests while another tab, a lesson screen or the video is open.
 function syncMusic() {
   for (const button of document.querySelectorAll("[data-music]")) {
     const label = musicOn ? "끄기" : "켜기";
@@ -5513,7 +5514,7 @@ music.addEventListener("play", () => {
   syncMusic();
 });
 document.addEventListener("visibilitychange", syncMusic);
-new MutationObserver(syncMusic).observe(lessonPresentationDialog, { attributeFilter: ["open"] });
+for (const dialog of [lessonPresentationDialog, videoDialog]) new MutationObserver(syncMusic).observe(dialog, { attributeFilter: ["open"] });
 
 const scrollTools = document.querySelector("#scroll-tools");
 new IntersectionObserver(([entry]) => {
@@ -5635,6 +5636,36 @@ savedSearchDialog.addEventListener("close", () => {
 closeOnBackdrop(previewDialog, () => closeCatalogDialog(previewDialog));
 closeOnBackdrop(previewDemoDialog, () => closeCatalogDialog(previewDemoDialog));
 if (studentQRDialog) closeOnBackdrop(studentQRDialog, () => closeCatalogDialog(studentQRDialog));
+const introVideo = document.querySelector("#intro-video");
+const videoStatus = document.querySelector("#video-status");
+function openVideo() {
+  // The poster is an image of its own, so it is not loaded with the page either.
+  introVideo.poster = introVideo.dataset.poster;
+  videoStatus.textContent = "";
+  if (introVideo.error) introVideo.load();
+  showCatalogDialog(videoDialog);
+}
+document.querySelector("#video-open").addEventListener("click", () => {
+  openVideo();
+  // If the browser does not start it, the play button of the video is still there.
+  introVideo.play().catch(() => {});
+});
+introVideo.addEventListener("error", () => {
+  videoStatus.textContent = "영상을 불러오지 못했어요. 인터넷 연결을 확인하고 창을 닫았다가 다시 열어 주세요.";
+});
+// The play key of a keyboard or headset still reaches the video after its window is closed.
+introVideo.addEventListener("play", () => { if (!videoDialog.open) introVideo.pause(); });
+introVideo.addEventListener("playing", () => { videoStatus.textContent = ""; });
+videoDialog.addEventListener("close", () => {
+  introVideo.pause();
+  introVideo.currentTime = 0;
+  // Going back from full screen would leave the page covered by the closed video.
+  if (document.fullscreenElement === introVideo) document.exitFullscreen().then(() => {
+    if (document.activeElement === document.body) document.querySelector("#video-open").focus({ preventScroll: true });
+  }, () => {});
+  videoStatus.textContent = "";
+});
+closeOnBackdrop(videoDialog, () => closeCatalogDialog(videoDialog));
 const developerDialog = document.querySelector("#developer-dialog");
 document.querySelector("#developer-open").addEventListener("click", () => showCatalogDialog(developerDialog));
 closeOnBackdrop(developerDialog, () => closeCatalogDialog(developerDialog));
@@ -5709,6 +5740,7 @@ function restoreDialog(entry) {
     case "lesson-qr-dialog":
       if (app) showStudentQR(resolveLessonStep(entry.stepKey) ?? { app }, shareDialog.open ? shareStudentQR : lessonList.querySelector(".lesson-bundle[open] .lesson-show-qr"));
       break;
+    case "video-dialog": openVideo(); break;
     case "developer-dialog": showCatalogDialog(developerDialog); break;
     case "homepage-qr": window.YSQr?.open(); break;
     case "install-guide": window.YSInstall?.showGuide?.(); break;

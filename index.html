@@ -20,12 +20,12 @@
 <link rel="icon" href="./icons/favicon-32.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="엽떡스쿨">
-<link rel="stylesheet" href="./assets/styles.css?v=87">
+<link rel="stylesheet" href="./assets/styles.css?v=88">
 <script defer src="./ys-install.js?v=2"></script>
 <script defer src="./ys-qr.js?v=2"></script>
 <script defer src="./assets/catalog-data.js?v=40"></script>
 <script defer src="./assets/lesson-session.js?v=10"></script>
-<script defer src="./assets/catalog.js?v=77"></script>
+<script defer src="./assets/catalog.js?v=78"></script>
 </head>
 <body>
 <a class="skip" href="#catalog">앱 검색으로 건너뛰기</a>
@@ -55,9 +55,10 @@
       <p class="partners"><b>엽쌤스쿨</b> × <b>찰떡쌤</b></p>
       <h1 id="hero-title" aria-label="엽떡스쿨"><i>엽</i><i>떡</i><i>스</i><i>쿨</i></h1>
       <p class="intro">수업과 학급 운영에 쓰는 바이브코딩 앱 모음</p>
-      <figure class="hero-visual" aria-hidden="true">
+      <button type="button" class="hero-visual" id="video-open" aria-haspopup="dialog" aria-label="1분 소개 영상 보기">
         <img alt="" width="480" height="314" fetchpriority="high" src="./assets/hero.webp?v=3">
-      </figure>
+        <span class="hero-play"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.5v13l10.5-6.5z"/></svg>1분 소개</span>
+      </button>
     </div>
   </section>
   <section class="catalog wrap" id="catalog" aria-labelledby="catalog-title">
@@ -231,6 +232,19 @@
   <button class="secondary" id="scroll-top" type="button" aria-label="맨 위로" title="맨 위로"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20V5M5.5 11.5 12 5l6.5 6.5"/></svg></button>
 </nav>
 <footer class="ys-credit"><div class="wrap">© 2026 엽쌤스쿨 × 찰떡쌤. All rights reserved. · <a href="https://gmlduqzhd123-lab.github.io/YScode/">엽쌤의 다른 앱 보기 →</a></div></footer>
+<dialog id="video-dialog" class="app-dialog" aria-labelledby="video-title" aria-describedby="video-note">
+  <div class="dialog-header">
+    <h2 id="video-title">1분 소개 영상</h2>
+    <form method="dialog">
+      <button type="submit" class="close" aria-label="소개 영상 닫기">×</button>
+    </form>
+  </div>
+  <div class="dialog-body">
+    <p id="video-status" role="status"></p>
+    <video id="intro-video" src="./assets/intro.mp4?v=1" data-poster="./assets/intro.webp?v=1" width="1920" height="1080" preload="none" controls playsinline aria-label="엽떡스쿨 소개 영상"></video>
+    <p id="video-note">자막이 있어서 소리 없이도 볼 수 있어요.<span class="sr-only"> 과목별 앱 화면, 앱 검색, 학생용 QR, 수업 진행 화면, 두 개발자를 차례로 소개합니다.</span></p>
+  </div>
+</dialog>
 <dialog id="developer-dialog" class="app-dialog" aria-labelledby="developer-title">
   <div class="dialog-header">
     <h2 id="developer-title">개발자 소개</h2>

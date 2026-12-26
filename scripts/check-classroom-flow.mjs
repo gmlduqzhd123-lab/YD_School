@@ -303,6 +303,13 @@ try {
   await searchPage.getByRole("button", { name: "개발자 소개", exact: true }).click();
   const developers = searchPage.getByRole("dialog", { name: "개발자 소개", exact: true });
   await developers.getByRole("heading", { name: "엽쌤", exact: true }).waitFor();
+  for (const name of ["엽쌤", "찰떡쌤"]) {
+    const portrait = developers.getByRole("img", { name: `${name} 그림`, exact: true });
+    await portrait.scrollIntoViewIfNeeded();
+    await searchPage.waitForFunction(image => image.complete && image.naturalWidth > 0, await portrait.elementHandle());
+  }
+  await developers.getByText("이력 4개 더 보기", { exact: true }).click();
+  await developers.getByText("연수·강의", { exact: true }).waitFor();
   const creatorTotal = await searchPage.evaluate(() => apps.filter(app => app.creator === "찰떡쌤").length);
   await developers.getByRole("button", { name: `찰떡쌤 만든 앱 ${creatorTotal}개 보기`, exact: true }).click();
   await developers.waitFor({ state: "hidden" });

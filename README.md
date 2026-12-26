@@ -18,7 +18,7 @@
 - `recommendedApps`에는 첫 화면의 ‘지금 추천’에 보일 앱을 등록합니다. 가입 없이 시작할 수 있고 학생용 링크, 학년, 시간이 확인된 앱을 고르고 학사 일정에 맞춰 바꿉니다. 앱 목록에서도 새 앱 다음으로 앞에 나옵니다.
 - `newApps`에는 새로 추가한 앱을 등록합니다. `until` 날짜(한국 시간)까지 앱 목록 맨 앞에 ‘새 앱’ 표시와 함께 나오고, 그 뒤에는 자동으로 가나다순 자리로 돌아갑니다.
 - 배경음악은 `assets/bgm.mp3`입니다. 상단의 음악 버튼을 눌렀을 때만 내려받아 반복 재생하고, 다른 탭이나 **수업 진행 화면**을 보는 동안에는 멈춥니다. 곡을 바꾸면 `index.html`의 `bgm.mp3?v=` 숫자도 올립니다.
-- 상단 메뉴의 ‘개발자 소개’ 글과 링크는 `index.html`의 `#developer-dialog`에서 고칩니다. 만든 앱 개수는 앱 목록에서 자동으로 셉니다.
+- 상단 메뉴의 ‘개발자 소개’ 글과 링크는 `index.html`의 `#developer-dialog`에서 고치고, 두 사람의 그림은 `assets/developers/`에 있습니다. 만든 앱 개수는 앱 목록에서 자동으로 셉니다.
 - 미리보기 이미지와 학생 공유용 QR 코드는 `assets/`에 저장합니다. 학생 링크를 바꾸면 해당 QR 이미지도 교체합니다.
 - 앱 제목 옆 캐릭터 아이콘은 `assets/icons/<앱 id>.webp`(가로 186px, 세로 132px에 삽화 전체를 담은 투명 배경 그림)에 저장하고, `assets/catalog-data.js`의 `appIcons`에 앱 id를 추가하면 표시됩니다.
 - 모바일 앱 카드와 활용 보기에는 `assets/preview-<앱 id>.webp`, PC 앱 카드에는 고해상도 원본에서 만든 너비 768px의 `assets/previews-desktop/<앱 id>.webp`를 사용합니다. 확대 화면의 고해상도 원본은 `assets/previews-hd/<앱 id>.webp`에 있습니다. 썸네일은 첫 화면보다 실제로 플레이하거나 쓰는 장면으로 고르고, 세 이미지를 함께 바꾼 뒤 `assets/catalog-data.js`의 `previewRevisions` 번호를 올립니다.

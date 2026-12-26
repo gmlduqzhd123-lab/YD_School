@@ -20,7 +20,7 @@
 <link rel="icon" href="./icons/favicon-32.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="엽떡스쿨">
-<link rel="stylesheet" href="./assets/styles.css?v=86">
+<link rel="stylesheet" href="./assets/styles.css?v=87">
 <script defer src="./ys-install.js?v=2"></script>
 <script defer src="./ys-qr.js?v=2"></script>
 <script defer src="./assets/catalog-data.js?v=40"></script>
@@ -241,41 +241,56 @@
   <div class="dialog-body">
     <div class="developer-intro">
       <img alt="" width="480" height="314" loading="lazy" src="./assets/hero.webp?v=3">
-      <p><strong>교실에서 필요한 앱을 직접 만드는 두 초등교사입니다.</strong> 엽쌤스쿨의 ‘엽’과 찰떡쌤의 ‘떡’이 만나 엽떡스쿨이 되었습니다.</p>
+      <p><strong>교실에서 필요한 앱을 직접 만드는 두 초등교사입니다.</strong> 엽쌤스쿨의 ‘엽’&#8288;과 찰떡쌤의 ‘떡’&#8288;이 만나 엽떡스쿨이 되었습니다.</p>
     </div>
     <div class="developers">
       <section class="developer" aria-labelledby="developer-ys">
-        <h3 id="developer-ys">엽쌤</h3>
-        <p class="developer-line">경계를 넘어서는 교육</p>
-        <p>글쓰기와 아카펠라를 좋아하고, 늘 배우며 성장하는 현직 초등교사입니다. 2016년부터 아이들을 가르치며 독서인문교육과 AI·디지털 교육, 발명교육으로 교실의 울타리를 넓혀 왔습니다. 수업하다 생긴 고민은 바이브코딩으로 앱을 만들어 풀고, 만든 앱은 동료 선생님과 나눕니다.</p>
+        <header class="developer-head">
+          <img alt="엽쌤 그림" width="96" height="96" loading="lazy" src="./assets/developers/yeopssam.webp">
+          <div>
+            <h3 id="developer-ys">엽쌤</h3>
+            <p class="developer-line">경계를 넘어서는 교육</p>
+          </div>
+        </header>
+        <p>글쓰기와 아카펠라를 좋아하는 현직 초등교사입니다. 2016년부터 아이들을 가르치며 독서인문교육과 AI·디지털 교육, 발명교육으로 교실의 울타리를 넓혀 왔습니다. 수업하다 생긴 고민은 바이브코딩 앱으로 풀어 동료 선생님과 나눕니다.</p>
         <h4>걸어온 길</h4>
         <ul class="developer-list">
-          <li><b>수업 연구</b> 2024 수업혁신사례연구대회 전국 2등급(교육부장관표창), 2025 전국대회 컨설턴트</li>
-          <li><b>AI·디지털</b> 2026 INAI 국제 AI 어워즈 은상, AI 중점학교 운영 담당</li>
-          <li><b>연수·강의</b> 2025 전남교육연수원 우수강사, 에듀테크 현장지원단</li>
-          <li><b>독서·글쓰기</b> 2022·2023 예스24 어린이 독후감 대회 지도교사상, 독서인문선도교실 선도교사</li>
-          <li><b>발명·통계</b> 2022년부터 발명영재 강사, 2023 전국학생통계활용대회 지도교사상</li>
-          <li><b>아카펠라</b> 2016년부터 교사 아카펠라 팀 ‘아카라카’에서 활동</li>
-          <li><b>책과 무대</b> 출간하거나 지도한 책 15권, 강연과 공연 139회 <small>(2026년 12월 기준)</small></li>
+          <li><b>수업 연구</b> <span>2024 수업혁신사례연구대회 전국 2등급(교육부장관표창), 2025 전국대회 컨설턴트</span></li>
+          <li><b>AI·디지털</b> <span>2026 INAI 국제 AI 어워즈 은상, AI 중점학교 운영 담당</span></li>
+          <li><b>책과 무대</b> <span>출간하거나 지도한 책 15권, 강연과 공연 139회 <small>(2026년 12월 기준)</small></span></li>
         </ul>
+        <details class="developer-more">
+          <summary>이력 4개 더 보기</summary>
+          <ul class="developer-list">
+            <li><b>연수·강의</b> <span>2025 전남교육연수원 우수강사, 에듀테크 현장지원단</span></li>
+            <li><b>독서·글쓰기</b> <span>2022·2023 예스24 어린이 독후감 대회 지도교사상, 독서인문선도교실 선도교사</span></li>
+            <li><b>발명·통계</b> <span>2022년부터 발명영재 강사, 2023 전국학생통계활용대회 지도교사상</span></li>
+            <li><b>아카펠라</b> <span>2016년부터 교사 아카펠라 팀 ‘아카라카’에서 활동</span></li>
+          </ul>
+        </details>
         <button type="button" class="secondary" data-developer="엽쌤스쿨"></button>
         <ul class="developer-links" aria-label="엽쌤 링크">
-          <li><a href="https://ysschool.vercel.app/" target="_blank" rel="noopener noreferrer">엽쌤스쿨 홈페이지<span class="sr-only"> (새 탭)</span></a></li>
-          <li><a href="https://ysschool.vercel.app/portfolio" target="_blank" rel="noopener noreferrer">프로필과 발자취<span class="sr-only"> (새 탭)</span></a></li>
+          <li><a href="https://ysschool.vercel.app/" target="_blank" rel="noopener noreferrer">홈페이지<span class="sr-only"> (새 탭)</span></a></li>
+          <li><a href="https://ysschool.vercel.app/portfolio" target="_blank" rel="noopener noreferrer">프로필<span class="sr-only"> (새 탭)</span></a></li>
           <li><a href="https://www.youtube.com/@yeopssam" target="_blank" rel="noopener noreferrer">유튜브<span class="sr-only"> (새 탭)</span></a></li>
-          <li><a href="https://www.youtube.com/@acappellaakaraka" target="_blank" rel="noopener noreferrer">아카펠라 팀 아카라카<span class="sr-only"> (새 탭)</span></a></li>
+          <li><a href="https://www.youtube.com/@acappellaakaraka" target="_blank" rel="noopener noreferrer">아카라카<span class="sr-only"> (새 탭)</span></a></li>
         </ul>
       </section>
       <section class="developer" aria-labelledby="developer-ct">
-        <h3 id="developer-ct">찰떡쌤</h3>
-        <p class="developer-line">초등교사의 우당탕탕 개발일지</p>
-        <p>AI를 활용한 수업을 구상하는 현직 초등교사입니다. 선생님께 도움이 되는 도구와 사이트를 바이브코딩으로 만들어 나누고, 만드는 과정과 새로 익힌 AI 활용법도 쓰레드와 유튜브에 꾸준히 기록합니다.</p>
+        <header class="developer-head">
+          <img alt="찰떡쌤 그림" width="96" height="96" loading="lazy" src="./assets/developers/chaltteokssam.webp">
+          <div>
+            <h3 id="developer-ct">찰떡쌤</h3>
+            <p class="developer-line">초등교사의 우당탕탕 개발일지</p>
+          </div>
+        </header>
+        <p>AI를 활용한 수업을 구상하는 현직 초등교사입니다. 선생님께 도움이 되는 도구와 사이트를 바이브코딩으로 만들어 나누고, 만드는 과정과 새로 익힌 AI 활용법을 쓰레드와 유튜브에 기록합니다.</p>
         <h4>대표 앱</h4>
         <ul class="developer-list">
-          <li><b>Tidy Task</b> 할 일 메모와 D-Day, 교실 도구 13가지를 모은 윈도우 앱</li>
-          <li><b>슉쇽</b> 단축키로 화면을 캡처하고 확대하고 판서하는 도구. 스파크쌤과 함께 만들었습니다.</li>
-          <li><b>롤린썬더</b> 레이스와 생존 게임으로 발표자를 뽑는 앱</li>
-          <li><b>쌤유니버스 보카</b> 낱말 문제를 풀며 성문을 지키는 어휘 게임</li>
+          <li><b>Tidy Task</b> <span>할 일 메모와 D-Day, 교실 도구 13가지를 모은 윈도우 앱</span></li>
+          <li><b>슉쇽</b> <span>단축키로 화면을 캡처하고 확대하고 판서하는 도구. 스파크쌤과 함께 만들었습니다.</span></li>
+          <li><b>롤린썬더</b> <span>레이스와 생존 게임으로 발표자를 뽑는 앱</span></li>
+          <li><b>쌤유니버스 보카</b> <span>낱말 문제를 풀며 성문을 지키는 어휘 게임</span></li>
         </ul>
         <button type="button" class="secondary" data-developer="찰떡쌤"></button>
         <ul class="developer-links" aria-label="찰떡쌤 링크">

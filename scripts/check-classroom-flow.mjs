@@ -316,9 +316,13 @@ try {
   await searchPage.unroute("**/intro.mp4*");
   await videoOpen.click();
   await searchPage.waitForFunction(() => !introVideo.paused && introVideo.currentTime > 0.1 && !videoStatus.textContent && music.paused && musicOn);
+  await introduction.locator("video").evaluate(video => video.requestFullscreen());
+  await searchPage.waitForFunction(() => document.fullscreenElement === introVideo);
   await searchPage.goBack();
   await introduction.waitFor({ state: "hidden" });
-  await searchPage.waitForFunction(() => introVideo.paused && introVideo.currentTime === 0 && !music.paused && musicOn);
+  await searchPage.waitForFunction(() => !document.fullscreenElement);
+  await searchPage.evaluate(() => introVideo.play().catch(() => {}));
+  await searchPage.waitForFunction(() => introVideo.paused && introVideo.currentTime < 0.5 && !music.paused && musicOn);
   await searchPage.locator("#video-open:focus").waitFor();
   await searchPage.getByRole("button", { name: "배경음악 끄기", exact: true }).click();
   await searchPage.getByRole("button", { name: "개발자 소개", exact: true }).click();

@@ -5641,21 +5641,28 @@ const videoStatus = document.querySelector("#video-status");
 function openVideo() {
   // The poster is an image of its own, so it is not loaded with the page either.
   introVideo.poster = introVideo.dataset.poster;
+  videoStatus.textContent = "";
+  if (introVideo.error) introVideo.load();
   showCatalogDialog(videoDialog);
 }
 document.querySelector("#video-open").addEventListener("click", () => {
   openVideo();
-  if (introVideo.error) introVideo.load();
   // If the browser does not start it, the play button of the video is still there.
   introVideo.play().catch(() => {});
 });
 introVideo.addEventListener("error", () => {
   videoStatus.textContent = "영상을 불러오지 못했어요. 인터넷 연결을 확인하고 창을 닫았다가 다시 열어 주세요.";
 });
+// The play key of a keyboard or headset still reaches the video after its window is closed.
+introVideo.addEventListener("play", () => { if (!videoDialog.open) introVideo.pause(); });
 introVideo.addEventListener("playing", () => { videoStatus.textContent = ""; });
 videoDialog.addEventListener("close", () => {
   introVideo.pause();
   introVideo.currentTime = 0;
+  // Going back from full screen would leave the page covered by the closed video.
+  if (document.fullscreenElement === introVideo) document.exitFullscreen().then(() => {
+    if (document.activeElement === document.body) document.querySelector("#video-open").focus({ preventScroll: true });
+  }, () => {});
   videoStatus.textContent = "";
 });
 closeOnBackdrop(videoDialog, () => closeCatalogDialog(videoDialog));

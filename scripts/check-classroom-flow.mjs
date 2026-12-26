@@ -150,6 +150,7 @@ try {
   await compactPage.locator("#detail").waitFor({ state: "hidden" });
   await catalogSearch.fill("");
   await compactPage.getByRole("button", { name: "간단 목록형", exact: true }).click();
+  await compactPage.locator("#results").filter({ hasText: /^앱 2개$/ }).waitFor();
   assert.deepEqual(await compactPage.locator("#cards .card-list-meta:visible").allTextContents(), ["선생님용 · Windows 10·11 · macOS(Apple Silicon)", "선생님용 · Windows x64"]);
   await compactPage.getByRole("button", { name: "카드형", exact: true }).click();
   await compactPage.getByRole("button", { name: "필터 초기화", exact: true }).click();
@@ -271,6 +272,34 @@ try {
   const reviewTitles = await foundTitles();
   assert.ok(["쌤유니버스 보카", "수다리 · 다섯 세계의 모험"].every(title => reviewTitles.includes(title)), "A lesson situation finds the new apps");
   await searchField.fill("");
+  const musicRequests = [];
+  searchPage.on("request", request => { if (request.url().includes(".mp3")) musicRequests.push(request.url()); });
+  const musicState = () => searchPage.evaluate(() => ({ paused: music.paused, on: musicOn }));
+  await searchPage.reload({ waitUntil: "load" });
+  assert.equal(musicRequests.length, 0, "The music is not downloaded before its button is pressed");
+  assert.deepEqual(await musicState(), { paused: true, on: false }, "The page opens in silence");
+  await searchPage.route("**/*.mp3*", route => route.abort());
+  await searchPage.getByRole("button", { name: "배경음악 켜기", exact: true }).click();
+  await searchPage.getByText(/^음악을 재생하지 못했어요/).waitFor();
+  await searchPage.unroute("**/*.mp3*");
+  await searchPage.getByRole("button", { name: "배경음악 켜기", exact: true }).click();
+  await searchPage.waitForFunction(() => !music.paused && music.currentTime > 0.1 && !musicStatus.textContent);
+  assert.equal(musicRequests.length > 0, true);
+  await searchPage.evaluate(() => lessonPresentationDialog.showModal());
+  await searchPage.waitForFunction(() => music.paused && musicOn);
+  await searchPage.evaluate(() => lessonPresentationDialog.close());
+  await searchPage.waitForFunction(() => !music.paused && musicOn);
+  await searchPage.evaluate(() => scrollTo({ top: 1500, behavior: "instant" }));
+  await searchPage.locator("#scroll-tools").getByRole("button", { name: "배경음악 끄기", exact: true }).click();
+  assert.deepEqual(await musicState(), { paused: true, on: false }, "The music stops from anywhere on the page");
+  await searchPage.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+  await searchPage.getByRole("button", { name: "배경음악 켜기", exact: true }).click();
+  await searchPage.waitForFunction(() => !music.paused && musicOn);
+  await searchPage.evaluate(() => music.pause());
+  await searchPage.getByRole("button", { name: "배경음악 켜기", exact: true }).waitFor();
+  await searchPage.evaluate(() => music.play());
+  await searchPage.getByRole("button", { name: "배경음악 끄기", exact: true }).click();
+  assert.deepEqual(await musicState(), { paused: true, on: false }, "The button follows the lock screen controls");
   await searchPage.getByRole("button", { name: "개발자 소개", exact: true }).click();
   const developers = searchPage.getByRole("dialog", { name: "개발자 소개", exact: true });
   await developers.getByRole("heading", { name: "엽쌤", exact: true }).waitFor();
@@ -534,7 +563,7 @@ try {
   const scrollTools = searchPage.locator("#scroll-tools");
   await scrollTools.waitFor();
   assert.ok(await scrollTools.evaluate(tools => tools.offsetWidth <= 84 && tools.offsetHeight <= 38), "The floating buttons stay small");
-  assert.ok(await scrollTools.locator("button").evaluateAll(buttons => buttons.every(button => {
+  assert.ok(await scrollTools.locator("button:visible").evaluateAll(buttons => buttons.every(button => {
     const box = button.getBoundingClientRect();
     return [box.top - 3, box.bottom + 3].every(y => button.contains(document.elementFromPoint(box.x + box.width / 2, y)));
   })), "The floating buttons keep a larger tap area");

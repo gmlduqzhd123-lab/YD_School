@@ -5463,6 +5463,58 @@ function toggleFilter() {
 
 filterToggle.addEventListener("click", toggleFilter);
 
+const music = document.querySelector("#music");
+const musicStatus = document.querySelector("#music-status");
+let musicOn = false;
+const musicCanPlay = () => musicOn && !document.hidden && !lessonPresentationDialog.open;
+
+// The music starts only from its button. It rests while another tab or a lesson screen is open.
+function syncMusic() {
+  for (const button of document.querySelectorAll("[data-music]")) {
+    const label = musicOn ? "끄기" : "켜기";
+    button.classList.toggle("is-playing", musicOn);
+    button.setAttribute("aria-label", "배경음악 " + label);
+    button.title = "배경음악 " + label;
+    const text = button.querySelector(".music-label");
+    if (text) text.textContent = "음악 " + label;
+    else button.hidden = !musicOn;
+  }
+  if (!musicCanPlay()) {
+    music.pause();
+    return;
+  }
+  if (!music.paused) return;
+  if (music.error) music.load();
+  music.play().catch(error => {
+    if (error.name === "AbortError" || !musicOn) return;
+    musicOn = false;
+    syncMusic();
+    musicStatus.textContent = "음악을 재생하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.";
+  });
+}
+
+for (const button of document.querySelectorAll("[data-music]")) {
+  button.addEventListener("click", () => {
+    musicOn = !musicOn;
+    musicStatus.textContent = "";
+    syncMusic();
+    if (button.hidden) document.querySelector(".site-nav [data-music]").focus({ preventScroll: true });
+  });
+}
+// The lock screen and headset buttons can also pause or play the music.
+music.addEventListener("pause", () => {
+  if (!music.paused || !musicCanPlay()) return;
+  musicOn = false;
+  syncMusic();
+});
+music.addEventListener("play", () => {
+  if (music.paused || musicCanPlay()) return;
+  musicOn = true;
+  syncMusic();
+});
+document.addEventListener("visibilitychange", syncMusic);
+new MutationObserver(syncMusic).observe(lessonPresentationDialog, { attributeFilter: ["open"] });
+
 const scrollTools = document.querySelector("#scroll-tools");
 new IntersectionObserver(([entry]) => {
   scrollTools.hidden = entry.isIntersecting || entry.boundingClientRect.top > 0;

@@ -24,11 +24,11 @@ const studentScreens = {
   voca: ["실명은 적지 말고", "새로 시작"],
   "writing-contest": ["학생 참가하기", "참가 코드로 작가실에 입장해요."],
   "math-bridge": ["혼자 하기", "짝과 도전"],
-  "moonlight-voyage": ["첫 모험 시작", "게임 배우기"],
+  "moonlight-voyage": ["첫 모험 시작", "게임 익히기"],
   "yeosu-2050": ["여수 기억 탐험대", "선택한 장소 탐험"]
 };
 const activityScreens = {
-  "sweat-expedition": ["오늘 수업 · 한 번에 진행"],
+  "sweat-expedition": ["오늘 수업", "수업 시작"],
   "escape-class": ["우리 모둠, 준비됐나요?"],
   "vibe-for-u": ["3분 첫 체험"]
 };

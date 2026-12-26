@@ -30,10 +30,17 @@ button { cursor: pointer; }
 .site-header { --focus: #fffaf0; background: #c5391b; }
 .site-header .wrap, .site-nav { display: flex; align-items: center; }
 .site-header .wrap { min-height: 65px; justify-content: space-between; gap: 10px; }
-.site-nav { gap: 20px; font-size: .9rem; font-weight: 750; }
+.site-nav { flex-wrap: wrap; justify-content: flex-end; gap: 4px 20px; font-size: .9rem; font-weight: 750; }
 .site-nav :is(a, .nav-button) { color: #fff8e9; display: flex; align-items: center; min-height: 44px; white-space: nowrap; }
 .site-nav :is(a, .nav-button):hover { text-decoration: underline; text-underline-offset: 4px; }
 .site-nav .nav-button { padding: 0; border: 0; background: none; }
+.music-toggle svg { flex: none; width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.music-toggle:not(.is-playing) .music-pause, .music-toggle.is-playing .music-note { display: none; }
+.site-nav .music-toggle { gap: .35rem; }
+.music-toggle.is-playing { background: #ffd98a; }
+.music-status:empty { display: none; }
+.music-status { margin: 0; padding: .4rem 1rem .6rem; color: #fff8e9; font-weight: 700; text-align: center; }
+@media (max-width: 760px) { .music-label { display: none; } .site-nav { gap: 4px 12px; } .site-nav .music-toggle { min-width: 44px; justify-content: center; } }
 .brand { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; white-space: nowrap; color: #fff8e9; font: 400 1.25rem/1.4 var(--title-font); }
 .brand-mark { flex: none; width: 35px; height: 35px; }
 /* Tteokbokki sauce: the search box floats over its wavy lower edge. */
@@ -965,16 +972,19 @@ body:has(dialog[open]) { overflow: hidden; }
 .ys-chip:hover { color: var(--brick-dark); }
 .ys-credit { padding: 22px 0 30px; font-size: .78rem; opacity: .75; text-align: center; }
 .ys-credit a { text-decoration: underline; }
-.scroll-tools { display: none; }
+.scroll-tools { display: flex; position: fixed; z-index: 2; right: 14px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); gap: 8px; }
+.scroll-tools button { position: relative; width: clamp(36px, 2.25rem, 48px); height: clamp(36px, 2.25rem, 48px); min-height: 0; padding: 0; border-color: #bc806d; border-radius: 50%; box-shadow: 0 2px 8px rgb(60 35 25 / 24%); }
+.scroll-tools button::after { content: ""; position: absolute; inset: -5px; }
+.scroll-tools svg { width: 52%; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+/* A PC shows only the button that stops the music. */
+.scroll-tools > :not(.music-toggle), .scroll-tools:has(> .music-toggle[hidden]) { display: none; }
 @media (max-width: 580px), (max-width: 850px) and (pointer: coarse) {
-  .scroll-tools { display: flex; position: fixed; z-index: 2; right: 14px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); gap: 8px; }
-  .scroll-tools button { position: relative; width: clamp(36px, 2.25rem, 48px); height: clamp(36px, 2.25rem, 48px); min-height: 0; padding: 0; border-color: #bc806d; border-radius: 50%; box-shadow: 0 2px 8px rgb(60 35 25 / 24%); }
-  .scroll-tools button::after { content: ""; position: absolute; inset: -5px; }
-  .scroll-tools svg { width: 52%; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .scroll-tools > :not(.music-toggle) { display: inline-flex; }
+  .scroll-tools:has(> .music-toggle[hidden]) { display: flex; }
   body:has(#filter-toggle[aria-expanded="true"]) .scroll-tools { display: none; }
   .ys-credit { padding-bottom: 66px; }
 }
-@media (max-width: 580px) { .ys-wide { display: none; } .ys-chip { padding: 0 8px; min-height: 44px; } .site-nav { flex-wrap: wrap; } .site-nav :is(a, .nav-button) { min-width: 44px; justify-content: center; }
+@media (max-width: 580px) { .ys-wide { display: none; } .ys-chip { padding: 0 8px; min-width: 44px; min-height: 44px; justify-content: center; } .site-nav :is(a, .nav-button) { min-width: 44px; justify-content: center; }
   /* The app search is already on the first screen of a phone. */
   .site-nav a[href="#catalog"] { display: none; }
   .site-nav .nav-button .ys-wide { display: inline; }
@@ -988,7 +998,7 @@ body:has(dialog[open]) { overflow: hidden; }
 @media (max-width: 370px) { .site-nav .nav-button .ys-wide { display: none; } }
 @media (max-width: 350px) {
   .hero .wrap::before { width: 126px; }
-  .site-nav { gap: 4px; }
+  .site-nav { gap: 0; }
   .ys-chip { padding-inline: 5px; }
 }
 noscript a { color: #a82f16; text-decoration: underline; }

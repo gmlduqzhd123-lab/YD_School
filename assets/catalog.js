@@ -4019,6 +4019,7 @@ function makeCard(app, activities, filters, { unlistedFields = [], showPlatform 
   heading.textContent = app.title;
   heading.title = app.title;
   heading.classList.toggle("long-title", app.title.length >= 14);
+  heading.classList.toggle("longest-title", app.title.length >= 18);
   const icon = card.querySelector(".card-icon");
   if (appIcons.has(app.id)) {
     icon.addEventListener("error", () => icon.remove());

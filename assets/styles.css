@@ -152,7 +152,8 @@ h2 { margin: 0; font-size: clamp(1.3rem, 2.7vw, 1.8rem); line-height: 1.2; lette
 .card-title > .card-icon ~ .card-facts { grid-column: 2; }
 .card-title > .card-icon ~ .card-favorite { grid-column: 3; }
 .card h3 { min-width: 0; margin: 0; line-height: 1.35; letter-spacing: -.04em; font-size: 1.07rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.card h3.long-title { font-size: clamp(.875rem, calc((100cqw - 3.25rem - var(--icon-room, 0px)) / 12.5), 1.07rem); }
+.card h3.long-title { font-size: clamp(.875rem, calc((100cqw - 3.25rem - var(--icon-room, 0px)) / var(--title-fit, 12.5)), 1.07rem); }
+.card h3.longest-title { --title-fit: 15.5; }
 @container (max-width: 19.5rem) {
   .card-icon ~ h3 { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
 }

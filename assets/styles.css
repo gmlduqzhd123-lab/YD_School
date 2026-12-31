@@ -290,7 +290,9 @@ body:has(dialog[open]) { overflow: hidden; }
 .app-dialog .dialog-header p { margin-block: .15rem 0; }
 .dialog-body { padding: .85rem 1.25rem 1.15rem; }
 #video-dialog { width: min(1040px, calc(100% - 28px), max(300px, (100dvh - 190px) * 16 / 9)); }
-#video-dialog video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 10px; object-fit: cover; }
+#video-dialog video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 10px; object-fit: contain; }
+/* The words in the video reach near its edges, so a screen of another shape shows black bars instead of cutting them off. */
+#video-dialog video:fullscreen { aspect-ratio: auto; border-radius: 0; background: #000; }
 #video-note { margin: .6rem 0 0; }
 #video-status { margin: 0 0 .5rem; }
 #video-status:empty { display: none; }

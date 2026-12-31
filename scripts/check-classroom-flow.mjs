@@ -323,6 +323,7 @@ try {
   await searchPage.waitForFunction(() => !introVideo.paused && introVideo.currentTime > 0.1 && !videoStatus.textContent && music.paused && musicOn);
   await introduction.locator("video").evaluate(video => video.requestFullscreen());
   await searchPage.waitForFunction(() => document.fullscreenElement === introVideo);
+  assert.equal(await introduction.locator("video").evaluate(video => getComputedStyle(video).objectFit), "contain", "Full screen shows the whole video, so its captions are never cut off");
   await searchPage.goBack();
   await introduction.waitFor({ state: "hidden" });
   await searchPage.waitForFunction(() => !document.fullscreenElement);

@@ -2822,6 +2822,7 @@ const thumbnails = {
 };
 // Apps that have a mascot icon at assets/icons/<id>.webp, the whole 186 x 132 drawing on a transparent background.
 const appIcons = new Set([
+  "voca-pang", "grade-review", "urimal", "typo-monster", "four-cuts", "math-comic", "last-broad", "file-tuk", "school-work", "school-free",
   "acapella",
   "acapella-maker",
   "art-gallery",

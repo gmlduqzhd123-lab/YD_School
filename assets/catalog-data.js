@@ -2282,9 +2282,494 @@ const apps = [
       "checkedAt": "2026-12-23",
       "lastSuccessAt": "2026-12-23"
     }
+  },
+  {
+    "id": "voca-pang",
+    "title": "보카팡! VocaPang",
+    "creator": "엽쌤스쿨",
+    "topics": [
+      "영어"
+    ],
+    "desc": "알파벳을 옆 칸과 바꿔 영어 단어를 만드는 퍼즐 게임",
+    "access": "3~6학년",
+    "note": "‘듣기’는 소리가 나니 이어폰이나 스피커를 준비하세요.",
+    "tip": "‘우리 반’을 누르면 한 명씩 번갈아 나와 AI와 대결할 수 있어요.",
+    "keys": [
+      "보카팡",
+      "VocaPang",
+      "영어 단어",
+      "스펠링",
+      "파닉스",
+      "알파벳",
+      "영어 듣기",
+      "영어 게임",
+      "단어장",
+      "초등 영어",
+      "낱말 퀴즈"
+    ],
+    "url": "https://gmlduqzhd123-lab.github.io/VocaPang/",
+    "art": "writing",
+    "icon": "A",
+    "palette": [
+      "#f3cda6",
+      "#845635",
+      "#b58a60"
+    ],
+    "tags": [
+      "3~6학년 영어",
+      "학생 개별 활동"
+    ],
+    "steps": [
+      "단어장을 고르고 ‘스펠링’, ‘퀴즈’, ‘듣기’ 중 하나를 누르세요.",
+      "60초, 90초, 2분이나 시간 제한 없는 ‘연습’을 고르고 ‘혼자하기’를 누르세요.",
+      "이웃한 두 글자를 바꿔 가로나 세로로 단어를 완성하세요."
+    ],
+    "studentNote": "단어장과 학습 방법을 고르고 ‘혼자하기’를 누르세요.",
+    "linkAudit": {
+      "result": "checked",
+      "checkedAt": "2026-12-31",
+      "lastSuccessAt": "2026-12-31"
+    }
+  },
+  {
+    "id": "grade-review",
+    "title": "1~2학년 복습",
+    "creator": "엽쌤스쿨",
+    "topics": [
+      "국어",
+      "수학"
+    ],
+    "desc": "국어, 수학, 통합 교과를 전자칠판과 태블릿으로 복습하는 도구",
+    "access": "1~2학년",
+    "note": "도장과 푼 문제 기록은 쓰던 기기에만 남으니 같은 기기를 쓰게 하세요.",
+    "tip": "‘학생 접속 QR 보기’를 띄우면 태블릿에서 바로 혼자 복습을 시작할 수 있어요.",
+    "keys": [
+      "저학년",
+      "통합 교과",
+      "바른 생활",
+      "슬기로운 생활",
+      "즐거운 생활",
+      "한글",
+      "받침",
+      "글자 만들기",
+      "덧셈",
+      "뺄셈",
+      "가르기와 모으기",
+      "복습",
+      "빙고",
+      "퀴즈"
+    ],
+    "url": "https://gmlduqzhd123-lab.github.io/Grade-2/",
+    "art": "math",
+    "icon": "1·2",
+    "palette": [
+      "#b5dcc8",
+      "#2f6650",
+      "#74a78f"
+    ],
+    "tags": [
+      "1~2학년 복습",
+      "전자칠판"
+    ],
+    "steps": [
+      "처음 화면에서 1학년, 2학년, 1·2학년 중 하나를 고르세요.",
+      "함께할 때는 ‘그림 퀴즈’나 ‘빙고 땅따먹기’를 전자칠판에 띄우세요.",
+      "혼자 할 때는 ‘혼자 복습하기’에서 ‘오늘의 10문제’를 푸세요."
+    ],
+    "studentNote": "학년을 고르고 ‘혼자 복습하기’를 누르세요.",
+    "linkAudit": {
+      "result": "checked",
+      "checkedAt": "2026-12-31",
+      "lastSuccessAt": "2026-12-31"
+    }
+  },
+  {
+    "id": "urimal",
+    "title": "우리말 원정대",
+    "creator": "엽쌤스쿨",
+    "topics": [
+      "국어"
+    ],
+    "desc": "여섯 마당을 모험하며 우리말 1,000가지를 익히는 게임",
+    "access": "1~6학년",
+    "note": "처음에는 소리가 꺼져 있어요. 모험 기록은 기기에 저장되니 이어서 하려면 같은 기기를 쓰세요.",
+    "tip": "싸우기를 어려워하면 차림표에서 ‘쉬운 전투’를 켜 주세요.",
+    "keys": [
+      "우리말",
+      "순우리말",
+      "어휘",
+      "낱말",
+      "문해력",
+      "한글날",
+      "모험 게임",
+      "RPG",
+      "낱말 도감"
+    ],
+    "url": "https://gmlduqzhd123-lab.github.io/RPG/urimal/",
+    "art": "writing",
+    "icon": "말",
+    "palette": [
+      "#c9d8ae",
+      "#48603a",
+      "#83985f"
+    ],
+    "tags": [
+      "우리말 어휘",
+      "학생 개별 활동"
+    ],
+    "steps": [
+      "‘새로운 모험’을 누르고 전사, 마법사, 치유사 중 하나를 고르세요.",
+      "‘모험 떠나기’를 누른 뒤 ‘길찾기’를 따라 마을 친구를 찾아가세요.",
+      "‘낱말 도감’에서 모은 우리말을 다시 연습하세요."
+    ],
+    "studentNote": "‘새로운 모험’을 누르고 함께할 모험가를 고르세요.",
+    "linkAudit": {
+      "result": "checked",
+      "checkedAt": "2026-12-31",
+      "lastSuccessAt": "2026-12-31"
+    }
+  },
+  {
+    "id": "typo-monster",
+    "title": "오타 몬스터",
+    "creator": "엽쌤스쿨",
+    "topics": [
+      "국어"
+    ],
+    "desc": "헷갈리는 맞춤법 11가지를 만화 100컷과 퀴즈로 익히는 학습만화",
+    "access": "1~6학년",
+    "tip": "전자칠판에서는 말풍선을 가리고 바른 말을 먼저 맞혀 보게 하세요.",
+    "keys": [
+      "맞춤법",
+      "띄어쓰기",
+      "받아쓰기",
+      "낫다 낳다",
+      "되다 돼다",
+      "웬일 왠일",
+      "며칠",
+      "만화",
+      "웹툰",
+      "퀴즈",
+      "임명장"
+    ],
+    "url": "https://gmlduqzhd123-lab.github.io/Korean-Comic-Book/",
+    "art": "writing",
+    "icon": "오",
+    "palette": [
+      "#c3cee8",
+      "#2f416f",
+      "#7488b8"
+    ],
+    "tags": [
+      "맞춤법",
+      "학습만화"
+    ],
+    "steps": [
+      "‘만화 읽기 시작하기’를 누르세요.",
+      "오른쪽 화살표로 컷을 넘기며 헷갈리는 두 낱말의 차이를 찾으세요.",
+      "한 화를 읽은 뒤 퀴즈를 풀어 도장을 모으세요."
+    ],
+    "studentNote": "‘만화 읽기 시작하기’를 누르고 1화부터 읽으세요.",
+    "linkAudit": {
+      "result": "checked",
+      "checkedAt": "2026-12-31",
+      "lastSuccessAt": "2026-12-31"
+    }
+  },
+  {
+    "id": "four-cuts",
+    "title": "내일 네 컷",
+    "creator": "엽쌤스쿨",
+    "topics": [
+      "국어"
+    ],
+    "desc": "5학년 국어 1·2학기를 만화 204화와 활동지로 배우는 도구",
+    "access": "5학년",
+    "tip": "‘대사 가리기’를 켜고 그림만 보며 이야기를 짐작해 보게 하세요.",
+    "keys": [
+      "5학년 국어",
+      "국어 교과서",
+      "만화",
+      "웹툰",
+      "활동지",
+      "네 컷 만화",
+      "차시",
+      "대화",
+      "토의",
+      "매체"
+    ],
+    "url": "https://gmlduqzhd123-lab.github.io/Korean-5-Grade-Comic/",
+    "art": "writing",
+    "icon": "컷",
+    "palette": [
+      "#d7cced",
+      "#5a4b85",
+      "#9a8ab8"
+    ],
+    "tags": [
+      "5학년 국어",
+      "학습만화"
+    ],
+    "steps": [
+      "학기와 단원을 고르고 ‘첫 화 읽기’를 누르세요.",
+      "만화를 읽고 끝에 나오는 질문에 답해 보세요.",
+      "교사는 ‘선생님 모드’에서 차시별 수업 예시를 보고 활동지를 인쇄하세요."
+    ],
+    "studentNote": "선생님이 안내한 학기와 단원을 고르고 만화를 읽으세요.",
+    "linkAudit": {
+      "result": "checked",
+      "checkedAt": "2026-12-31",
+      "lastSuccessAt": "2026-12-31"
+    }
+  },
+  {
+    "id": "math-comic",
+    "title": "우리 학교 지하에 12층이 있다고?!",
+    "creator": "엽쌤스쿨",
+    "topics": [
+      "수학"
+    ],
+    "desc": "5학년 수학 12개 단원을 웹툰 240쪽과 미션으로 배우는 전자책",
+    "access": "5학년",
+    "tip": "단원을 시작할 때 첫 장면만 함께 읽고 어떤 수학이 필요한지 이야기해 보세요.",
+    "keys": [
+      "5학년 수학",
+      "만화",
+      "웹툰",
+      "전자책",
+      "혼합 계산",
+      "약수와 배수",
+      "대응 관계",
+      "약분과 통분",
+      "분수",
+      "다각형의 넓이",
+      "어림하기",
+      "합동과 대칭",
+      "소수의 곱셈",
+      "직육면체",
+      "평균과 가능성"
+    ],
+    "url": "https://gmlduqzhd123-lab.github.io/Math-Comic-Book/",
+    "art": "math",
+    "icon": "B12",
+    "palette": [
+      "#d7cced",
+      "#5a4b85",
+      "#9a8ab8"
+    ],
+    "tags": [
+      "5학년 수학",
+      "학습만화"
+    ],
+    "steps": [
+      "‘책 펼치기’를 누르고 층별 안내도에서 배울 단원을 고르세요.",
+      "화살표로 쪽을 넘기며 만화를 읽으세요.",
+      "만화에 나오는 미션과 개념 문제를 공책에 풀어 보세요."
+    ],
+    "studentNote": "‘책 펼치기’를 누르고 선생님이 안내한 층을 고르세요.",
+    "linkAudit": {
+      "result": "checked",
+      "checkedAt": "2026-12-31",
+      "lastSuccessAt": "2026-12-31"
+    }
+  },
+  {
+    "id": "last-broad",
+    "title": "마지막 방송까지 8분",
+    "creator": "엽쌤스쿨",
+    "topics": [
+      "놀이·생활"
+    ],
+    "desc": "방송 사고 전으로 시간을 되돌려 원인을 찾는 학교 방송실 추리 게임",
+    "access": "웹앱",
+    "note": "앱 안에서는 제목이 ‘한려 FM’으로 나와요. 소리가 부담되면 ‘소리 없이 글로 보기’를 고르세요.",
+    "tip": "모둠이 함께 단서를 읽고 원인을 고른 까닭을 말해 보게 하세요.",
+    "keys": [
+      "여가용",
+      "추리 게임",
+      "시간 루프",
+      "방송부",
+      "방송실",
+      "단서 찾기",
+      "한려 FM",
+      "문제 해결"
+    ],
+    "url": "https://gmlduqzhd123-lab.github.io/Last-Broad/",
+    "art": "",
+    "icon": "◷",
+    "palette": [
+      "#c3cee8",
+      "#2f416f",
+      "#7488b8"
+    ],
+    "tags": [
+      "추리 게임"
+    ],
+    "steps": [
+      "‘사고 방송 듣기’나 ‘소리 없이 글로 보기’를 누르세요.",
+      "헤드폰을 써서 시간을 되돌리고 방송실 곳곳을 살펴보세요.",
+      "단서를 모은 뒤 ‘원인 고르기’에서 방송 사고의 원인을 확인하세요."
+    ],
+    "linkAudit": {
+      "result": "checked",
+      "checkedAt": "2026-12-31",
+      "lastSuccessAt": "2026-12-31"
+    }
+  },
+  {
+    "id": "file-tuk",
+    "title": "툭",
+    "creator": "엽쌤스쿨",
+    "topics": [
+      "교사 업무"
+    ],
+    "desc": "PDF 변환과 합치기, 사진 용량 줄이기, ZIP 풀기를 한곳에서 하는 도구",
+    "access": "웹앱",
+    "note": "한글·워드·엑셀·PPT를 PDF로 바꾸려면 윈도우 프로그램과 한컴오피스나 MS 오피스가 필요해요.",
+    "tip": "아이폰 사진(HEIC)을 JPG로 바꾸거나 알림장에 올릴 사진 용량을 줄일 때 써 보세요.",
+    "keys": [
+      "업무용",
+      "PDF",
+      "PDF 변환",
+      "PDF 합치기",
+      "사진 용량",
+      "파일 용량",
+      "스캔",
+      "HEIC",
+      "JPG",
+      "ZIP",
+      "압축 풀기",
+      "워터마크",
+      "파일 변환"
+    ],
+    "url": "https://gmlduqzhd123-lab.github.io/Change-File/",
+    "art": "writing",
+    "icon": "툭",
+    "palette": [
+      "#f3cda6",
+      "#845635",
+      "#b58a60"
+    ],
+    "tags": [
+      "파일 정리"
+    ],
+    "steps": [
+      "‘웹에서 바로 쓰기’에 파일을 끌어다 놓으세요.",
+      "나온 단추 중에서 ‘PDF 하나로 묶기’처럼 할 일을 누르세요.",
+      "바뀐 새 파일을 내려받아 확인하세요. 원본은 그대로 남아요."
+    ],
+    "linkAudit": {
+      "result": "checked",
+      "checkedAt": "2026-12-31",
+      "lastSuccessAt": "2026-12-31"
+    }
+  },
+  {
+    "id": "school-work",
+    "title": "슬기로운 교직실무",
+    "creator": "엽쌤스쿨",
+    "topics": [
+      "교사 업무"
+    ],
+    "desc": "기안문 작성, 공문서 교정, 학교회계 계산을 돕는 교직실무 도구",
+    "access": "웹앱",
+    "note": "금액과 한도 기준은 해마다 바뀌니 집행 전에 올해 지침과 행정실 안내를 확인하세요. 실제 학생 개인정보는 입력하지 마세요.",
+    "tip": "처음이라면 ‘신규 교사 3분 체험’부터 해 보세요.",
+    "keys": [
+      "업무용",
+      "공문서",
+      "기안문",
+      "에듀파인",
+      "품의",
+      "학교회계",
+      "강사료",
+      "출장 여비",
+      "개산급 정산",
+      "보직 교사",
+      "신규 교사",
+      "1급 정교사 연수",
+      "동의서",
+      "결재선"
+    ],
+    "url": "https://gmlduqzhd123-lab.github.io/ys2027/",
+    "art": "writing",
+    "icon": "≡",
+    "palette": [
+      "#b5dcc8",
+      "#2f6650",
+      "#74a78f"
+    ],
+    "tags": [
+      "교사 업무",
+      "신규 교사"
+    ],
+    "steps": [
+      "‘포털 시작하기’를 누르고 공문서, 학교회계, 보직·AI 중 하나를 고르세요.",
+      "기안문은 ‘기안문 · 표 빌더’에서 예시 양식을 골라 고쳐 쓰세요.",
+      "‘린터 점검’으로 날짜와 표현을 확인한 뒤 서식을 복사하세요."
+    ],
+    "linkAudit": {
+      "result": "checked",
+      "checkedAt": "2026-12-31",
+      "lastSuccessAt": "2026-12-31"
+    }
+  },
+  {
+    "id": "school-free",
+    "title": "학교자율시간 신청서 점검기",
+    "creator": "엽쌤스쿨",
+    "topics": [
+      "교사 업무"
+    ],
+    "desc": "전남 초등학교 학교자율시간 신청서와 시수 편성표를 점검하는 도구",
+    "access": "전남 초등학교용",
+    "note": "2027학년도 전남 초등학교 신청서 기준이에요. 점검 결과는 참고 자료이니 마지막 판단은 직접 하세요.",
+    "keys": [
+      "업무용",
+      "학교자율시간",
+      "시수",
+      "시수 편성표",
+      "교육과정",
+      "신청서",
+      "의견서",
+      "교육지원청",
+      "HWP",
+      "전남"
+    ],
+    "url": "https://gmlduqzhd123-lab.github.io/School-Free/",
+    "art": "writing",
+    "icon": "✓",
+    "palette": [
+      "#c3cee8",
+      "#2f416f",
+      "#7488b8"
+    ],
+    "tags": [
+      "교육과정 업무"
+    ],
+    "steps": [
+      "한 학교 신청서는 ‘학교용’, 여러 학교는 ‘교육지원청용’을 고르세요.",
+      "‘신청서 선택’을 눌러 한글 파일을 넣고 시수와 지적 사항을 원문과 대조하세요.",
+      "전달할 내용을 ‘의견서에 넣기’로 모으고, 창을 닫기 전에 ‘기록 저장’을 누르세요."
+    ],
+    "linkAudit": {
+      "result": "checked",
+      "checkedAt": "2026-12-31",
+      "lastSuccessAt": "2026-12-31"
+    }
   }
 ];
 const thumbnails = {
+  "voca-pang": "./assets/preview-voca-pang.webp",
+  "grade-review": "./assets/preview-grade-review.webp",
+  "urimal": "./assets/preview-urimal.webp",
+  "typo-monster": "./assets/preview-typo-monster.webp",
+  "four-cuts": "./assets/preview-four-cuts.webp",
+  "math-comic": "./assets/preview-math-comic.webp",
+  "last-broad": "./assets/preview-last-broad.webp",
+  "file-tuk": "./assets/preview-file-tuk.webp",
+  "school-work": "./assets/preview-school-work.webp",
+  "school-free": "./assets/preview-school-free.webp",
   "sweat-expedition": "./assets/preview-sweat-expedition.webp",
   "math-studio": "./assets/preview-math-studio.webp",
   "writing-room": "./assets/preview-writing-room.webp",
@@ -2450,7 +2935,13 @@ const studentQRs = {
   "writing-contest": "./assets/qr-writing-contest.png",
   "math-bridge": "./assets/qr-math-bridge.png",
   "moonlight-voyage": "./assets/qr-moonlight-voyage.png",
-  "yeosu-2050": "./assets/qr-yeosu-2050.png"
+  "yeosu-2050": "./assets/qr-yeosu-2050.png",
+  "voca-pang": "./assets/qr-voca-pang.png",
+  "grade-review": "./assets/qr-grade-review.png",
+  "urimal": "./assets/qr-urimal.png",
+  "typo-monster": "./assets/qr-typo-monster.png",
+  "four-cuts": "./assets/qr-four-cuts.png",
+  "math-comic": "./assets/qr-math-comic.png"
 };
 const studentFirstScreens = {
   "sweat-expedition": "모둠 비밀번호 입력",
@@ -2467,7 +2958,13 @@ const studentFirstScreens = {
   "writing-contest": "대회 첫 화면",
   "math-bridge": "놀이 방식 선택",
   "moonlight-voyage": "게임 첫 화면",
-  "yeosu-2050": "여수 기억 탐험대"
+  "yeosu-2050": "여수 기억 탐험대",
+  "voca-pang": "단어장과 학습 방법 선택",
+  "grade-review": "학년 선택",
+  "urimal": "게임 첫 화면",
+  "typo-monster": "만화 소개 화면",
+  "four-cuts": "만화 책장",
+  "math-comic": "책 표지"
 };
 const studentActivityFirstScreens = {
   "reading-forest": "활동 읽기",
@@ -2490,7 +2987,13 @@ const studentQRInstructions = {
   "writing-contest": "‘학생 참가하기’를 누르고 참가 코드와 개인 입장번호를 입력하세요.",
   "math-bridge": "‘혼자 하기’나 ‘짝과 도전’을 고르세요.",
   "moonlight-voyage": "‘첫 모험 시작’을 누르세요.",
-  "yeosu-2050": "장소를 확인하고 ‘선택한 장소 탐험’을 누르세요."
+  "yeosu-2050": "장소를 확인하고 ‘선택한 장소 탐험’을 누르세요.",
+  "voca-pang": "단어장과 학습 방법을 고르고 ‘혼자하기’를 누르세요.",
+  "grade-review": "학년을 고르고 ‘혼자 복습하기’를 누르세요.",
+  "urimal": "‘새로운 모험’을 누르고 함께할 모험가를 고르세요.",
+  "typo-monster": "‘만화 읽기 시작하기’를 누르고 1화부터 읽으세요.",
+  "four-cuts": "선생님이 안내한 학기와 단원을 고르고 만화를 읽으세요.",
+  "math-comic": "‘책 펼치기’를 누르고 선생님이 안내한 층을 고르세요."
 };
 
 const studentActivityQRInstructions = {
@@ -2509,7 +3012,7 @@ const classroomSituations = [
   {
     label: "단원 복습",
     keywords: ["단원 정리", "수업 마무리", "복습 퀴즈", "복습 게임", "배운 내용 확인"],
-    appIds: ["math-studio", "math-survival", "history", "bingo", "math-marvel", "voca", "math-bridge"],
+    appIds: ["math-studio", "math-survival", "history", "bingo", "math-marvel", "voca", "math-bridge", "grade-review", "voca-pang"],
     quickSearch: true
   },
   {
@@ -2550,15 +3053,17 @@ const recommendedApps = ["escape-class", "math-survival", "fire-safety", "histor
 
 // Shown first in the app list with a "새 앱" label until this day (Korean time).
 const newApps = {
-  until: "2027-01-23",
-  ids: ["voca", "math-bridge", "art-gallery", "writing-contest", "moonlight-voyage", "yeosu-2050"]
+  until: "2027-01-31",
+  ids: ["voca-pang", "grade-review", "urimal", "typo-monster", "four-cuts", "math-comic", "last-broad", "file-tuk", "school-work", "school-free",
+    "voca", "math-bridge", "art-gallery", "writing-contest", "moonlight-voyage", "yeosu-2050"]
 };
 
 // Apps for lesson preparation, school work and teachers' own free time. Every other app is one to use with students.
 const teacherApps = [
   "math-studio", "lesson-plan", "everything-class", "translation", "shookshok", "class-acave",
   "tidy-task", "for-teacher", "nicehelperys", "padlet", "hwp", "making-film",
-  "hand-free-game", "ysk-food", "volleyball", "acapella-maker", "ysschool"
+  "hand-free-game", "ysk-food", "volleyball", "acapella-maker", "ysschool",
+  "file-tuk", "school-work", "school-free"
 ];
 
 const searchEquivalentPhrases = [
@@ -2955,6 +3460,30 @@ const classroomPlanning = {
       source: "https://gmlduqzhd123-lab.github.io/Splender/",
       activities: [{ name: "40분 수업 예시", maxMinutes: 40 }]
     }
+  },
+  "voca-pang": {
+    grade: { label: "초등 3~6학년 · 단어장 선택", values: ["3", "4", "5", "6"], source: "https://gmlduqzhd123-lab.github.io/VocaPang/" }
+  },
+  "grade-review": {
+    grade: { label: "초등 1~2학년 · 학년 선택", values: ["1", "2"], source: "https://gmlduqzhd123-lab.github.io/Grade-2/" }
+  },
+  "urimal": {
+    grade: { label: "초등 1~6학년", values: elementaryGrades, source: "https://gmlduqzhd123-lab.github.io/YScode/" }
+  },
+  "typo-monster": {
+    grade: { label: "초등 1~6학년", values: elementaryGrades, source: "https://gmlduqzhd123-lab.github.io/YScode/" }
+  },
+  "four-cuts": {
+    grade: { label: "초등 5학년 · 국어", values: ["5"], source: "https://gmlduqzhd123-lab.github.io/Korean-5-Grade-Comic/" },
+    duration: {
+      label: "한 차시 수업 예시 · 40분",
+      short: "40분",
+      source: "https://gmlduqzhd123-lab.github.io/Korean-5-Grade-Comic/",
+      activities: [{ name: "한 차시 수업 예시", maxMinutes: 40 }]
+    }
+  },
+  "math-comic": {
+    grade: { label: "초등 5학년 · 수학", values: ["5"], source: "https://gmlduqzhd123-lab.github.io/Math-Comic-Book/" }
   }
 };
 
@@ -3051,6 +3580,16 @@ const usageConditions = [
       "math-bridge": "가입 없이 시작",
       "moonlight-voyage": "가입 없이 시작",
       "yeosu-2050": "가입 없이 시작",
+      "voca-pang": "가입 없이 시작",
+      "grade-review": "가입 없이 시작 · 기록은 기기에 저장",
+      "urimal": "가입 없이 시작 · 기록은 기기에 저장",
+      "typo-monster": "가입 없이 읽기",
+      "four-cuts": "가입 없이 읽기",
+      "math-comic": "가입 없이 읽기",
+      "last-broad": "가입 없이 시작",
+      "file-tuk": "가입 없이 이용 · 파일은 기기에서만 처리",
+      "school-work": "가입 없이 이용",
+      "school-free": "가입 없이 이용 · 파일은 기기에서만 처리",
       "old-game": "가입 없이 시작",
       "cooking": "가입 없이 시작 · 즐겨찾기와 식단은 브라우저에 저장",
       "ysk-food": "가입 없이 이용",
@@ -3098,6 +3637,7 @@ const usageConditions = [
 
 const relatedTopicKeywords = {
   수학: ["구구단", "곱셈", "나눗셈", "덧셈", "뺄셈", "연산", "도형"],
+  영어: ["영어 단어", "파닉스", "알파벳", "스펠링"],
   국어: ["받아쓰기", "맞춤법", "글쓰기", "독후감", "일기"],
   체육: ["준비운동", "스트레칭", "피구", "축구", "농구", "발야구", "운동회"],
   음악: ["리코더", "동요", "합주"],

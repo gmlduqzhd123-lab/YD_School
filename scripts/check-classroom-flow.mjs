@@ -212,7 +212,7 @@ try {
   await searchPage.keyboard.press("Tab");
   assert.ok(await searchPage.locator("#empty-actions button:focus").isVisible());
   await searchField.fill("사진");
-  assert.deepEqual(await searchPage.locator("#cards h3").allInnerTexts(), ["2050 뒤틀린 여수", "상상네컷"], "A match must not join two separate words");
+  assert.deepEqual(await searchPage.locator("#cards h3").allInnerTexts(), ["2050 뒤틀린 여수", "상상네컷", "툭"], "A match must not join two separate words");
   await searchField.fill("퀴즈");
   assert.equal(await searchPage.locator("#cards h3").first().innerText(), "빙고 땅따먹기 퀴즈", "App title matches come first");
   const foundTitles = () => searchPage.locator("#cards h3").allInnerTexts();
@@ -246,7 +246,7 @@ try {
   assert.ok(studentTitles.length && teacherTitles.length);
   assert.deepEqual(allTitles, [...studentTitles, ...teacherTitles], "Every app is in one group, and apps for students come first");
   assert.ok(await searchPage.evaluate(() => teacherApps.length === new Set(teacherApps).size && teacherApps.every(id => byId.has(id))));
-  assert.ok(await searchPage.evaluate(() => newApps.ids.every(id => byId.has(id) && !teacherAppIds.has(id))));
+  assert.ok(await searchPage.evaluate(() => newApps.ids.every(id => byId.has(id))));
   const lastNewDay = Date.parse(await searchPage.evaluate(() => `${newApps.until}T23:59:00+09:00`));
   for (const [time, isNew] of [[lastNewDay, true], [lastNewDay + 120000, false]]) {
     const datedContext = await newContext();
@@ -254,9 +254,14 @@ try {
     await datedPage.clock.setFixedTime(new Date(time));
     await datedPage.goto(searchPage.url().split("?")[0], { waitUntil: "domcontentloaded" });
     await datedPage.locator("#cards .card").first().waitFor();
-    const expected = await datedPage.evaluate(isNew => [...(isNew ? newApps.ids : []), ...recommendedApps].map(id => byId.get(id).title), isNew);
+    const [expected, expectedTeacher] = await datedPage.evaluate(isNew => {
+      const leading = [...(isNew ? newApps.ids : []), ...recommendedApps];
+      return [false, true].map(teacher => leading.filter(id => teacherAppIds.has(id) === teacher).map(id => byId.get(id).title));
+    }, isNew);
     const shown = await datedPage.locator("#cards h3").allInnerTexts();
     assert.deepEqual(shown.slice(0, expected.length), expected, "New apps come first, then recommended apps");
+    const teacherStart = await datedPage.evaluate(() => apps.length - teacherApps.length);
+    assert.deepEqual(shown.slice(teacherStart, teacherStart + expectedTeacher.length), expectedTeacher, "New apps also lead the apps for teachers");
     assert.equal(await datedPage.locator("#cards .card-new").count(), isNew ? await datedPage.evaluate(() => newApps.ids.length) : 0, "The new label ends on its date");
     await datedContext.close();
   }
@@ -264,13 +269,13 @@ try {
   await searchPage.reload({ waitUntil: "domcontentloaded" });
   assert.equal(await audienceFilter.locator('[aria-pressed="true"]').innerText(), `선생님용 ${teacherTitles.length}`);
   await searchField.fill("빙고");
-  await searchPage.getByRole("button", { name: "선생님용 조건 해제 (앱 1개)", exact: true }).click();
-  assert.deepEqual(await foundTitles(), ["빙고 땅따먹기 퀴즈"]);
+  await searchPage.getByRole("button", { name: "선생님용 조건 해제 (앱 2개)", exact: true }).click();
+  assert.deepEqual(await foundTitles(), ["빙고 땅따먹기 퀴즈", "1~2학년 복습"]);
   await audienceFilter.locator('[aria-pressed="true"]').filter({ hasText: "전체" }).waitFor();
   await searchField.fill("");
   await searchField.fill("단원 복습");
   const reviewTitles = await foundTitles();
-  assert.ok(["쌤유니버스 보카", "수다리 · 다섯 세계의 모험"].every(title => reviewTitles.includes(title)), "A lesson situation finds the new apps");
+  assert.ok(["쌤유니버스 보카", "수다리 · 다섯 세계의 모험", "1~2학년 복습", "보카팡! VocaPang"].every(title => reviewTitles.includes(title)), "A lesson situation finds the new apps");
   await searchField.fill("");
   const musicRequests = [];
   searchPage.on("request", request => { if (request.url().includes(".mp3")) musicRequests.push(request.url()); });
@@ -474,7 +479,7 @@ try {
     }), `The swipeable rows fade where more buttons follow at ${width}px`);
   }
   await searchPage.setViewportSize({ width: 390, height: 844 });
-  await searchField.fill("수학");
+  await searchField.fill("배구");
   await subjects.getByRole("button", { name: "국어", exact: true }).click();
   await searchPage.getByRole("button", { name: /^국어 앱 보기 \(\d+개\)$/ }).click();
   assert.equal((await foundTitles()).length, await searchPage.evaluate(() => apps.filter(app => app.topics.includes("국어")).length), "A subject with no match for the typed word offers all of its apps");

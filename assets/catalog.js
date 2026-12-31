@@ -1,4 +1,4 @@
-const availableTopics = ["수학", "국어", "사회", "미술", "체육", "음악", "실과·안전", "학급 운영", "교사 업무", "바이브코딩", "놀이·생활", "기타"];
+const availableTopics = ["수학", "국어", "영어", "사회", "미술", "체육", "음악", "실과·안전", "학급 운영", "교사 업무", "바이브코딩", "놀이·생활", "기타"];
 const topics = availableTopics.filter(topic => apps.some(app => app.topics.includes(topic)));
 const creators = ["엽쌤스쿨", "찰떡쌤"];
 const byId = new Map(apps.map(app => [app.id, app]));

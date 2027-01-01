@@ -327,7 +327,8 @@ const apps = [
       "급식",
       "할 일",
       "집중벨",
-      "주사위"
+      "주사위",
+      "학급회의"
     ],
     "url": "https://github.com/djqanrudgns12/Tidy-Task-Local/releases/tag/v5.6.5",
     "install": true,
@@ -599,7 +600,9 @@ const apps = [
       "유치원",
       "교수학습과정안",
       "성취기준",
-      "수업 모형"
+      "수업 모형",
+      "환경 교육",
+      "통일 교육"
     ],
     "url": "https://gmlduqzhd123-lab.github.io/lesson-plan/",
     "art": "writing",
@@ -1322,7 +1325,16 @@ const apps = [
       "분수",
       "줄넘기",
       "리코더",
-      "독도"
+      "독도",
+      "새 학기",
+      "자기소개",
+      "학급회의",
+      "진로 교육",
+      "환경 교육",
+      "기후 변화",
+      "통일 교육",
+      "세계지도",
+      "방학"
     ],
     "url": "https://gmlduqzhd123-lab.github.io/Everything-Class/",
     "art": "writing",
@@ -1373,7 +1385,11 @@ const apps = [
       "현장체험학습",
       "신규 교사",
       "교권",
-      "행동특성 및 종합의견"
+      "행동특성 및 종합의견",
+      "새 학기 준비",
+      "3월",
+      "학급 규칙",
+      "학급회의"
     ],
     "url": "https://gmlduqzhd123-lab.github.io/For-Teacher/",
     "art": "writing",
@@ -2101,7 +2117,9 @@ const apps = [
       "설명하는 글",
       "이야기 쓰기",
       "속담",
-      "상장"
+      "상장",
+      "자기소개",
+      "진로"
     ],
     "url": "https://writing-contest-ys.vercel.app/",
     "art": "writing",
@@ -2496,7 +2514,8 @@ const apps = [
       "차시",
       "대화",
       "토의",
-      "매체"
+      "매체",
+      "학급회의"
     ],
     "url": "https://gmlduqzhd123-lab.github.io/Korean-5-Grade-Comic/",
     "art": "writing",
@@ -3043,14 +3062,24 @@ const classroomSituations = [
     appIds: ["escape-class", "heart-connecting"]
   },
   {
+    label: "새 학기",
+    keywords: ["3월", "첫 만남", "첫날", "학기 초", "학급 세우기", "아이스브레이킹"],
+    appIds: ["escape-class", "heart-connecting", "rollin-thunder", "destiny"]
+  },
+  {
     label: "생활기록부 정리",
     keywords: ["생기부", "종합의견", "행동특성"],
     appIds: ["nicehelperys"]
   }
 ];
 
-// Shown above the app list while nothing is searched or filtered. Update with the school calendar.
-const recommendedApps = ["escape-class", "math-survival", "fire-safety", "history"];
+// Shown above the app list while nothing is searched or filtered.
+const usualRecommendations = { title: "지금 추천", ids: ["escape-class", "math-survival", "fire-safety", "history"] };
+
+// Takes the place of the usual ones every year between these days (month-day, Korean time, both included).
+const seasonalRecommendations = [
+  { title: "새 학기 추천", from: "02-01", until: "03-31", ids: ["escape-class", "moonlight-voyage", "sweat-expedition", "fire-safety"] }
+];
 
 // Shown first in the app list with a "새 앱" label until this day (Korean time).
 const newApps = {

@@ -1,7 +1,9 @@
 // 엽떡스쿨 오프라인 캐시. 같은 도메인의 다른 앱 캐시는 유지한다.
-const CACHE = "yd-school-v53";
+const CACHE = "yd-school-v54";
 const CACHE_PREFIX = "yd-school-v";
 const QR_CACHE = "yd-school-lesson-qr";
+// A saved copy is shown once the network has kept the page waiting this long.
+const SLOW = 3000;
 const SCOPE = new URL(self.registration.scope);
 const CORE = ["./", "./manifest.webmanifest", "./ys-install.js?v=2", "./ys-qr.js?v=2", "./qr.svg", "./icons/icon-192.png", "./assets/shookshok-draw-slide.webp"];
 
@@ -31,27 +33,40 @@ self.addEventListener("fetch", event => {
   if (request.method !== "GET" || url.origin !== SCOPE.origin || !url.pathname.startsWith(SCOPE.pathname)
     || url.pathname.includes("/previews-hd/") || /\.mp[34]$/.test(url.pathname)) return;
   const isQR = /\/assets\/qr-[^/]+\.png$/.test(url.pathname);
-  event.respondWith((async () => {
-    let response;
+  // The address of these files changes whenever they do, so a saved copy is never out of date.
+  const isVersioned = /\.(?:css|js|woff2)$/.test(url.pathname) && url.searchParams.has("v");
+
+  const readSaved = async () => (isQR && await (await caches.open(QR_CACHE)).match(request))
+    || await (await caches.open(CACHE)).match(request)
+    || (request.mode === "navigate" && await (await caches.open(CACHE)).match(new URL("./index.html", SCOPE)))
+    || undefined;
+  const save = async response => {
     try {
-      response = await fetch(request);
+      await (await caches.open(isQR ? QR_CACHE : CACHE)).put(request, response);
     } catch {
-      // Offline: use the saved copy below.
+      // The online response is still usable if the cache is full.
     }
-    if (!response || response.status === 429 || response.status >= 500) {
-      const savedQR = isQR && await (await caches.open(QR_CACHE)).match(request);
-      return savedQR || await caches.match(request)
-        || (request.mode === "navigate" && await caches.match(new URL("./index.html", SCOPE)))
-        || response || Response.error();
-    }
-    if (response.ok) {
-      try {
-        const target = await caches.open(isQR ? QR_CACHE : CACHE);
-        await target.put(request, response.clone());
-      } catch {
-        // The online response is still usable if the cache is full.
-      }
-    }
+  };
+  const load = async () => {
+    const response = await fetch(request);
+    if (response.ok) event.waitUntil(save(response.clone()));
     return response;
+  };
+
+  event.respondWith((async () => {
+    if (isVersioned) {
+      const saved = await readSaved();
+      if (saved) return saved;
+    }
+    // Offline gives no response. A slow answer still arrives later and renews the saved copy.
+    const online = load().catch(() => undefined);
+    event.waitUntil(online);
+    let timer;
+    const late = new Promise(resolve => { timer = setTimeout(resolve, SLOW, "late"); });
+    const first = await Promise.race([online, late]);
+    clearTimeout(timer);
+    if (first === "late") return await readSaved() || await online || Response.error();
+    if (!first || first.status === 429 || first.status >= 500) return await readSaved() || first || Response.error();
+    return first;
   })());
 });

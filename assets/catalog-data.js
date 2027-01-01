@@ -3084,8 +3084,7 @@ const seasonalRecommendations = [
 // Shown first in the app list with a "새 앱" label until this day (Korean time).
 const newApps = {
   until: "2027-01-31",
-  ids: ["voca-pang", "grade-review", "urimal", "typo-monster", "four-cuts", "math-comic", "last-broad", "file-tuk", "school-work", "school-free",
-    "voca", "math-bridge", "art-gallery", "writing-contest", "moonlight-voyage", "yeosu-2050"]
+  ids: ["voca-pang", "grade-review", "urimal", "typo-monster", "four-cuts", "math-comic", "last-broad", "file-tuk", "school-work", "school-free"]
 };
 
 // Apps for lesson preparation, school work and teachers' own free time. Every other app is one to use with students.

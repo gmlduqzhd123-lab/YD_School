@@ -365,6 +365,21 @@ try {
   await searchPage.locator("#cards .card h3:focus").waitFor();
   assert.equal((await foundTitles()).length, creatorTotal, "The introduction leads to the apps each developer made");
   await searchPage.getByRole("button", { name: "필터 초기화", exact: true }).click();
+  await searchPage.getByRole("button", { name: "의견 보내기", exact: true }).click();
+  const feedback = searchPage.getByRole("dialog", { name: "의견 보내기", exact: true });
+  const mail = async name => decodeURIComponent(await feedback.getByRole("link", { name, exact: true }).getAttribute("href"));
+  assert.match(await mail("안 되는 점 알리기"), /^mailto:[^?]+@naver\.com\?subject=\[엽떡스쿨\] 안 되는 점&body=앱 이름/);
+  await feedback.getByRole("button", { name: "의견 보내기 닫기", exact: true }).click();
+  await searchPage.locator("#feedback-open:focus").waitFor();
+  const feedbackTitle = await searchPage.locator("#cards .card h3").first().textContent();
+  await searchPage.locator("#cards .card-detail").first().click();
+  await searchPage.getByRole("button", { name: "이 앱 오류·의견 보내기", exact: true }).click();
+  assert.ok((await mail("바라는 점 보내기")).includes(`앱: ${feedbackTitle}`), "Feedback from an app's details names the app");
+  await searchPage.goBack();
+  await feedback.waitFor({ state: "hidden" });
+  await searchPage.locator("#detail-feedback:focus").waitFor();
+  await searchPage.goBack();
+  await searchPage.locator("#detail").waitFor({ state: "hidden" });
   const usageToggle = searchPage.getByRole("button", { name: /^이용 조건/ });
   const groupDevice = searchPage.getByRole("button", { name: "모둠당 기기 한 대", exact: true });
   const filterRow = () => searchPage.locator("#creators button, #usage-toggle, .catalog-selects select, #student-filter, #favorite-filter")

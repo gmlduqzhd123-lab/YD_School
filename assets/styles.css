@@ -1016,6 +1016,11 @@ body:has(dialog[open]) { overflow: hidden; }
 .ys-chip::after { content: ""; position: absolute; inset: -5px; border-radius: inherit; }
 .ys-chip:hover { color: var(--brick-dark); filter: brightness(.96); }
 .ys-chip:active { box-shadow: none; transform: translateY(2px); }
+.feedback-entry { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 12px; margin-top: 28px; }
+.feedback-entry p { margin: 0; }
+#detail-feedback { margin-top: .5rem; }
+.feedback-address { margin: 1.1rem 0 .5rem; }
+#feedback-email { overflow-wrap: anywhere; user-select: all; }
 .ys-credit { padding: 22px 0 30px; font-size: .78rem; opacity: .75; text-align: center; }
 .ys-credit a { text-decoration: underline; }
 .scroll-tools { display: flex; position: fixed; z-index: 2; right: 14px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); gap: 8px; }

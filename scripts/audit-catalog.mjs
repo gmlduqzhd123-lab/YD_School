@@ -30,7 +30,7 @@ const studentScreens = {
   "grade-review": ["몇 학년 공부를 할까요?", "혼자 복습하기"],
   "urimal": ["우리말 원정대", "새로운 모험"],
   "typo-monster": ["만화 읽기 시작하기"],
-  "four-cuts": ["만화 책장", "첫 화 읽기"],
+  "four-cuts": ["만화 책장", "첫 화부터 읽기"],
   "math-comic": ["책 펼치기"]
 };
 const activityScreens = {

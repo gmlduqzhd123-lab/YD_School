@@ -20,12 +20,12 @@
 <link rel="icon" href="./icons/favicon-32.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="엽떡스쿨">
-<link rel="stylesheet" href="./assets/styles.css?v=90">
+<link rel="stylesheet" href="./assets/styles.css?v=91">
 <script defer src="./ys-install.js?v=2"></script>
 <script defer src="./ys-qr.js?v=2"></script>
-<script defer src="./assets/catalog-data.js?v=43"></script>
+<script defer src="./assets/catalog-data.js?v=44"></script>
 <script defer src="./assets/lesson-session.js?v=10"></script>
-<script defer src="./assets/catalog.js?v=80"></script>
+<script defer src="./assets/catalog.js?v=81"></script>
 </head>
 <body>
 <a class="skip" href="#catalog">앱 검색으로 건너뛰기</a>
@@ -93,7 +93,7 @@
     </section>
     <script>if (/[?&](q|creator|topic|grade|duration|launch|student|account-free|teacher-setup|group-device)=[^&]/.test(location.search)) document.querySelector(".catalog").classList.add("is-filtering", "has-conditions");</script>
     <section class="recommended-apps" aria-labelledby="recommended-title">
-      <h3 id="recommended-title"><span aria-hidden="true">🔥</span> 지금 추천</h3>
+      <h3 id="recommended-title"><span aria-hidden="true">🔥</span> <span id="recommended-name">지금 추천</span></h3>
       <ul id="recommended-list"></ul>
     </section>
     <div class="filters">

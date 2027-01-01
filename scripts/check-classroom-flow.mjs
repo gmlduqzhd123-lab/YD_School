@@ -265,6 +265,22 @@ try {
     assert.equal(await datedPage.locator("#cards .card-new").count(), isNew ? await datedPage.evaluate(() => newApps.ids.length) : 0, "The new label ends on its date");
     await datedContext.close();
   }
+  for (const [time, title] of [["2027-01-31T23:59:00+09:00", "지금 추천"], ["2027-02-01T00:01:00+09:00", "새 학기 추천"], ["2028-03-31T23:59:00+09:00", "새 학기 추천"], ["2028-04-01T00:01:00+09:00", "지금 추천"]]) {
+    const datedContext = await newContext();
+    const datedPage = await datedContext.newPage();
+    await datedPage.clock.setFixedTime(new Date(time));
+    await datedPage.goto(searchPage.url().split("?")[0], { waitUntil: "domcontentloaded" });
+    const shelf = datedPage.getByRole("region", { name: title });
+    await shelf.getByRole("button").first().waitFor();
+    assert.equal(await shelf.getByRole("button").count(), 4, `${title} is shown at ${time}`);
+    assert.equal(await datedPage.evaluate(async () => {
+      const [font] = await document.fonts.load('16px "YD Title"');
+      const width = (text, family) => { const pen = document.createElement("canvas").getContext("2d"); pen.font = `32px ${family}`; return pen.measureText(text).width; };
+      return Boolean(font) && [...recommendations.title].every(letter => width(letter, '"YD Title", monospace') === width(letter, '"YD Title", serif')
+        && (letter === " " || width(letter, '"YD Title"') !== 32));
+    }), true, `The title font has every letter of ${title}`);
+    await datedContext.close();
+  }
   assert.equal(await searchPage.locator("#active-filters, #reset").evaluateAll(items => items.every(item => item.hidden)), true);
   await searchPage.reload({ waitUntil: "domcontentloaded" });
   assert.equal(await audienceFilter.locator('[aria-pressed="true"]').innerText(), `선생님용 ${teacherTitles.length}`);
@@ -378,7 +394,9 @@ try {
   const found = text => searchPage.evaluate(text => searchApps(text).map(({ app }) => app.title), text);
   for (const [text, title] of [["핼러윈", "신나는 할로윈 안전 놀이터"], ["룰렛", "엽쌤스쿨 쉬는시간 오락실 100"], ["학폭", "교직백서 1000"], ["모둠 편성", "롤린썬더"], ["심폐소생술", "땀방울 원정대"], ["조선시대", "역사 탐험 퀘스트"], ["행동특성 및 종합의견", "담임노트"], ["신문 만들기", "쌤유 글방"], ["짝 바꾸기", "교직백서 1000"],
     ["단어", "쌤유니버스 보카"], ["학급경영", "교직백서 1000"], ["빙고게임", "빙고 땅따먹기 퀴즈"], ["글쓰기수업", "쌤유 글방"], ["회원가입 없는", "매쓰 서바이벌"],
-    ["과학", "초등 수업 대백과"], ["영어", "빙고 땅따먹기 퀴즈"], ["나이스", "담임노트"], ["구석기", "역사 탐험 퀘스트"], ["경제", "건물주가 되고 싶은 선생님"], ["점수판", "엽쌤의 아시안게임 체육 수업"]]) {
+    ["과학", "초등 수업 대백과"], ["영어", "빙고 땅따먹기 퀴즈"], ["나이스", "담임노트"], ["구석기", "역사 탐험 퀘스트"], ["경제", "건물주가 되고 싶은 선생님"], ["점수판", "엽쌤의 아시안게임 체육 수업"],
+    ["새학기", "마음잇기 AI"], ["3월", "롤린썬더"], ["첫 만남", "교실 탈출 · 사라진 우정 열쇠"], ["자기소개", "엽쌤스쿨배 글쓰기 대회"], ["학급회의", "교직백서 1000"], ["학급 회의", "내일 네 컷"],
+    ["진로", "초등 수업 대백과"], ["환경", "초등 수업 대백과"], ["통일", "지도안 대백과"]]) {
     assert.ok((await found(text)).includes(title), `${text} finds ${title}`);
   }
   assert.ok((await found("국어")).indexOf("쌤유 글방") < (await found("국어")).indexOf("다국어 수업자료 변환기"), "A subject comes before a title that only contains its letters");
@@ -415,8 +433,8 @@ try {
   await searchField.fill("크리스마스");
   const alternatives = searchPage.getByRole("group", { name: "이런 앱은 어때요?" });
   assert.equal(await alternatives.getByRole("button").count(), await searchPage.evaluate(() => recommendedApps.length));
-  await alternatives.getByRole("button", { name: /^역사 탐험/ }).click();
-  await searchPage.locator("#detail-title").filter({ hasText: /^역사 탐험 퀘스트$/ }).waitFor();
+  await alternatives.getByRole("button").last().click();
+  await searchPage.locator("#detail-title").getByText(await searchPage.evaluate(() => byId.get(recommendedApps.at(-1)).title), { exact: true }).waitFor();
   await searchPage.keyboard.press("Escape");
   await searchPage.locator("#empty-recommended button:focus").filter({ hasText: "역사 탐험" }).waitFor();
   assert.equal(await searchField.inputValue(), "크리스마스");
@@ -505,7 +523,7 @@ try {
   await searchPage.keyboard.press("Escape");
   await detail.waitFor({ state: "hidden" });
   await searchField.fill("");
-  const recommended = searchPage.getByRole("region", { name: "지금 추천", exact: true });
+  const recommended = searchPage.getByRole("region", { name: await searchPage.evaluate(() => recommendations.title) });
   await recommended.getByRole("button", { name: /^교실 탈출/ }).click();
   await searchPage.locator("#detail-title").filter({ hasText: /^교실 탈출 · 사라진 우정 열쇠$/ }).waitFor();
   for (const position of ["start", "end"]) {
@@ -524,8 +542,8 @@ try {
   await searchPage.evaluate(() => document.documentElement.style.fontSize = "");
   await searchPage.keyboard.press("Escape");
   await searchPage.locator("#recommended-list button:focus").filter({ hasText: "교실 탈출" }).waitFor();
-  assert.ok(await searchPage.evaluate(() => recommendedApps.length > 0 && recommendedApps.every(id =>
-    byId.has(id) && studentURL(byId.get(id)) && planningByApp[id]?.grade && planningByApp[id]?.duration?.short)), "Recommended apps have a student link, grade and time");
+  assert.ok(await searchPage.evaluate(() => [usualRecommendations, ...seasonalRecommendations].every(({ ids }) => ids.length === 4 && ids.every(id =>
+    byId.has(id) && studentURL(byId.get(id)) && planningByApp[id]?.grade && planningByApp[id]?.duration?.short))), "Recommended apps have a student link, grade and time");
   await searchField.fill("빙고");
   await recommended.waitFor({ state: "hidden" });
   await searchField.fill("");

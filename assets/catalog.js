@@ -299,6 +299,9 @@ const titleOrder = new Intl.Collator("ko", { numeric: true });
 const equivalentPhrases = searchEquivalentPhrases.map(group => group.map(normalizedWords));
 const audienceOf = app => teacherAppIds.has(app.id) ? "teacher" : "student";
 const newAppIds = new Set(Date.now() < Date.parse(`${newApps.until}T24:00:00+09:00`) ? newApps.ids : []);
+const koreanDay = new Date(Date.now() + 9 * 3600000).toISOString().slice(5, 10);
+const recommendations = seasonalRecommendations.find(({ from, until }) => from <= koreanDay && koreanDay <= until) ?? usualRecommendations;
+const recommendedApps = recommendations.ids;
 const leadingApps = [...new Set([...newAppIds, ...recommendedApps])];
 const leadingRank = app => leadingApps.includes(app.id) ? leadingApps.indexOf(app.id) : leadingApps.length;
 
@@ -5878,6 +5881,7 @@ window.addEventListener("storage", event => {
   }
   update();
 });
+document.querySelector("#recommended-name").textContent = recommendations.title;
 renderRecommendedApps(document.querySelector("#recommended-list"), recommendedApps.map(id => byId.get(id)));
 renderQuickApps();
 renderRecentLesson();

@@ -1,6 +1,6 @@
 /* Jua (SIL Open Font License, see title-font-OFL.txt), cut down to the letters of the site name and the
-   three section titles. Rebuild the file when one of those titles changes. */
-@font-face { font-family: "YD Title"; src: url("./title-font.woff2") format("woff2"); font-display: swap; }
+   section titles (the recommendation titles in catalog-data.js too). Rebuild the file when one of those titles changes. */
+@font-face { font-family: "YD Title"; src: url("./title-font.woff2?v=2") format("woff2"); font-display: swap; }
 :root {
   --title-font: "YD Title", var(--font);
   --hero-wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='26'%3E%3Cpath d='M0 26V14C16 2 32 2 48 14S80 26 96 14V26Z' fill='%23fbf7ef'/%3E%3Cpath d='M0 14C16 2 32 2 48 14S80 26 96 14' fill='none' stroke='%238f2712' stroke-width='2.5'/%3E%3C/svg%3E");
@@ -575,7 +575,7 @@ body:has(dialog[open]) { overflow: hidden; }
 .recommended-apps button > :not(img) { grid-column: 2; }
 .recommended-apps button:hover { border-color: #a5442c; }
 .recommended-apps strong { font-size: .92rem; }
-.recommended-apps span { font-size: .8rem; color: var(--muted); }
+.recommended-apps button span { font-size: .8rem; color: var(--muted); }
 @media (min-width: 761px) and (max-width: 850px) {
   /* Four narrow columns: the drawings would push the titles onto extra lines. */
   .recommended-apps button { column-gap: 0; padding-inline: .7rem; }

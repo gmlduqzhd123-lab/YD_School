@@ -18,8 +18,10 @@ const mime = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; cha
 const sampleStatus = JSON.stringify({ version: 1, checkedAt: "2026-12-02T03:04:00.000Z",
   apps: { "reading-forest": { appURL: true, studentEntry: true, studentQR: true } } });
 let serverDown = false;
+let serverDelay = 0;
 const server = createServer(async (request, response) => {
   if (serverDown) return response.writeHead(503).end();
+  if (serverDelay) await new Promise(resolve => setTimeout(resolve, serverDelay));
   try {
     const url = new URL(request.url, "http://localhost");
     if (!url.pathname.startsWith(prefix)) return response.writeHead(404).end();
@@ -523,6 +525,18 @@ try {
   await searchPage.keyboard.press("Escape");
   await detail.waitFor({ state: "hidden" });
   await searchField.fill("");
+  assert.equal(await searchPage.evaluate(async () => {
+    const field = document.querySelector("input[type=search]");
+    const opener = document.querySelector("#cards .card-detail");
+    opener.focus();
+    opener.click();
+    await new Promise(resolve => setTimeout(resolve, 50));
+    const left = new Promise(resolve => addEventListener("popstate", () => { field.focus(); resolve(); }, { once: true }));
+    detail.dispatchEvent(new Event("cancel", { cancelable: true }));
+    await left;
+    await new Promise(resolve => setTimeout(resolve, 100));
+    return !detail.open && document.activeElement === field;
+  }), true, "Closing the details does not take the focus back from the search field");
   const recommended = searchPage.getByRole("region", { name: await searchPage.evaluate(() => recommendations.title) });
   await recommended.getByRole("button", { name: /^교실 탈출/ }).click();
   await searchPage.locator("#detail-title").filter({ hasText: /^교실 탈출 · 사라진 우정 열쇠$/ }).waitFor();
@@ -544,6 +558,15 @@ try {
   await searchPage.locator("#recommended-list button:focus").filter({ hasText: "교실 탈출" }).waitFor();
   assert.ok(await searchPage.evaluate(() => [usualRecommendations, ...seasonalRecommendations].every(({ ids }) => ids.length === 4 && ids.every(id =>
     byId.has(id) && studentURL(byId.get(id)) && planningByApp[id]?.grade && planningByApp[id]?.duration?.short))), "Recommended apps have a student link, grade and time");
+  await searchPage.evaluate(() => { window.printed = 0; window.print = () => { window.printed++; }; showStudentQR({ app: byId.get("math-comic") }); });
+  await searchPage.getByRole("button", { name: "한 장으로 인쇄하기", exact: true }).click();
+  await searchPage.waitForFunction(() => window.printed === 1);
+  await searchPage.emulateMedia({ media: "print" });
+  assert.deepEqual(await searchPage.evaluate(() => [...document.body.children].filter(item => item.getClientRects().length).map(item => item.id)), ["qr-sheet"], "Only the QR sheet is printed");
+  assert.equal(await searchPage.locator("#qr-sheet h2").innerText(), "우리 학교 지하에 12층이 있다고?!");
+  await searchPage.emulateMedia({ media: null });
+  await searchPage.keyboard.press("Escape");
+  await searchPage.locator("#lesson-qr-dialog").waitFor({ state: "hidden" });
   await searchField.fill("빙고");
   await recommended.waitFor({ state: "hidden" });
   await searchField.fill("");
@@ -691,6 +714,15 @@ try {
       assert.equal(await home.evaluate(() => fetch("./not-saved.json").then(({ status }) => status)), 503);
     } finally {
       serverDown = false;
+    }
+    serverDelay = 9000;
+    try {
+      const start = Date.now();
+      await home.reload({ waitUntil: "domcontentloaded" });
+      await home.locator("#cards .card").first().waitFor();
+      assert.ok(Date.now() - start < 7000, "A slow network shows the saved page without the wait");
+    } finally {
+      serverDelay = 0;
     }
   }
   await context.setOffline(true);

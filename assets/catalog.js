@@ -132,6 +132,8 @@ const shareStudentQR = document.querySelector("#share-student-qr");
 const studentQRDialog = document.querySelector("#lesson-qr-dialog");
 const studentQRApp = document.querySelector("#lesson-qr-app");
 const studentQRImage = document.querySelector("#lesson-qr-image");
+const qrSheet = document.querySelector("#qr-sheet");
+const qrPrint = document.querySelector("#lesson-qr-print");
 const quickApps = document.querySelector("#quick-apps");
 const quickList = document.querySelector("#quick-list");
 const emptyActions = document.querySelector("#empty-actions");
@@ -4562,12 +4564,20 @@ function showStudentQR(step, opener = null) {
   studentQRDialog.querySelector("#lesson-qr-note").textContent = studentQRInstruction(step.app, entry.activity);
   studentQRImage.src = entry.qr;
   studentQRImage.alt = entry.activity ? `${entry.activity.name} 학생용 QR 코드` : "학생용 링크 QR 코드";
+  qrSheet.querySelector("h2").textContent = studentQRApp.textContent;
+  qrSheet.querySelector("img").src = entry.qr;
+  qrSheet.querySelector("p").textContent = studentQRInstruction(step.app, entry.activity);
   showCatalogDialog(studentQRDialog, { appId: step.app.id, ...(entry.activity && { stepKey: step.key }) });
   studentQRDialog.scrollTop = 0;
 }
 
 studentQRDialog?.addEventListener("close", () => {
   if (!studentQRDialog.open) studentQRImage.removeAttribute("src");
+});
+qrPrint.hidden = typeof window.print !== "function";
+qrPrint.addEventListener("click", async () => {
+  await qrSheet.querySelector("img").decode().catch(() => {});
+  if (studentQRDialog.open) window.print();
 });
 function sharedStudentStep() {
   return resolveLessonStep(shareStudentTarget.value);
@@ -5618,7 +5628,7 @@ detail.addEventListener("close", () => {
   if (detail.open) return;
   if (detailLessonDialog?.open) detailLessonDialog.close();
   detailApp = null;
-  if (detailOpener) (detailOpener.isConnected ? detailOpener : favoriteFilter).focus();
+  if (detailOpener && !movedToField()) (detailOpener.isConnected ? detailOpener : favoriteFilter).focus();
   detailOpener = null;
 });
 function closeOnBackdrop(dialog, close) {
@@ -5751,6 +5761,12 @@ function restoreDialog(entry) {
   }
 }
 
+// Focus returns a moment after a dialog closes. Someone who is already typing in a field of the page keeps their place.
+function movedToField() {
+  const focused = document.activeElement;
+  return focused?.matches("input, textarea, select") && !focused.closest("dialog");
+}
+
 function syncCatalogHistory() {
   const wanted = history.state?.catalogDialogs ?? [];
   let keep = 0;
@@ -5803,7 +5819,7 @@ function syncCatalogHistory() {
   if (opener?.isConnected && wanted.length === keep) {
     // Restore focus after the browser has applied the history entry's own focus state.
     requestAnimationFrame(() => {
-      if (dialogPath === wanted && opener.isConnected) opener.focus({ preventScroll: true });
+      if (!movedToField() && dialogPath === wanted && opener.isConnected) opener.focus({ preventScroll: true });
     });
   }
   const pending = pendingDialogBack;

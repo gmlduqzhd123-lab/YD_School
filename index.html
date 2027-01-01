@@ -23,12 +23,12 @@
 <link rel="icon" href="./icons/favicon-32.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="엽떡스쿨">
-<link rel="stylesheet" href="./assets/styles.css?v=92">
+<link rel="stylesheet" href="./assets/styles.css?v=93">
 <script defer src="./ys-install.js?v=2"></script>
 <script defer src="./ys-qr.js?v=2"></script>
 <script defer src="./assets/catalog-data.js?v=45"></script>
 <script defer src="./assets/lesson-session.js?v=10"></script>
-<script defer src="./assets/catalog.js?v=82"></script>
+<script defer src="./assets/catalog.js?v=83"></script>
 </head>
 <body>
 <a class="skip" href="#catalog">앱 검색으로 건너뛰기</a>
@@ -244,6 +244,10 @@
   <button class="secondary" id="scroll-search" type="button" aria-label="검색" title="검색"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM15.3 15.3 20 20"/></svg></button>
   <button class="secondary" id="scroll-top" type="button" aria-label="맨 위로" title="맨 위로"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20V5M5.5 11.5 12 5l6.5 6.5"/></svg></button>
 </nav>
+<div class="feedback-entry wrap">
+  <p>안 되는 점이나 바라는 점이 있나요?</p>
+  <button type="button" class="secondary" id="feedback-open" aria-haspopup="dialog">의견 보내기</button>
+</div>
 <footer class="ys-credit"><div class="wrap">© 2026 엽쌤스쿨 × 찰떡쌤. All rights reserved. · <a href="https://gmlduqzhd123-lab.github.io/YScode/">엽쌤의 다른 앱 보기 →</a></div></footer>
 <dialog id="video-dialog" class="app-dialog" aria-labelledby="video-title" aria-describedby="video-note">
   <div class="dialog-header">
@@ -764,6 +768,7 @@
       <dt id="detail-access-label">알아 두기</dt><dd id="detail-access"></dd>
     </dl>
     <p class="link-check" id="detail-link-check"></p>
+    <button type="button" class="secondary" id="detail-feedback" aria-haspopup="dialog">이 앱 오류·의견 보내기</button>
   </div>
 </dialog>
 <dialog id="detail-lesson-dialog" class="app-dialog" aria-labelledby="detail-lesson-title" aria-describedby="detail-lesson-app">
@@ -788,6 +793,25 @@
       <p class="copy-state" id="detail-lesson-error" role="status"></p>
     </div>
   </form>
+</dialog>
+<dialog id="feedback-dialog" class="app-dialog" aria-labelledby="feedback-title" aria-describedby="feedback-note">
+  <div class="dialog-header">
+    <div><h2 id="feedback-title">의견 보내기</h2><p id="feedback-app" hidden></p></div>
+    <form method="dialog">
+      <button type="submit" class="close" aria-label="의견 보내기 닫기" autofocus>×</button>
+    </form>
+  </div>
+  <div class="dialog-body">
+    <p id="feedback-note">버튼을 누르면 메일 쓰기 화면이 열립니다. 학생 이름 같은 개인정보는 빼고 보내 주세요.</p>
+    <div class="detail-actions">
+      <a class="primary" id="feedback-problem">안 되는 점 알리기</a>
+      <a class="secondary" id="feedback-wish">바라는 점 보내기</a>
+    </div>
+    <p class="feedback-address">메일 화면이 열리지 않으면 이 주소로 보내 주세요.<br><strong id="feedback-email"></strong></p>
+    <button type="button" class="secondary" id="feedback-copy">메일 주소 복사</button>
+    <p class="copy-state" role="status"></p>
+    <textarea class="copy-value" aria-label="복사할 메일 주소" rows="1" readonly hidden></textarea>
+  </div>
 </dialog>
 <dialog id="share-dialog" class="app-dialog" aria-labelledby="share-title" aria-describedby="share-app-name">
   <div class="dialog-header">

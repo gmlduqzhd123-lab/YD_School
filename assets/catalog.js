@@ -5700,6 +5700,38 @@ for (const button of developerDialog.querySelectorAll("[data-developer]")) {
     });
   }));
 }
+
+const feedbackDialog = document.querySelector("#feedback-dialog");
+// Kept in two parts so that programs collecting addresses from pages find it less easily.
+const feedbackEmail = ["gmlduqzhd", "naver.com"].join("@");
+const feedbackStatus = feedbackDialog.querySelector(".copy-state");
+const feedbackCopyValue = feedbackDialog.querySelector(".copy-value");
+
+function feedbackLink(subject, app, lines) {
+  const title = `[엽떡스쿨] ${subject}${app ? ` - ${app.title}` : ""}`;
+  const body = [app ? `앱: ${app.title}` : "앱 이름(있으면): ", ...lines].join("\r\n");
+  return `mailto:${feedbackEmail}?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
+}
+
+function openFeedback(app = null) {
+  const name = document.querySelector("#feedback-app");
+  name.textContent = app?.title ?? "";
+  name.hidden = !app;
+  document.querySelector("#feedback-problem").href = feedbackLink("안 되는 점", app,
+    ["사용한 기기(휴대폰, 태블릿, PC): ", "", "어떤 점이 안 되나요?", ""]);
+  document.querySelector("#feedback-wish").href = feedbackLink("바라는 점", app, ["", "어떤 점을 바라시나요?", ""]);
+  document.querySelector("#feedback-email").textContent = feedbackEmail;
+  feedbackStatus.textContent = "";
+  feedbackCopyValue.hidden = true;
+  showCatalogDialog(feedbackDialog, app ? { appId: app.id } : {});
+}
+document.querySelector("#feedback-open").addEventListener("click", () => openFeedback());
+document.querySelector("#detail-feedback").addEventListener("click", () => openFeedback(detailApp));
+document.querySelector("#feedback-copy").addEventListener("click", () => {
+  feedbackCopyValue.hidden = true;
+  copyTextWithFeedback(feedbackEmail, "메일 주소를 복사했습니다.", feedbackStatus, feedbackCopyValue, () => feedbackDialog.open);
+});
+closeOnBackdrop(feedbackDialog, () => closeCatalogDialog(feedbackDialog));
 if (sharedLessonDialog) closeOnBackdrop(sharedLessonDialog, closeSharedLesson);
 
 for (const dialog of document.querySelectorAll("dialog")) {
@@ -5755,6 +5787,7 @@ function restoreDialog(entry) {
       if (app) showStudentQR(resolveLessonStep(entry.stepKey) ?? { app }, shareDialog.open ? shareStudentQR : lessonList.querySelector(".lesson-bundle[open] .lesson-show-qr"));
       break;
     case "video-dialog": openVideo(); break;
+    case "feedback-dialog": openFeedback(app); break;
     case "developer-dialog": showCatalogDialog(developerDialog); break;
     case "homepage-qr": window.YSQr?.open(); break;
     case "install-guide": window.YSInstall?.showGuide?.(); break;

@@ -1,5 +1,5 @@
 // 엽떡스쿨 오프라인 캐시. 같은 도메인의 다른 앱 캐시는 유지한다.
-const CACHE = "yd-school-v54";
+const CACHE = "yd-school-v55";
 const CACHE_PREFIX = "yd-school-v";
 const QR_CACHE = "yd-school-lesson-qr";
 // A saved copy is shown once the network has kept the page waiting this long.
